@@ -1,9 +1,87 @@
 import { prisma } from "../config/prisma.js";
 
+const providerInclude = {
+  categories: { include: { category: { select: { id: true, name: true, slug: true, icon: true } } } },
+  documents: true,
+};
+
 export function findProviderByUserId(userId) {
-  return prisma.providerProfile.findUnique({ where: { userId } });
+  return prisma.providerProfile.findUnique({ where: { userId }, include: providerInclude });
 }
 
-export function updateProviderByUserId(userId, data) {
-  return prisma.providerProfile.update({ where: { userId }, data });
+export function findProviderById(id) {
+  return prisma.providerProfile.findUnique({
+    where: { id },
+    include: { ...providerInclude, user: { select: { id: true, fullName: true, email: true, phone: true, createdAt: true } } },
+  });
+}
+
+export function findProviderByCnic(cnicNumber) {
+  return prisma.providerProfile.findUnique({ where: { cnicNumber }, select: { id: true } });
+}
+
+// Updates profile fields and, when categoryIds is given, replaces the category set atomically.
+export function updateProviderBusiness(userId, data, categoryIds) {
+  return prisma.$transaction(async (tx) => {
+    const profile = await tx.providerProfile.update({ where: { userId }, data });
+    if (categoryIds) {
+      await tx.providerCategory.deleteMany({ where: { providerId: profile.id } });
+      await tx.providerCategory.createMany({ data: categoryIds.map((categoryId) => ({ providerId: profile.id, categoryId })) });
+    }
+    return tx.providerProfile.findUnique({ where: { id: profile.id }, include: providerInclude });
+  });
+}
+
+export function findDocument(providerId, type) {
+  return prisma.verificationDocument.findUnique({ where: { providerId_type: { providerId, type } } });
+}
+
+export function findDocumentById(id) {
+  return prisma.verificationDocument.findUnique({
+    where: { id },
+    include: { provider: { select: { userId: true } } },
+  });
+}
+
+export function upsertDocument(providerId, type, data) {
+  return prisma.verificationDocument.upsert({
+    where: { providerId_type: { providerId, type } },
+    create: { providerId, type, ...data },
+    update: data,
+  });
+}
+
+// Conditional update: only succeeds if the status is still one of `fromStatuses` (prevents races).
+export async function transitionVerification(providerId, fromStatuses, data) {
+  const result = await prisma.providerProfile.updateMany({
+    where: { id: providerId, verificationStatus: { in: fromStatuses } },
+    data,
+  });
+  return result.count === 1;
+}
+
+export async function listProvidersByStatus(status, { skip, take }) {
+  const where = status ? { verificationStatus: status } : {};
+  const [items, total] = await prisma.$transaction([
+    prisma.providerProfile.findMany({
+      where,
+      orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
+      skip,
+      take,
+      select: {
+        id: true,
+        businessName: true,
+        city: true,
+        verificationStatus: true,
+        autoApproved: true,
+        verificationChecks: true,
+        submittedAt: true,
+        verifiedAt: true,
+        createdAt: true,
+        user: { select: { fullName: true, email: true, phone: true } },
+      },
+    }),
+    prisma.providerProfile.count({ where }),
+  ]);
+  return { items, total };
 }

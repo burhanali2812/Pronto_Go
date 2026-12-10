@@ -11,7 +11,7 @@ let customer, otherCustomer, provider;
 async function register(path, extra = {}) {
   const res = await request(app)
     .post(`/api/auth/register/${path}`)
-    .send({ fullName: "Profile Tester", email: uniqueEmail(path), password: PASSWORD, ...extra });
+    .send({ fullName: "Profile Tester", contact: uniqueEmail(path), password: PASSWORD, ...extra });
   return { token: res.body.data.token, user: res.body.data.user };
 }
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
@@ -20,7 +20,7 @@ const home = { label: "Home", addressLine: "House 1, Street 2, F-10", city: "Isl
 beforeAll(async () => {
   customer = await register("customer");
   otherCustomer = await register("customer");
-  provider = await register("provider", { businessName: "Profile Test Co" });
+  provider = await register("provider");
 });
 
 afterAll(async () => {

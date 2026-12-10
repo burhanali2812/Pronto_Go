@@ -1,24 +1,37 @@
 import { z } from "zod";
-import { emailField, phoneField, passwordField, nameField } from "./common.js";
+import { passwordField, nameField } from "./common.js";
+import { normalizePhone } from "../utils/phone.js";
 
-const requireEmailOrPhone = (data) => Boolean(data.email || data.phone);
-const emailOrPhoneIssue = { message: "Provide an email address or phone number", path: ["email"] };
+// One "email or phone" field keeps sign-up to three inputs.
+const contactField = z
+  .string()
+  .trim()
+  .min(1, "Enter your email or phone number")
+  .max(254)
+  .transform((value, ctx) => {
+    if (value.includes("@")) {
+      const email = value.toLowerCase();
+      if (!z.email().safeParse(email).success) {
+        ctx.addIssue({ code: "custom", message: "Enter a valid email address" });
+        return z.NEVER;
+      }
+      return { email };
+    }
+    const phone = normalizePhone(value);
+    if (!phone) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid email or Pakistani mobile number, e.g. 03001234567" });
+      return z.NEVER;
+    }
+    return { phone };
+  });
 
-export const registerCustomerSchema = z
-  .object({ fullName: nameField, email: emailField, phone: phoneField, password: passwordField })
+const registerSchema = z
+  .object({ fullName: nameField, contact: contactField, password: passwordField })
   .strict()
-  .refine(requireEmailOrPhone, emailOrPhoneIssue);
+  .transform(({ contact, ...rest }) => ({ ...rest, ...contact }));
 
-export const registerProviderSchema = z
-  .object({
-    fullName: nameField,
-    email: emailField,
-    phone: phoneField,
-    password: passwordField,
-    businessName: z.string().trim().min(2, "Business name is too short").max(120),
-  })
-  .strict()
-  .refine(requireEmailOrPhone, emailOrPhoneIssue);
+export const registerCustomerSchema = registerSchema;
+export const registerProviderSchema = registerSchema;
 
 export const loginSchema = z
   .object({

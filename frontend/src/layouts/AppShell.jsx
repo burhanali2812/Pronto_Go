@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { Home, LogOut, User } from "lucide-react";
+import { Home, LogOut, ShieldCheck, User } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { homeForRole } from "../utils/roles.js";
@@ -9,10 +9,10 @@ const ROLE_LABEL = { CUSTOMER: "Customer", PROVIDER: "Provider", WORKER: "Worker
 
 // Only links to screens that exist. More are added as features are built.
 function navItems(role) {
-  return [
-    { to: homeForRole(role), label: "Home", icon: Home, end: true },
-    { to: "/profile", label: "Profile", icon: User },
-  ];
+  const items = [{ to: homeForRole(role), label: "Home", icon: Home, end: true }];
+  if (role === "ADMIN") items.push({ to: "/admin/providers", label: "Providers", icon: ShieldCheck });
+  items.push({ to: "/profile", label: "Profile", icon: User });
+  return items;
 }
 
 export default function AppShell() {

@@ -30,8 +30,19 @@ _Last updated: 2026-12-10_
   - Workers and admins do not self-register (workers created by provider in Phase 4; admin seeded).
   - Frontend: AuthContext (session from `/auth/me`), Login, Register (customer/provider choice), role-based route guards, role homes (`/app`, `/provider`, `/worker`, `/admin`), shared Profile page (personal details, provider business details, change password), AppShell with desktop header nav + mobile bottom nav (only links to existing screens), UI primitives (Button, TextField, Alert, Card, Spinner), CategoryIcon (lucide).
 
+- Phase 4 (part 1) — simplified sign-up, provider setup and OCR verification (user decisions 2026-12-10):
+  - Sign-up reduced to 3 fields (full name, email-or-phone `contact`, password) + customer/provider choice. Provider business name moved to setup. After sign-up, providers go to `/provider/setup`.
+  - Storage: Cloudinary for everything; verification images uploaded as `authenticated` (no public URL; verified public/unsigned URLs return 404/401). Files served only via `GET /api/documents/:id/file` (owner provider or admin).
+  - Image pipeline: multer memory upload (5 MB, JPG/PNG/WebP) → sharp content check, min size, EXIF rotate, metadata strip, re-encode JPEG → Tesseract.js OCR (local, bundled English data) → Cloudinary.
+  - Provider setup API: `PATCH /api/providers/me` (business name, categories, shop address + map location, radius 3/5/10/15/20/30 km), `POST /api/providers/me/documents/:type` (cnic-front, utility-bill), `POST /api/providers/me/verification` (name as on CNIC + CNIC number).
+  - Checks: CNIC number exact (OCR confusion tolerant), name all words fuzzy (≥0.8, rn/m folding), bill address ≥70% of significant tokens with numbers exact; OCR confidence < 35 → UNREADABLE. All match → APPROVED (autoApproved); otherwise PENDING with per-check results. One CNIC per provider (unique + 409). Approved providers cannot change documents or verified address. Address/document change while PENDING resets submission.
+  - Admin API: list providers by status (paginated), detail with full checks + OCR text + full CNIC, approve, reject/revoke with reason (sets provider offline).
+  - Frontend: 3-field Register, provider setup wizard (Business step with Leaflet/OSM map picker, "use my current location", Nominatim reverse geocoding to prefill address; Verification step with photo upload + progress + preview, CNIC auto-format), result screen with check results, provider home setup progress card, admin home queue count, admin provider list (status tabs, pagination) and detail page (documents, OCR text, checks, approve/reject/revoke).
+  - CLAUDE.md updated: §3 storage, §5 sign-up/setup, §11 storage, §18 OCR, Phase 5 list, env list, final delivery list.
+
 ## In Progress
-- Nothing in progress. Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
+- Phase 4 (part 2) not started: provider online/offline toggle, worker management.
+- Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
 - Phase 2 — Database and architecture (scaffold `backend/` + `frontend/`, Prisma, Supabase).
@@ -103,14 +114,16 @@ _Last updated: 2026-12-10_
 ## Database Changes
 - Migration `20261210040819_init` (see Completed). Indexes: users(role); addresses(user_id); service_categories(is_active, sort_order); provider_profiles(verification_status, is_online), (latitude, longitude); provider_categories(category_id); verification_documents(provider_id); workers(provider_id, is_active, status); worker_skills(category_id).
 - Seed data: 18 categories, 22 services, 1 admin user.
+- Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
 
 ## Integrations
-- Supabase: PostgreSQL connection verified (`GET /api/health/db` → connected). Storage not configured.
-- Cloudinary: not configured.
+- Supabase: PostgreSQL only (connection verified). Supabase Storage not used.
+- Cloudinary: configured; private `authenticated` uploads, signed server-side fetch, delete. Verified with real upload.
+- OCR: Tesseract.js 7 local with bundled English data (`@tesseract.js-data/eng`, best_int).
+- Maps (frontend): Leaflet + OpenStreetMap tiles; Nominatim reverse geocoding on pin placement only (rate-limited client-side to ≤1 req/s).
 - Firebase FCM: not configured.
 - Socket.IO: not configured.
 - Speech-to-text: not selected.
-- Maps: not configured.
 
 ## Tests Executed
 - Backend `npm test` (vitest + supertest): 4/4 passed — health OK, unknown route 404 JSON, malformed JSON 400, security headers.
@@ -125,6 +138,10 @@ _Last updated: 2026-12-10_
 - Frontend `npm run build`: succeeded.
 - Manual smoke test through Vite proxy (temporary JWT secret): register → cookie → `/me` → categories → logout → `/me` 401. SPA routes return 200. Smoke user deleted afterwards.
 - NOT done: browser/viewport testing of the new screens (no browser automation run yet).
+- Phase 4 part 1 backend suite: 78/78 passed (6 files) — adds documentMatching unit tests (CNIC extraction incl. OCR confusions, name fuzzy match, address match, low-confidence handling) and verification flow tests with mocked Cloudinary + OCR (business validation, fake/tiny image rejection, OCR text hidden from provider, submit prerequisites, auto-approve, name mismatch → PENDING, blurry → UNREADABLE, PENDING reset on address change, duplicate CNIC 409, admin list/detail/approve/reject/revoke, document access: owner/admin 200, other provider 404, customer 403, guest 401). Suite takes ~9 min (remote DB).
+- Real end-to-end smoke (actual Cloudinary + Tesseract, generated CNIC/bill images): uploads 201 (first ~10 s incl. OCR warm-up), all 3 checks MATCH → auto-approved, document proxy 200; direct Cloudinary URLs 404 (public) / 401 (authenticated, unsigned). Test files deleted from Cloudinary and test user deleted.
+- Frontend build passes; proxy smoke: 3-field provider sign-up 201, setup progress returned, SPA routes 200.
+- NOT done: OCR accuracy on real phone photos of real CNICs/bills (only generated images tested); browser/viewport testing of setup wizard, map picker and admin pages.
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
@@ -133,15 +150,17 @@ _Last updated: 2026-12-10_
 - `JWT_SECRET` in `.env` is 14 characters; backend will not start until it is replaced with ≥32 random characters.
 - Password change does not invalidate other existing sessions (would need a token version / password-changed-at column).
 - No "forgot password" flow yet (needs email/SMS provider).
+- OCR accuracy on real phone photos is unverified; Tesseract is weaker than cloud OCR, so expect more PENDING (admin review) cases. Auto-approval risk (edited photos) accepted by user; mitigated by strict matching, CNIC uniqueness, stored evidence and admin revoke.
+- Urdu-only utility bills will not match (English OCR data only).
+- Admin is not notified of new PENDING submissions yet (notifications are Phase 11).
+- Document URLs use the API origin; if frontend and API are deployed on different sites, cookie (SameSite=Lax) will not be sent with <img> requests — deploy same-site or revisit.
+- Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Address management has an API but no UI yet; UI comes with the Leaflet map picker (Phase 5 location selection).
 - Backend tests are slow (~2 min) because they hit the remote Supabase database.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` rejected by Supabase Data API; check value when configuring Supabase Storage (Phase 5).
+- `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Phase 4 — Provider verification and worker management:
-  1. Provider verification document upload to private Supabase Storage (needs Supabase service role key + bucket) and submission (NOT_SUBMITTED/REJECTED → PENDING).
-  2. Admin review: list pending providers, view documents via signed URLs, approve/reject with reason.
-  3. Provider categories, base location + coverage radius.
-  4. Worker CRUD (provider creates worker login), worker skills, availability, provider online/offline toggle.
-- Relevant files: new `backend/src/services/storage/supabase-storage.service.js`, provider/admin/worker routes, frontend provider + admin pages.
-- Required action: user approval; `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env` (backend only) for document storage.
+- Phase 4 (part 2): provider online/offline toggle (only APPROVED providers), worker management (provider creates worker login with name + phone + temporary password, worker skills by category, worker availability), simple worker list UI for provider.
+- Then: browser/viewport testing pass of all screens built so far.
+- Relevant files: `backend/src/{repositories,services,controllers,routes}/worker.*`, frontend `pages/provider/workers/`.
+- Required action: user approval; user must replace `JWT_SECRET` (≥32 chars) to run the app.

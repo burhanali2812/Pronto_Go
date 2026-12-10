@@ -26,15 +26,9 @@ export async function registerCustomer({ fullName, email, phone, password }) {
   return buildSession(user);
 }
 
-export async function registerProvider({ fullName, email, phone, password, businessName }) {
+export async function registerProvider({ fullName, email, phone, password }) {
   await assertIdentifiersAvailable({ email, phone });
-  const user = await createProviderUser({
-    fullName,
-    email,
-    phone,
-    businessName,
-    passwordHash: await hashPassword(password),
-  });
+  const user = await createProviderUser({ fullName, email, phone, passwordHash: await hashPassword(password) });
   return buildSession(user);
 }
 

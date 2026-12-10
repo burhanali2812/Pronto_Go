@@ -16,10 +16,10 @@ export function createCustomerUser(data) {
   return prisma.user.create({ data: { ...data, role: "CUSTOMER" } });
 }
 
-// User + provider profile are created together or not at all.
-export function createProviderUser({ businessName, ...userData }) {
+// User + (empty) provider profile are created together or not at all. Business details come in setup.
+export function createProviderUser(userData) {
   return prisma.user.create({
-    data: { ...userData, role: "PROVIDER", providerProfile: { create: { businessName } } },
+    data: { ...userData, role: "PROVIDER", providerProfile: { create: {} } },
     include: { providerProfile: true },
   });
 }

@@ -9,8 +9,11 @@ import RegisterPage from "./pages/auth/RegisterPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import CustomerHomePage from "./pages/customer/CustomerHomePage.jsx";
 import ProviderHomePage from "./pages/provider/ProviderHomePage.jsx";
+import ProviderSetupPage from "./pages/provider/setup/ProviderSetupPage.jsx";
 import WorkerHomePage from "./pages/worker/WorkerHomePage.jsx";
 import AdminHomePage from "./pages/admin/AdminHomePage.jsx";
+import AdminProvidersPage from "./pages/admin/AdminProvidersPage.jsx";
+import AdminProviderDetailPage from "./pages/admin/AdminProviderDetailPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 function Root() {
@@ -46,9 +49,22 @@ export const router = createBrowserRouter([
             children: [
               { path: "/profile", element: <ProfilePage /> },
               { element: <ProtectedRoute roles={["CUSTOMER"]} />, children: [{ path: "/app", element: <CustomerHomePage /> }] },
-              { element: <ProtectedRoute roles={["PROVIDER"]} />, children: [{ path: "/provider", element: <ProviderHomePage /> }] },
+              {
+                element: <ProtectedRoute roles={["PROVIDER"]} />,
+                children: [
+                  { path: "/provider", element: <ProviderHomePage /> },
+                  { path: "/provider/setup", element: <ProviderSetupPage /> },
+                ],
+              },
               { element: <ProtectedRoute roles={["WORKER"]} />, children: [{ path: "/worker", element: <WorkerHomePage /> }] },
-              { element: <ProtectedRoute roles={["ADMIN"]} />, children: [{ path: "/admin", element: <AdminHomePage /> }] },
+              {
+                element: <ProtectedRoute roles={["ADMIN"]} />,
+                children: [
+                  { path: "/admin", element: <AdminHomePage /> },
+                  { path: "/admin/providers", element: <AdminProvidersPage /> },
+                  { path: "/admin/providers/:id", element: <AdminProviderDetailPage /> },
+                ],
+              },
             ],
           },
         ],

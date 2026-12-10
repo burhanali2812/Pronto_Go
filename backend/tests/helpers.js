@@ -13,7 +13,9 @@ export function uniquePhone() {
   return `0399${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
 }
 
-// Deletes every test user (cascades to profiles and addresses).
+// Deletes every test user (cascades to profiles and addresses). Phone-only test users use the 0399 range.
 export async function cleanupTestUsers() {
-  await prisma.user.deleteMany({ where: { email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } } });
+  await prisma.user.deleteMany({
+    where: { OR: [{ email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } }, { phone: { startsWith: "+92399" } }] },
+  });
 }

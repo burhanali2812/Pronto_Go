@@ -43,9 +43,7 @@ enum WorkerStatus {
 
 enum DocumentType {
   CNIC_FRONT
-  CNIC_BACK
-  BUSINESS_PROOF
-  OTHER
+  UTILITY_BILL
 }
 
 // ─────────────────────────────── Users ───────────────────────────────
@@ -136,7 +134,7 @@ model Service {
 model ProviderProfile {
   id                 String             @id @default(uuid()) @db.Uuid
   userId             String             @unique @map("user_id") @db.Uuid
-  businessName       String             @map("business_name") @db.VarChar(120)
+  businessName       String?            @map("business_name") @db.VarChar(120) // set during profile setup
   description        String?            @db.VarChar(1000)
   businessPhone      String?            @map("business_phone") @db.VarChar(20)
   addressLine        String?            @map("address_line") @db.VarChar(255)
@@ -146,7 +144,11 @@ model ProviderProfile {
   coverageRadiusKm   Int                @default(10) @map("coverage_radius_km")
   isOnline           Boolean            @default(false) @map("is_online")
   verificationStatus VerificationStatus @default(NOT_SUBMITTED) @map("verification_status")
-  verificationNote   String?            @map("verification_note") @db.VarChar(500) // admin rejection reason
+  verificationNote   String?            @map("verification_note") @db.VarChar(500) // rejection / review reason shown to provider
+  cnicNumber         String?            @unique @map("cnic_number") @db.Char(13) // 13 digits, no dashes; one provider per CNIC
+  cnicName           String?            @map("cnic_name") @db.VarChar(120) // name as printed on CNIC (entered by provider)
+  verificationChecks Json?              @map("verification_checks") // OCR comparison results (name, CNIC number, address)
+  autoApproved       Boolean            @default(false) @map("auto_approved")
   submittedAt        DateTime?          @map("submitted_at")
   verifiedAt         DateTime?          @map("verified_at")
   verifiedById       String?            @map("verified_by_id") @db.Uuid
@@ -179,20 +181,28 @@ model ProviderCategory {
   @@map("provider_categories")
 }
 
-// Private verification files. Binary lives in a private Supabase Storage bucket; only metadata here.
+// Private verification images stored in Cloudinary as type "authenticated" (no public URL).
+// Files are only served through the backend after authorization. One current document per type.
 model VerificationDocument {
-  id         String       @id @default(uuid()) @db.Uuid
-  providerId String       @map("provider_id") @db.Uuid
-  type       DocumentType
-  bucket     String       @db.VarChar(63)
-  objectPath String       @unique @map("object_path") @db.VarChar(512)
-  mimeType   String       @map("mime_type") @db.VarChar(100)
-  sizeBytes  Int          @map("size_bytes")
-  createdAt  DateTime     @default(now()) @map("created_at")
+  id            String       @id @default(uuid()) @db.Uuid
+  providerId    String       @map("provider_id") @db.Uuid
+  type          DocumentType
+  publicId      String       @unique @map("public_id") @db.VarChar(255)
+  version       Int
+  format        String       @db.VarChar(10)
+  resourceType  String       @default("image") @map("resource_type") @db.VarChar(10)
+  deliveryType  String       @default("authenticated") @map("delivery_type") @db.VarChar(20)
+  bytes         Int
+  width         Int?
+  height        Int?
+  ocrText       String?      @map("ocr_text") // raw OCR output; admin-only
+  ocrConfidence Float?       @map("ocr_confidence")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
 
   provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
-  @@index([providerId])
+  @@unique([providerId, type])
   @@map("verification_documents")
 }
 

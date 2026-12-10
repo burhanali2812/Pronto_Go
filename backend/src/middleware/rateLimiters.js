@@ -10,3 +10,6 @@ const base = {
 
 // Login / registration: slows down password guessing.
 export const authLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 20 });
+
+// Uploads + OCR are CPU-heavy; limit per IP.
+export const uploadLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 30 });

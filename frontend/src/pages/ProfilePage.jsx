@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext.jsx";
 import * as authApi from "../services/auth.service.js";
 import { getErrorMessage, getFieldErrors } from "../services/api.js";
@@ -76,8 +77,6 @@ function BusinessDetails() {
       businessName: provider.businessName ?? "",
       businessPhone: provider.businessPhone ?? "",
       description: provider.description ?? "",
-      addressLine: provider.addressLine ?? "",
-      city: provider.city ?? "",
     },
     async (values) => {
       const updated = await authApi.updateProviderProfile(values);
@@ -88,18 +87,19 @@ function BusinessDetails() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Business details</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Business details</h2>
+        <Link to="/provider/setup?step=business" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+          Edit services and location
+        </Link>
+      </div>
       <form onSubmit={form.onSubmit} noValidate className="mt-4 space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Business name" autoComplete="organization" {...form.bind("businessName")} />
           <TextField label="Business phone" type="tel" inputMode="tel" placeholder="03001234567" {...form.bind("businessPhone")} />
         </div>
-        <TextField label="Description" as="textarea" rows={3} maxLength={1000} {...form.bind("description")} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Address" autoComplete="street-address" {...form.bind("addressLine")} />
-          <TextField label="City" autoComplete="address-level2" {...form.bind("city")} />
-        </div>
+        <TextField label="Description" as="textarea" rows={3} maxLength={1000} hint="Optional. Tell customers what you do best." {...form.bind("description")} />
         <Button type="submit" loading={form.saving} className="w-full sm:w-auto">
           Save business details
         </Button>

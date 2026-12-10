@@ -1,14 +1,128 @@
-import { findProviderByUserId, updateProviderByUserId } from "../repositories/provider.repository.js";
+import {
+  findDocument,
+  findProviderByCnic,
+  findProviderByUserId,
+  transitionVerification,
+  updateProviderBusiness,
+  upsertDocument,
+} from "../repositories/provider.repository.js";
+import { countActiveCategoriesByIds } from "../repositories/category.repository.js";
+import { deleteStoredImage, storePrivateImage } from "./storage/storage.service.js";
+import { recognizeText } from "./ocr/ocr.service.js";
+import { runVerificationChecks } from "./verification/documentMatching.js";
+import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
-import { toProviderProfile } from "../utils/serializers.js";
+import { isBusinessComplete, toProviderProfile } from "../utils/serializers.js";
 
-export async function getMyProviderProfile(userId) {
+const ADDRESS_FIELDS = ["addressLine", "latitude", "longitude"];
+const EDITABLE_DOCUMENT_STATUSES = ["NOT_SUBMITTED", "REJECTED", "PENDING"];
+
+// Details changed after submission invalidate the automatic checks; provider must resubmit.
+const RESET_SUBMISSION = { verificationStatus: "NOT_SUBMITTED", verificationChecks: null, submittedAt: null };
+
+async function loadOwnProfile(userId) {
   const profile = await findProviderByUserId(userId);
   if (!profile) throw httpError(404, "Provider profile not found");
-  return toProviderProfile(profile);
+  return profile;
 }
 
-export async function updateMyProviderProfile(userId, changes) {
-  await getMyProviderProfile(userId);
-  return toProviderProfile(await updateProviderByUserId(userId, changes));
+export async function getMyProviderProfile(userId) {
+  return toProviderProfile(await loadOwnProfile(userId));
+}
+
+export async function updateMyBusiness(userId, { categoryIds, ...changes }) {
+  const profile = await loadOwnProfile(userId);
+
+  const addressChanged = ADDRESS_FIELDS.some((f) => f in changes && changes[f] !== profile[f]);
+  if (addressChanged && profile.verificationStatus === "APPROVED") {
+    throw httpError(409, "Your shop address is verified and cannot be changed here. Please contact support.");
+  }
+
+  if (categoryIds) {
+    const unique = [...new Set(categoryIds)];
+    if ((await countActiveCategoriesByIds(unique)) !== unique.length) throw httpError(400, "One or more categories are invalid");
+    categoryIds = unique;
+  }
+
+  const data = { ...changes };
+  if (addressChanged && profile.verificationStatus === "PENDING") Object.assign(data, RESET_SUBMISSION);
+
+  return toProviderProfile(await updateProviderBusiness(userId, data, categoryIds));
+}
+
+export async function uploadMyDocument(userId, type, fileBuffer) {
+  const profile = await loadOwnProfile(userId);
+  if (!EDITABLE_DOCUMENT_STATUSES.includes(profile.verificationStatus)) {
+    throw httpError(409, "Your documents are already verified");
+  }
+
+  const image = await sanitizeImage(fileBuffer);
+  // OCR runs locally before upload so a storage failure never leaves half-processed state.
+  const ocr = await recognizeText(image);
+  const stored = await storePrivateImage(image, {
+    subfolder: `verification/${profile.id}`,
+    tags: ["verification", type.toLowerCase()],
+  });
+
+  const previous = await findDocument(profile.id, type);
+  try {
+    await upsertDocument(profile.id, type, { ...stored, ocrText: ocr.text, ocrConfidence: ocr.confidence });
+  } catch (error) {
+    await deleteStoredImage(stored);
+    throw error;
+  }
+  if (previous && previous.publicId !== stored.publicId) await deleteStoredImage(previous);
+
+  if (profile.verificationStatus === "PENDING") {
+    await transitionVerification(profile.id, ["PENDING"], RESET_SUBMISSION);
+  }
+
+  return toProviderProfile(await loadOwnProfile(userId));
+}
+
+export async function submitMyVerification(userId, { cnicName, cnicNumber }) {
+  const profile = await loadOwnProfile(userId);
+
+  if (profile.verificationStatus === "APPROVED") throw httpError(409, "Your business is already verified");
+  if (!isBusinessComplete(profile)) throw httpError(400, "Complete your business details first");
+
+  const cnicDoc = profile.documents.find((d) => d.type === "CNIC_FRONT");
+  const billDoc = profile.documents.find((d) => d.type === "UTILITY_BILL");
+  if (!cnicDoc || !billDoc) throw httpError(400, "Upload your CNIC photo and utility bill first");
+
+  const owner = await findProviderByCnic(cnicNumber);
+  if (owner && owner.id !== profile.id) {
+    throw httpError(409, "This CNIC is already registered with another business", [
+      { field: "cnicNumber", message: "This CNIC is already registered with another business" },
+    ]);
+  }
+
+  const { checks, allMatch } = runVerificationChecks({
+    cnicName,
+    cnicNumber,
+    shopAddress: [profile.addressLine, profile.city].filter(Boolean).join(" "),
+    cnicDoc,
+    billDoc,
+  });
+
+  const now = new Date();
+  const common = {
+    cnicName,
+    cnicNumber,
+    submittedAt: now,
+    verificationChecks: { engine: "tesseract.js", checkedAt: now.toISOString(), checks },
+  };
+  const data = allMatch
+    ? { ...common, verificationStatus: "APPROVED", autoApproved: true, verifiedAt: now, verifiedById: null, verificationNote: null }
+    : {
+        ...common,
+        verificationStatus: "PENDING",
+        autoApproved: false,
+        verificationNote: "Some details could not be confirmed automatically. An admin will review your documents.",
+      };
+
+  const ok = await transitionVerification(profile.id, ["NOT_SUBMITTED", "REJECTED", "PENDING"], data);
+  if (!ok) throw httpError(409, "Your verification status changed. Please refresh and try again.");
+
+  return toProviderProfile(await loadOwnProfile(userId));
 }

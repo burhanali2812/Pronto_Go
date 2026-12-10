@@ -18,3 +18,7 @@ export function listActiveCategories() {
     },
   });
 }
+
+export function countActiveCategoriesByIds(ids) {
+  return prisma.serviceCategory.count({ where: { id: { in: ids }, isActive: true } });
+}

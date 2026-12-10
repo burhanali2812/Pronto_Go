@@ -16,7 +16,7 @@ afterAll(async () => {
 function registerCustomer(overrides = {}) {
   return request(app)
     .post("/api/auth/register/customer")
-    .send({ fullName: "Test Customer", email: uniqueEmail("cust"), password: PASSWORD, ...overrides });
+    .send({ fullName: "Test Customer", contact: uniqueEmail("cust"), password: PASSWORD, ...overrides });
 }
 
 describe("registration", () => {
@@ -34,18 +34,25 @@ describe("registration", () => {
 
   it("stores the password as a bcrypt hash", async () => {
     const email = uniqueEmail("hash");
-    await registerCustomer({ email });
+    await registerCustomer({ contact: email });
     const user = await prisma.user.findUnique({ where: { email } });
     expect(user.passwordHash).toMatch(/^\$2b\$12\$/);
     expect(user.passwordHash).not.toContain(PASSWORD);
   });
 
-  it("normalises phone numbers and lower-cases emails", async () => {
-    const email = uniqueEmail("Case").replace("case", "CASE");
-    const res = await registerCustomer({ email, phone: "0399-1112223".replace("1112223", uniquePhone().slice(4)) });
+  it("accepts a phone number as the contact and normalises it", async () => {
+    const local = uniquePhone();
+    const res = await registerCustomer({ contact: `${local.slice(0, 4)}-${local.slice(4)}` });
+    expect(res.status).toBe(201);
+    expect(res.body.data.user.phone).toBe(`+92${local.slice(1)}`);
+    expect(res.body.data.user.email).toBeNull();
+  });
+
+  it("lower-cases an email contact", async () => {
+    const email = uniqueEmail("case").replace("case", "CASE");
+    const res = await registerCustomer({ contact: email });
     expect(res.status).toBe(201);
     expect(res.body.data.user.email).toBe(email.toLowerCase());
-    expect(res.body.data.user.phone).toMatch(/^\+92399\d{7}$/);
   });
 
   it("rejects a role supplied by the client", async () => {
@@ -54,32 +61,34 @@ describe("registration", () => {
     expect(res.status).toBe(400);
   });
 
-  it("requires an email or phone", async () => {
+  it("requires a contact", async () => {
     const res = await request(app).post("/api/auth/register/customer").send({ fullName: "No Contact", password: PASSWORD });
     expect(res.status).toBe(400);
   });
 
   it("rejects short passwords and invalid phones", async () => {
     expect((await registerCustomer({ password: "short" })).status).toBe(400);
-    expect((await registerCustomer({ phone: "12345" })).status).toBe(400);
+    expect((await registerCustomer({ contact: "12345" })).status).toBe(400);
+    expect((await registerCustomer({ contact: "not-an-email@" })).status).toBe(400);
   });
 
   it("rejects a duplicate email with 409", async () => {
     const email = uniqueEmail("dup");
-    expect((await registerCustomer({ email })).status).toBe(201);
-    const res = await registerCustomer({ email });
+    expect((await registerCustomer({ contact: email })).status).toBe(201);
+    const res = await registerCustomer({ contact: email });
     expect(res.status).toBe(409);
   });
 
-  it("registers a provider with a NOT_SUBMITTED profile in one step", async () => {
+  it("registers a provider with only 3 fields and an empty NOT_SUBMITTED profile", async () => {
     const res = await request(app)
       .post("/api/auth/register/provider")
-      .send({ fullName: "Test Owner", email: uniqueEmail("prov"), password: PASSWORD, businessName: "Test Plumbing Co" });
+      .send({ fullName: "Test Owner", contact: uniqueEmail("prov"), password: PASSWORD });
     expect(res.status).toBe(201);
     expect(res.body.data.user.role).toBe("PROVIDER");
     const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${res.body.data.token}`);
-    expect(me.body.data.provider.businessName).toBe("Test Plumbing Co");
+    expect(me.body.data.provider.businessName).toBeNull();
     expect(me.body.data.provider.verificationStatus).toBe("NOT_SUBMITTED");
+    expect(me.body.data.provider.setup.businessComplete).toBe(false);
   });
 });
 
@@ -87,19 +96,21 @@ describe("login", () => {
   it("logs in with email or phone", async () => {
     const email = uniqueEmail("login");
     const phone = uniquePhone();
-    await registerCustomer({ email, phone });
+    await registerCustomer({ contact: email });
+    await registerCustomer({ contact: phone });
 
     const byEmail = await request(app).post("/api/auth/login").send({ identifier: email.toUpperCase(), password: PASSWORD });
     expect(byEmail.status).toBe(200);
+    expect(byEmail.body.data.user.email).toBe(email);
 
     const byPhone = await request(app).post("/api/auth/login").send({ identifier: phone, password: PASSWORD });
     expect(byPhone.status).toBe(200);
-    expect(byPhone.body.data.user.email).toBe(email);
+    expect(byPhone.body.data.user.phone).toBe(`+92${phone.slice(1)}`);
   });
 
   it("returns the same 401 message for wrong password and unknown account", async () => {
     const email = uniqueEmail("wrong");
-    await registerCustomer({ email });
+    await registerCustomer({ contact: email });
     const wrongPassword = await request(app).post("/api/auth/login").send({ identifier: email, password: "nope-nope" });
     const unknown = await request(app).post("/api/auth/login").send({ identifier: uniqueEmail("ghost"), password: PASSWORD });
     expect(wrongPassword.status).toBe(401);
@@ -109,7 +120,7 @@ describe("login", () => {
 
   it("blocks suspended accounts", async () => {
     const email = uniqueEmail("susp");
-    await registerCustomer({ email });
+    await registerCustomer({ contact: email });
     await prisma.user.update({ where: { email }, data: { status: "SUSPENDED" } });
     const res = await request(app).post("/api/auth/login").send({ identifier: email, password: PASSWORD });
     expect(res.status).toBe(403);
@@ -123,7 +134,7 @@ describe("protected routes and JWT", () => {
 
   it("accepts the session cookie", async () => {
     const agent = request.agent(app);
-    await agent.post("/api/auth/register/customer").send({ fullName: "Cookie User", email: uniqueEmail("cookie"), password: PASSWORD });
+    await agent.post("/api/auth/register/customer").send({ fullName: "Cookie User", contact: uniqueEmail("cookie"), password: PASSWORD });
     const me = await agent.get("/api/auth/me");
     expect(me.status).toBe(200);
     expect(me.body.data.user.fullName).toBe("Cookie User");

@@ -11,7 +11,24 @@ export async function getMe(req, res, next) {
 
 export async function updateMe(req, res, next) {
   try {
-    sendSuccess(res, { provider: await providerService.updateMyProviderProfile(req.user.id, req.body) });
+    sendSuccess(res, { provider: await providerService.updateMyBusiness(req.user.id, req.body) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function uploadDocument(req, res, next) {
+  try {
+    const provider = await providerService.uploadMyDocument(req.user.id, req.params.type, req.file.buffer);
+    sendSuccess(res, { provider }, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function submitVerification(req, res, next) {
+  try {
+    sendSuccess(res, { provider: await providerService.submitMyVerification(req.user.id, req.body) });
   } catch (error) {
     next(error);
   }

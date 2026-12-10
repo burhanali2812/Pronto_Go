@@ -5,6 +5,8 @@ import userRoutes from "./user.routes.js";
 import addressRoutes from "./address.routes.js";
 import providerRoutes from "./provider.routes.js";
 import categoryRoutes from "./category.routes.js";
+import adminRoutes from "./admin.routes.js";
+import documentRoutes from "./document.routes.js";
 
 const router = Router();
 
@@ -14,5 +16,7 @@ router.use("/users", userRoutes);
 router.use("/addresses", addressRoutes);
 router.use("/providers", providerRoutes);
 router.use("/categories", categoryRoutes);
+router.use("/admin", adminRoutes);
+router.use("/documents", documentRoutes);
 
 export default router;

@@ -180,11 +180,11 @@ Do not use Firebase Realtime Database or Firestore as a second application datab
 
 ## Storage
 
-Use a hybrid storage architecture:
+Use Cloudinary for all files (decision 2026-12-10, replaces the earlier Cloudinary + Supabase Storage split):
 
-- Cloudinary: images and media.
-- Supabase Storage: private documents.
+- Cloudinary: all images and media, including private verification documents (CNIC, utility bills) stored as `authenticated` assets.
 - Supabase PostgreSQL: file metadata and relationships.
+- Supabase Storage is not used.
 
 Detailed storage requirements are defined in Section 11.
 
@@ -321,6 +321,12 @@ Store reusable helpers such as:
 # 5. User Roles and Permissions
 
 ProntoGo has four main user roles.
+
+## Sign-up and profile setup (decision 2026-12-10)
+
+- Sign-up has only three fields: full name, email or phone (one field), password; plus a customer/provider choice.
+- Everything else is collected after login in as few steps as possible.
+- Providers complete a two-step setup: (1) business name, categories, shop location (map) and coverage radius; (2) CNIC front, name as on CNIC, CNIC number, shop utility bill.
 
 ## Customer
 
@@ -641,10 +647,6 @@ DIRECT_URL=
 
 JWT_SECRET=
 
-SUPABASE_URL=
-SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
@@ -934,11 +936,9 @@ After acceptance, withdrawal must follow the job cancellation/reassignment polic
 
 ---
 
-# 11. Storage Architecture — Cloudinary + Supabase Storage
+# 11. Storage Architecture — Cloudinary
 
-Use a hybrid storage system.
-
-Do not upload the same file to both services.
+All files are stored in Cloudinary (decision 2026-12-10). Supabase Storage is not used.
 
 ## 11.1 Cloudinary for images
 
@@ -999,23 +999,20 @@ Show upload progress and errors.
 
 Allow preview and removal before request submission.
 
-## 11.2 Supabase Storage for private documents
+## 11.2 Cloudinary for private documents
 
-Use Supabase Storage for:
+Use Cloudinary `authenticated` delivery for:
 
-- CNIC/identity verification.
-- Provider verification documents.
+- CNIC/identity verification (CNIC front).
+- Shop utility bills (address verification).
 - Sensitive administrative attachments.
-- Other private documents.
 
 Requirements:
 
-- Private buckets.
-- Access policies.
-- Server-authorized operations.
-- Signed URLs where appropriate.
-- Restricted document access.
-- File type and size validation.
+- Upload as type `authenticated`; never as public `upload`.
+- Never expose Cloudinary URLs to the browser. Serve files only through an authorized backend endpoint that fetches a short-lived signed URL server-side.
+- Only the owning provider and administrators may view verification documents.
+- Validate file type by content (not only MIME type) and size; strip image metadata.
 
 Do not make identity documents publicly accessible.
 
@@ -1034,14 +1031,11 @@ For Cloudinary assets, store relevant information such as:
 - Created timestamp.
 - Access/delivery information where needed.
 
-For Supabase Storage documents, store:
+For verification documents, also store:
 
-- Bucket.
-- Object path.
-- Owner.
 - Document type.
-- Related verification record.
-- Created timestamp.
+- Owning provider.
+- OCR text and confidence (admin-only).
 
 ## 11.4 Storage service abstraction
 
@@ -1052,7 +1046,6 @@ Suggested structure:
 ```text
 backend/src/services/storage/
   cloudinary.service.js
-  supabase-storage.service.js
   storage.service.js
 ```
 
@@ -1643,9 +1636,14 @@ Do not claim the model is trained or effective without:
 
 Do not present synthetic data as real customer/provider activity.
 
-## OCR
+## OCR provider verification (decision 2026-12-10: implemented in Phase 4)
 
-Implement OCR-based verification only after the core marketplace is stable.
+- Engine: Tesseract.js (local, English data bundled; no external OCR service).
+- Provider uploads CNIC front + shop utility bill and enters name as on CNIC + CNIC number.
+- OCR checks: CNIC number (exact), name (every word, fuzzy), bill address vs shop address (score threshold).
+- All three checks match → provider auto-approved. Any mismatch or unreadable photo → PENDING for admin review.
+- One CNIC per provider. Admin can approve, reject, or revoke (including auto-approved providers).
+- Raw OCR text is admin-only; providers see pass/fail per check.
 
 ---
 
@@ -1910,9 +1908,8 @@ Do not overwrite existing working code.
 
 ## Phase 5 — Storage and customer request input
 
-1. Cloudinary configuration.
-2. Supabase private storage configuration.
-3. Storage service abstraction.
+1. Cloudinary configuration (all files; private documents as authenticated assets).
+2. Storage service abstraction.
 4. Secure image uploads.
 5. Multiple image previews.
 6. Text problem descriptions.
@@ -2271,8 +2268,7 @@ The final ProntoGo implementation should provide:
 - Socket.IO real-time communication.
 - Firebase Cloud Messaging.
 - Persistent notification records.
-- Cloudinary image management.
-- Supabase private document storage.
+- Cloudinary image and private document management.
 - Urdu-capable speech-to-text integration.
 - Roman Urdu transliteration.
 - Secure environment configuration.

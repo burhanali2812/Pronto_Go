@@ -1,0 +1,116 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { BadgeCheck, Clock } from "lucide-react";
+import { useAuth } from "../../../context/AuthContext.jsx";
+import Card from "../../../components/ui/Card.jsx";
+import Alert from "../../../components/ui/Alert.jsx";
+import Button from "../../../components/ui/Button.jsx";
+import VerificationChecks from "../../../components/VerificationChecks.jsx";
+import BusinessStep from "./BusinessStep.jsx";
+import VerificationStep from "./VerificationStep.jsx";
+
+const STEPS = ["Business", "Verification"];
+
+function initialStep(provider) {
+  if (!provider.setup.businessComplete) return 0;
+  if (provider.verificationStatus === "APPROVED" || provider.verificationStatus === "PENDING") return 2;
+  return 1;
+}
+
+function StepIndicator({ current }) {
+  return (
+    <ol className="flex items-center gap-2" aria-label="Setup progress">
+      {STEPS.map((label, i) => {
+        const done = i < current;
+        const active = i === current;
+        return (
+          <li key={label} className="flex flex-1 items-center gap-2">
+            <span
+              aria-current={active ? "step" : undefined}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? "bg-teal text-white" : active ? "bg-brand-600 text-white" : "bg-slate-200 text-ink-secondary"}`}
+            >
+              {i + 1}
+            </span>
+            <span className={`text-sm font-medium ${active ? "text-ink" : "text-ink-secondary"}`}>{label}</span>
+            {i < STEPS.length - 1 && <span aria-hidden="true" className="h-px flex-1 bg-line" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Result({ provider, onFix }) {
+  const approved = provider.verificationStatus === "APPROVED";
+  return (
+    <div className="space-y-5">
+      <div className="text-center">
+        {approved ? (
+          <BadgeCheck aria-hidden="true" className="mx-auto h-14 w-14 text-teal" />
+        ) : (
+          <Clock aria-hidden="true" className="mx-auto h-14 w-14 text-brand-600" />
+        )}
+        <h2 className="mt-3 text-xl font-bold">{approved ? "Your business is verified" : "Sent for review"}</h2>
+        <p className="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+          {approved
+            ? "You can now receive customer requests in your service area."
+            : provider.verificationNote || "An admin will review your documents."}
+        </p>
+      </div>
+      {!approved && <VerificationChecks checks={provider.verificationChecks} />}
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <Link to="/provider" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+          Go to dashboard
+        </Link>
+        {!approved && (
+          <Button variant="secondary" onClick={onFix}>
+            Fix details and resubmit
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ProviderSetupPage() {
+  const { user, provider, setSession } = useAuth();
+  const [params] = useSearchParams();
+  const [step, setStep] = useState(() => (params.get("step") === "business" ? 0 : initialStep(provider)));
+
+  function handleSaved(updated, { stay } = {}) {
+    setSession((s) => ({ ...s, provider: updated }));
+    if (stay) return;
+    setStep((current) => (current === 0 ? (updated.verificationStatus === "APPROVED" ? 2 : 1) : 2));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Set up your business</h1>
+        <p className="mt-1 text-ink-secondary">Two short steps, then you can start receiving jobs.</p>
+      </div>
+
+      {step < 2 && <StepIndicator current={step} />}
+
+      {provider.verificationStatus === "REJECTED" && step < 2 && (
+        <Alert type="error" title="Verification was rejected">
+          {provider.verificationNote}
+        </Alert>
+      )}
+
+      <Card>
+        {step === 0 && <BusinessStep provider={provider} onSaved={handleSaved} />}
+        {step === 1 && (
+          <>
+            <VerificationStep provider={provider} userName={user.fullName} onSaved={handleSaved} />
+            <button type="button" onClick={() => setStep(0)} className="mt-4 min-h-11 text-sm font-medium text-ink-secondary hover:text-ink">
+              ← Back to business details
+            </button>
+          </>
+        )}
+        {step === 2 && <Result provider={provider} onFix={() => setStep(1)} />}
+      </Card>
+    </div>
+  );
+}
