@@ -7,7 +7,8 @@ function socketOrigin() {
   return base ? new URL(base).origin : undefined;
 }
 
-export const socket = io(socketOrigin(), { autoConnect: false, withCredentials: true, transports: ["websocket", "polling"] });
+// Starts with long-polling and upgrades to WebSocket when possible (the Vercel /socket.io rewrite only supports polling).
+export const socket = io(socketOrigin(), { autoConnect: false, withCredentials: true, transports: ["polling", "websocket"] });
 
 export function connectSocket() {
   if (!socket.connected) socket.connect();
