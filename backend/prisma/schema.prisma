@@ -41,6 +41,20 @@ enum WorkerStatus {
   OFFLINE
 }
 
+enum RequestStatus {
+  SUBMITTED // saved and confirmed by customer; waiting for broadcast (Phase 6)
+  SEARCHING // broadcast to providers; response window running
+  NO_RESPONSE // response window ended without an accepted offer
+  ACCEPTED // an offer was accepted; a job exists
+  COMPLETED
+  CANCELLED
+}
+
+enum PreferredTime {
+  ASAP
+  SCHEDULED
+}
+
 enum DocumentType {
   CNIC_FRONT
   UTILITY_BILL
@@ -66,6 +80,8 @@ model User {
   worker            Worker?
   addresses         Address[]
   verifiedProviders ProviderProfile[] @relation("VerifiedBy")
+  serviceRequests   ServiceRequest[]
+  requestImages     RequestImage[]
 
   @@index([role])
   @@map("users")
@@ -104,9 +120,10 @@ model ServiceCategory {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  services     Service[]
-  providers    ProviderCategory[]
-  workerSkills WorkerSkill[]
+  services        Service[]
+  providers       ProviderCategory[]
+  workerSkills    WorkerSkill[]
+  serviceRequests ServiceRequest[]
 
   @@index([isActive, sortOrder])
   @@map("service_categories")
@@ -122,7 +139,8 @@ model Service {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  requests ServiceRequest[]
 
   @@unique([categoryId, name])
   @@map("services")
@@ -241,4 +259,63 @@ model WorkerSkill {
   @@id([workerId, categoryId])
   @@index([categoryId])
   @@map("worker_skills")
+}
+
+// ───────────────────────────── Requests ─────────────────────────────
+
+// A customer's confirmed service request. Location is a snapshot so later address edits
+// do not change where the job is.
+model ServiceRequest {
+  id                    String        @id @default(uuid()) @db.Uuid
+  customerId            String        @map("customer_id") @db.Uuid
+  categoryId            String        @map("category_id") @db.Uuid
+  serviceId             String?       @map("service_id") @db.Uuid // problem type; null = "Other"
+  description           String        @db.VarChar(2000)
+  usedVoice             Boolean       @default(false) @map("used_voice")
+  addressLine           String        @map("address_line") @db.VarChar(255)
+  city                  String?       @db.VarChar(80)
+  latitude              Float
+  longitude             Float
+  radiusKm              Int           @map("radius_km")
+  responseWindowMinutes Int           @map("response_window_minutes")
+  preferredTime         PreferredTime @default(ASAP) @map("preferred_time")
+  preferredAt           DateTime?     @map("preferred_at")
+  status                RequestStatus @default(SUBMITTED)
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  customer User            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  service  Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  images   RequestImage[]
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+  @@index([categoryId, status])
+  @@index([latitude, longitude])
+  @@map("service_requests")
+}
+
+// Problem photos in Cloudinary (type "authenticated"). Uploaded before submission (requestId null),
+// then attached to the request. Unattached images are cleaned up automatically.
+model RequestImage {
+  id           String   @id @default(uuid()) @db.Uuid
+  requestId    String?  @map("request_id") @db.Uuid
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  publicId     String   @unique @map("public_id") @db.VarChar(255)
+  version      Int
+  format       String   @db.VarChar(10)
+  deliveryType String   @default("authenticated") @map("delivery_type") @db.VarChar(20)
+  bytes        Int
+  width        Int?
+  height       Int?
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  request    ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  uploadedBy User            @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([uploadedById, requestId])
+  @@index([requestId, createdAt])
+  @@map("request_images")
 }

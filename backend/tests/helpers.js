@@ -18,5 +18,6 @@ export function uniquePhone() {
 export async function cleanupTestUsers() {
   const where = { OR: [{ email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } }, { phone: { startsWith: "+92399" } }] };
   await prisma.worker.deleteMany({ where: { OR: [{ user: where }, { provider: { user: where } }] } });
+  await prisma.serviceRequest.deleteMany({ where: { customer: where } });
   await prisma.user.deleteMany({ where });
 }

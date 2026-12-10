@@ -49,15 +49,19 @@ _Last updated: 2026-12-10_
   - Worker self-service: `PATCH /api/workers/me/availability`.
   - Frontend: provider "Workers" nav, workers list (status badges, available count, empty state), add-worker form (skill chips from business services) → login-details card with copy, worker detail (availability switch, edit, reset password with confirm, deactivate/reactivate), provider home online switch (disabled until verified, warns when no worker is available), worker home with one large "I am ready for jobs / Go off duty" button and "You have a job" state.
 
+- Phase 5 — customer request input:
+  - DB: `service_requests` (location snapshot, radius, response window, preferred time, status) and `request_images`.
+  - Photos: `POST /api/requests/images` uploads immediately (sharp sanitise → private Cloudinary), max 5 per request, max 10 pending per user; `DELETE` removes a pending photo; unattached photos older than 24 h are deleted hourly. Photos are served only through `/api/requests/images/:id/file` (uploader or admin).
+  - Voice: `POST /api/speech/transcribe` → Groq Whisper large-v3 (Urdu) → Llama transliteration to Roman Urdu (English words kept). Audio is never stored. Without `GROQ_API_KEY` the voice button is hidden (`voiceEnabled` in `/api/requests/options`).
+  - `POST /api/requests`: category (+ optional problem type), description 10–2000, location (map pin, saved address, optional "save as"), radius 3/5/10/15/20 km (default 5), response window 5/10/15/20/30 min (default 10), ASAP or scheduled (30 min – 14 days ahead), up to 5 photos. Max 3 open requests per customer. Status starts at SUBMITTED (broadcasting is Phase 6).
+  - List, detail and cancel (SUBMITTED/SEARCHING only), scoped to the customer.
+  - Frontend: 3-step request wizard (Problem → Location → Review) with voice recorder, photo picker, saved-address chips + map picker, radius/response/time chips; My requests list; request detail with photos and cancel; "Requests" nav item; home category tiles start a request.
+
 ## In Progress
-- Nothing in progress. Phase 4 complete pending commit. Full backend suite: 94/94 passed (7 files, ~12 min). Proxy smoke: provider signup → services → add worker → worker login with temp password → worker availability → online refused while unverified (403); new SPA routes 200.
+- Nothing in progress. Phase 5 complete pending commit.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
-- Phase 2 — Database and architecture (scaffold `backend/` + `frontend/`, Prisma, Supabase).
-- Phase 3 — Authentication and profiles.
-- Phase 4 — Provider verification and worker management.
-- Phase 5 — Storage and customer request input (Cloudinary, Supabase Storage, voice, images).
 - Phase 6 — Matching and broadcasting.
 - Phase 7 — Provider request and offer management.
 - Phase 8 — Customer offers and acceptance.
@@ -108,6 +112,7 @@ _Last updated: 2026-12-10_
 - Design: CLAUDE.md brand colours + Inter font.
 - Git repository initialised in `prontogo/`.
 - Single shared `.env` at `prontogo/` root (backend loads `../.env`; Vite `envDir: ".."`).
+- Speech-to-text: Groq (Whisper large-v3 + Llama 3.3 70B for Roman Urdu transliteration).
 - Prisma pinned to 6.19.3 (latest stable 6.x; npm `latest` tag pointed to an 8.0 release candidate).
 
 ## Open Decisions (need user input)
@@ -124,6 +129,7 @@ _Last updated: 2026-12-10_
 - Migration `20261210040819_init` (see Completed). Indexes: users(role); addresses(user_id); service_categories(is_active, sort_order); provider_profiles(verification_status, is_online), (latitude, longitude); provider_categories(category_id); verification_documents(provider_id); workers(provider_id, is_active, status); worker_skills(category_id).
 - Seed data: 18 categories, 22 services, 1 admin user.
 - Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
+- Migration `20261210055352_service_requests`: enums `RequestStatus`, `PreferredTime`; tables `service_requests` (CHECKs: radius 1–50, response window 5–30, preferred_at present only when SCHEDULED; indexes (customer_id, created_at), (status, created_at), (category_id, status), (latitude, longitude)) and `request_images` (nullable request_id until attached, uploaded_by_id, Cloudinary columns with UNIQUE public_id, sort_order; indexes (uploaded_by_id, request_id), (request_id, created_at)); RLS enabled on both.
 
 ## Integrations
 - Supabase: PostgreSQL only (connection verified). Supabase Storage not used.
@@ -132,7 +138,7 @@ _Last updated: 2026-12-10_
 - Maps (frontend): Leaflet + OpenStreetMap tiles; Nominatim reverse geocoding on pin placement only (rate-limited client-side to ≤1 req/s).
 - Firebase FCM: not configured.
 - Socket.IO: not configured.
-- Speech-to-text: not selected.
+- Speech-to-text: Groq API (optional `GROQ_API_KEY`); not yet tested with a real key.
 
 ## Tests Executed
 - Backend `npm test` (vitest + supertest): 4/4 passed — health OK, unknown route 404 JSON, malformed JSON 400, security headers.
@@ -152,6 +158,8 @@ _Last updated: 2026-12-10_
 - Frontend build passes; proxy smoke: 3-field provider sign-up 201, setup progress returned, SPA routes 200.
 - Phase 4 part 2 worker suite: 16/16 passed — worker creation + login with temp password + hashed storage, skills restricted to business services, phone validation/uniqueness 409, provider without services 400, customer 403, list scoping, cross-provider read/edit/toggle/deactivate/reset 404, skill replacement, worker and provider availability toggles, BUSY rejected, active-job (ASSIGNED) blocks manual changes and deactivation 409, provider blocked from worker endpoint 403, reset password, deactivation blocks login and existing sessions (403) and reactivation restores, online toggle (unverified 403, approved on/off, validation).
 - NOT done: OCR accuracy on real phone photos of real CNICs/bills (only generated images tested); browser/viewport testing of setup wizard, map picker and admin pages.
+- Phase 5: request suite 20/20 (photo upload/validation/limits, pending-photo delete and ownership, photo file access rules, create request validation incl. radius/window/schedule bounds, 3-open limit 409, image attach and reuse refused, save-as address, list/detail scoping, cancel rules, voice disabled 503, transcription with mocked Groq incl. Urdu→Roman Urdu and fallbacks). Full backend suite: 114/114 passed (8 files, ~15 min). Frontend build passes.
+- NOT done: real Groq call; browser/viewport testing of the request wizard.
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
@@ -167,10 +175,12 @@ _Last updated: 2026-12-10_
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
 - Removing a service from the business does not remove matching worker skills (eligibility will use the intersection).
-- Address management has an API but no UI yet; UI comes with the Leaflet map picker (Phase 5 location selection).
+- Saved addresses can be created from the request wizard ("save as"), but there is no separate address management screen yet.
+- Voice transcription not tested with a real Groq key; Urdu → Roman Urdu quality depends on the LLM and is unverified.
+- Recording on iOS Safari produces mp4/aac; accepted by the API but untested on a real device.
 - Backend tests are slow (~2 min) because they hit the remote Supabase database.
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Responsive/browser testing pass of all screens built so far (needs a browser tool such as Playwright — user approval required), then Phase 5 — customer request input: Cloudinary signed uploads for problem images, text description, Urdu-capable speech-to-text + Roman Urdu transliteration (provider choice needed), location selection with saved addresses (reuse LocationPicker), search radius, preferred time, provider response window (5–30 min, default 10), review screen, submission.
-- Required action: user approval; speech-to-text provider decision; user must replace `JWT_SECRET` (≥32 chars) to run the app.
+- Commit Phase 5 (user approval). Then Phase 6 — matching and broadcasting (eligible providers by category, coverage radius, online, approved, available worker; response window expiry → NO_RESPONSE).
+- Required action: user adds `GROQ_API_KEY` to test voice; user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.

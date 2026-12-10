@@ -8,6 +8,9 @@ import LoginPage from "./pages/auth/LoginPage.jsx";
 import RegisterPage from "./pages/auth/RegisterPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import CustomerHomePage from "./pages/customer/CustomerHomePage.jsx";
+import NewRequestPage from "./pages/customer/request/NewRequestPage.jsx";
+import RequestsPage from "./pages/customer/RequestsPage.jsx";
+import RequestDetailPage from "./pages/customer/RequestDetailPage.jsx";
 import ProviderHomePage from "./pages/provider/ProviderHomePage.jsx";
 import ProviderSetupPage from "./pages/provider/setup/ProviderSetupPage.jsx";
 import WorkersPage from "./pages/provider/workers/WorkersPage.jsx";
@@ -51,7 +54,15 @@ export const router = createBrowserRouter([
             element: <AppShell />,
             children: [
               { path: "/profile", element: <ProfilePage /> },
-              { element: <ProtectedRoute roles={["CUSTOMER"]} />, children: [{ path: "/app", element: <CustomerHomePage /> }] },
+              {
+                element: <ProtectedRoute roles={["CUSTOMER"]} />,
+                children: [
+                  { path: "/app", element: <CustomerHomePage /> },
+                  { path: "/app/request/new", element: <NewRequestPage /> },
+                  { path: "/app/requests", element: <RequestsPage /> },
+                  { path: "/app/requests/:id", element: <RequestDetailPage /> },
+                ],
+              },
               {
                 element: <ProtectedRoute roles={["PROVIDER"]} />,
                 children: [

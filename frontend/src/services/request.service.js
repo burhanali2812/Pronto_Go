@@ -1,0 +1,28 @@
+import { api } from "./api.js";
+
+export const fetchRequestOptions = () => api.get("/requests/options").then((r) => r.data.data.options);
+export const fetchAddresses = () => api.get("/addresses").then((r) => r.data.data.addresses);
+
+export function uploadRequestImage(file, onProgress) {
+  const form = new FormData();
+  form.append("file", file);
+  return api
+    .post("/requests/images", form, {
+      timeout: 90000,
+      onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),
+    })
+    .then((r) => r.data.data.image);
+}
+export const deleteRequestImage = (id) => api.delete(`/requests/images/${id}`);
+
+export function transcribeVoice(blob) {
+  const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+  const form = new FormData();
+  form.append("audio", blob, `voice.${ext}`);
+  return api.post("/speech/transcribe", form, { timeout: 60000 }).then((r) => r.data.data);
+}
+
+export const createRequest = (body) => api.post("/requests", body).then((r) => r.data.data.request);
+export const listRequests = () => api.get("/requests").then((r) => r.data.data.requests);
+export const getRequest = (id) => api.get(`/requests/${id}`).then((r) => r.data.data.request);
+export const cancelRequest = (id) => api.post(`/requests/${id}/cancel`).then((r) => r.data.data.request);

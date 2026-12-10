@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { Home, LogOut, ShieldCheck, User, Users } from "lucide-react";
+import { ClipboardList, Home, LogOut, ShieldCheck, User, Users } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { homeForRole } from "../utils/roles.js";
@@ -11,6 +11,7 @@ const ROLE_LABEL = { CUSTOMER: "Customer", PROVIDER: "Provider", WORKER: "Worker
 function navItems(role) {
   const items = [{ to: homeForRole(role), label: "Home", icon: Home, end: true }];
   if (role === "ADMIN") items.push({ to: "/admin/providers", label: "Providers", icon: ShieldCheck });
+  if (role === "CUSTOMER") items.push({ to: "/app/requests", label: "Requests", icon: ClipboardList });
   if (role === "PROVIDER") items.push({ to: "/provider/workers", label: "Workers", icon: Users });
   items.push({ to: "/profile", label: "Profile", icon: User });
   return items;

@@ -8,6 +8,8 @@ import categoryRoutes from "./category.routes.js";
 import adminRoutes from "./admin.routes.js";
 import documentRoutes from "./document.routes.js";
 import workerRoutes from "./worker.routes.js";
+import requestRoutes from "./request.routes.js";
+import speechRoutes from "./speech.routes.js";
 
 const router = Router();
 
@@ -20,5 +22,7 @@ router.use("/categories", categoryRoutes);
 router.use("/admin", adminRoutes);
 router.use("/documents", documentRoutes);
 router.use("/workers", workerRoutes);
+router.use("/requests", requestRoutes);
+router.use("/speech", speechRoutes);
 
 export default router;

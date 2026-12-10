@@ -19,6 +19,10 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_KEY is required"),
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required"),
   CLOUDINARY_FOLDER: z.string().default("prontogo"),
+  // Voice input (optional: when GROQ_API_KEY is missing, voice is disabled and customers type instead)
+  GROQ_API_KEY: z.string().min(1).optional(),
+  GROQ_STT_MODEL: z.string().default("whisper-large-v3"),
+  GROQ_LLM_MODEL: z.string().default("llama-3.3-70b-versatile"),
 });
 
 const parsed = envSchema.safeParse(process.env);

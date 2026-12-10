@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
+import { ArrowLeft, Clock, MapPin, Radar, Timer } from "lucide-react";
+import { cancelRequest, getRequest } from "../../services/request.service.js";
+import { apiFileUrl, getErrorMessage } from "../../services/api.js";
+import Card from "../../components/ui/Card.jsx";
+import Alert from "../../components/ui/Alert.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Spinner from "../../components/ui/Spinner.jsx";
+import CategoryIcon from "../../components/CategoryIcon.jsx";
+import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
+
+export default function RequestDetailPage() {
+  const { id } = useParams();
+  const location = useLocation();
+  const [state, setState] = useState({ status: "loading", request: null, error: "" });
+  const [cancelling, setCancelling] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setState({ status: "ready", request: await getRequest(id), error: "" });
+    } catch (error) {
+      setState({ status: "error", request: null, error: getErrorMessage(error) });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function handleCancel() {
+    if (!window.confirm("Cancel this request?")) return;
+    setCancelling(true);
+    setActionError("");
+    try {
+      setState({ status: "ready", request: await cancelRequest(id), error: "" });
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  if (state.status === "loading") {
+    return (
+      <div className="py-12 text-center text-brand-600">
+        <Spinner label="Loading request…" />
+      </div>
+    );
+  }
+  if (state.status === "error") return <Alert type="error">{state.error}</Alert>;
+
+  const r = state.request;
+  const canCancel = r.status === "SUBMITTED" || r.status === "SEARCHING";
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Link to="/app/requests" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-secondary hover:text-ink">
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> My requests
+      </Link>
+
+      {location.state?.justCreated && r.status === "SUBMITTED" && (
+        <Alert type="success" title="Request sent">
+          Your request is saved. Finding nearby providers is being added in the next update.
+        </Alert>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
+          <CategoryIcon name={r.category.icon} />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{r.service?.name ?? r.category.name}</h1>
+          <p className="text-sm text-ink-secondary">{r.category.name}</p>
+        </div>
+        <RequestStatusBadge status={r.status} />
+      </div>
+
+      <Card>
+        <h2 className="font-semibold">Problem</h2>
+        <p className="mt-2 text-sm whitespace-pre-line">{r.description}</p>
+        {r.images.length > 0 && (
+          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {r.images.map((img) => (
+              <li key={img.id}>
+                <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-slate-100">
+                  <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <ul className="space-y-3 text-sm">
+          <li className="flex gap-3">
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>{[r.location.addressLine, r.location.city].filter(Boolean).join(", ")}</span>
+          </li>
+          <li className="flex gap-3">
+            <Radar aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>Providers within {r.radiusKm} km</span>
+          </li>
+          <li className="flex gap-3">
+            <Timer aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>Providers have {r.responseWindowMinutes} minutes to respond</span>
+          </li>
+          <li className="flex gap-3">
+            <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>{r.preferredTime === "ASAP" ? "As soon as possible" : new Date(r.preferredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+          </li>
+        </ul>
+      </Card>
+
+      <Alert type="error">{actionError}</Alert>
+      {canCancel && (
+        <Button variant="secondary" onClick={handleCancel} loading={cancelling} className="w-full sm:w-auto">
+          Cancel request
+        </Button>
+      )}
+    </div>
+  );
+}

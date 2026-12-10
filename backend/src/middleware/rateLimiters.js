@@ -13,3 +13,6 @@ export const authLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit:
 
 // Uploads + OCR are CPU-heavy; limit per IP.
 export const uploadLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 30 });
+
+// Each transcription costs an external API call.
+export const speechLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 20 });
