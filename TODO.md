@@ -103,12 +103,16 @@ _Last updated: 2026-12-10_
   - Frontend: bell with unread badge in the header (mobile and desktop), notifications page (read/unread, mark all read, older pages, click opens the related screen), opt-in card that explains the benefit before the browser permission prompt (denied/unsupported handled), push token refreshed after login and removed on logout, service worker `firebase-messaging-sw.js` (no SDK/CDN, no secrets) shows alerts only when no ProntoGo tab is visible (avoids duplicates) and opens the linked page on click.
   - Verified: Firebase Admin credentials authenticate (FCM reached; fake token reported dead). Real browser push to a device: NOT yet verified.
 
+- Phase 12 — Shop Discovery:
+  - An approved provider's business is its shop (no duplicate shop table); "About" = provider description. Tables `shop_catalog_items` (SERVICE/PRODUCT, name, description, optional price = "price on request", public Cloudinary photo, hidden flag; max 100 per shop) and `favorite_shops` (composite key user+provider).
+  - Customer API `/api/shops`: nearby search (distance from chosen point, 5/10/20 km, name/about search, category filter; approved + active + set-up businesses only, online not required), shop detail (about, address, phone, map, active catalog items), favorites list, add/remove favorite. Provider API `/api/providers/me/shop`: catalog list, add/edit/hide/delete items, set/remove item photo.
+  - Frontend: customer "Shops" nav — Nearby/Favorites tabs, location from "My location" or saved addresses, search, distance chips, category filter, shop cards with heart; shop page with call/map buttons, services and products, "Request a service" link. Provider "Shop" nav — About editor, catalog manager with photos, hide/show, delete confirmation, "not visible until verified" notice.
+
 ## In Progress
-- Waiting for approval to commit Phase 11 and start Phase 12.
+- Waiting for approval to commit Phase 12.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
-- Phase 12 — Shop Discovery.
 - Phase 13 — Responsive UI and final audit.
 - Phase 14 — Documentation and delivery.
 
@@ -176,6 +180,7 @@ _Last updated: 2026-12-10_
 - Seed data: 18 categories, 22 services, 1 admin user.
 - Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
 - Migration `20261210180000_jobs`: enum `JobStatus` (ASSIGNED, ON_THE_WAY, INSPECTION, PRICE_APPROVAL_PENDING, IN_PROGRESS, COMPLETED, PAID, CANCELLED, DISPUTED); tables jobs (UNIQUE request_id, UNIQUE offer_id, estimated_price CHECK > 0, FKs Restrict to keep history; indexes customer+created, provider+status, worker+status) and job_status_history (from/to status, changed_by, note); RLS on both.
+- Migration `20261210270000_shop_discovery`: enum `CatalogItemType`; shop_catalog_items (index provider+active, UNIQUE image_public_id, CHECK price 1–1,000,000 or null, CHECK image id/url together) and favorite_shops (PK user+provider, index provider); cascades; RLS on both.
 - Migration `20261210240000_notifications_and_device_tokens`: notifications (indexes user+created, user+read; CHECK relative link) and device_tokens (UNIQUE token, index user+active, CHECK not blank); cascade on user delete; RLS on both.
 - Migration `20261210210000_job_workflow_and_pricing`: enums `OfferPriceType` (FIXED, ESTIMATE), `PriceRevisionStatus` (PENDING, APPROVED, REJECTED); `JobStatus` + INSPECTION_ONLY; provider_offers + price_type, inspection_fee; jobs + price_type, inspection_fee, agreed_price (backfilled from estimated_price, then NOT NULL), inspection_findings TEXT[], inspection_note, confirmed_at, completed_at, paid_at, amount_paid; tables price_revisions (one PENDING per job via partial unique index; amount 100–1,000,000) and job_photos (Cloudinary columns, UNIQUE public_id); CHECKs on inspection fee per price type, agreed price, amount paid; RLS on new tables.
 - Migration `20261210150000_offers_and_worker_reservations`: enums `ReservationStatus` (PREPARING, OFFERED, RELEASED, CONVERTED) and `OfferStatus` (PENDING, ACCEPTED, REJECTED, EXPIRED, WITHDRAWN, CLOSED); tables worker_reservations and provider_offers (reservation_id UNIQUE); request_recipients.skipped_at. Partial unique indexes: one active reservation per worker, one per provider+request, one PENDING offer per provider+request. CHECKs: price 100–1,000,000; arrival 5–240 min unless at_preferred_time; released_at set exactly when RELEASED. RLS on both. Worker FKs are onDelete Restrict (history kept).
@@ -236,6 +241,7 @@ _Last updated: 2026-12-10_
 - OCR accuracy on real phone photos is unverified; Tesseract is weaker than cloud OCR, so expect more PENDING (admin review) cases. Auto-approval risk (edited photos) accepted by user; mitigated by strict matching, CNIC uniqueness, stored evidence and admin revoke.
 - Urdu-only utility bills will not match (English OCR data only).
 - `.env.firebase-backup` (git-ignored) holds the originally pasted Firebase blocks incl. the private key — delete it once push is confirmed working.
+- Shop catalog photos are public Cloudinary images (by design); only shop owners can change them. Catalog/shops have no automated tests yet (user postponed testing).
 - Notification preferences (mute types) are not built; every job step is pushed (user decision).
 - Document URLs use the API origin; if frontend and API are deployed on different sites, cookie (SameSite=Lax) will not be sent with <img> requests — deploy same-site or revisit.
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
@@ -251,5 +257,5 @@ _Last updated: 2026-12-10_
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Phase 12 — Shop Discovery (after approval). Old note: Phase 11 — remaining realtime work and Firebase notifications (needs Firebase project credentials).
+- Phase 13 — responsive/security audit, then Phase 14 — documentation and delivery.
 - Required action: user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.

@@ -11,6 +11,8 @@ import { uuidParam } from "../validators/common.js";
 import { reserveWorkerSchema, submitOfferSchema } from "../validators/offer.validators.js";
 import * as jobs from "../controllers/job.controller.js";
 import { jobListQuery } from "../validators/job.validators.js";
+import * as shops from "../controllers/shop.controller.js";
+import { createCatalogItemSchema, updateCatalogItemSchema } from "../validators/shop.validators.js";
 
 const router = Router();
 
@@ -38,6 +40,15 @@ router.post("/me/requests/:id/skip", requestId, providers.skipRequest);
 // Jobs (view only: the worker moves the job, the customer approves prices)
 router.get("/me/jobs", validate(jobListQuery, "query"), jobs.providerList);
 router.get("/me/jobs/:id", requestId, jobs.providerGet);
+
+// Shop catalog (About text is edited with PATCH /me description)
+const itemId = validate(uuidParam, "params");
+router.get("/me/shop", shops.myCatalog);
+router.post("/me/shop/items", validate(createCatalogItemSchema), shops.addItem);
+router.patch("/me/shop/items/:id", itemId, validate(updateCatalogItemSchema), shops.editItem);
+router.delete("/me/shop/items/:id", itemId, shops.removeItem);
+router.put("/me/shop/items/:id/image", itemId, uploadLimiter, singleImage, shops.setItemImage);
+router.delete("/me/shop/items/:id/image", itemId, shops.removeItemImage);
 
 // Worker management (always scoped to the signed-in provider)
 const workerId = validate(uuidParam, "params");

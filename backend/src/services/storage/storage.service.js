@@ -20,6 +20,12 @@ export async function storePrivateImage(buffer, { subfolder, tags }) {
   };
 }
 
+// Public images (shop catalog): meant to be seen by everyone, delivered from the Cloudinary CDN.
+export async function storePublicImage(buffer, { subfolder, tags }) {
+  const result = await uploadBuffer(buffer, { folder: `${env.CLOUDINARY_FOLDER}/${subfolder}`, type: "upload", tags });
+  return { publicId: result.public_id, url: result.secure_url, deliveryType: "upload" };
+}
+
 export async function deleteStoredImage(file) {
   try {
     await destroyAsset(file.publicId, { type: file.deliveryType });

@@ -12,6 +12,7 @@ import requestRoutes from "./request.routes.js";
 import speechRoutes from "./speech.routes.js";
 import jobRoutes from "./job.routes.js";
 import notificationRoutes from "./notification.routes.js";
+import shopRoutes from "./shop.routes.js";
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use("/requests", requestRoutes);
 router.use("/speech", speechRoutes);
 router.use("/jobs", jobRoutes);
 router.use("/notifications", notificationRoutes);
+router.use("/shops", shopRoutes);
 
 export default router;

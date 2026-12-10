@@ -12,6 +12,9 @@ import CustomerHomePage from "./pages/customer/CustomerHomePage.jsx";
 import NewRequestPage from "./pages/customer/request/NewRequestPage.jsx";
 import RequestsPage from "./pages/customer/RequestsPage.jsx";
 import RequestDetailPage from "./pages/customer/RequestDetailPage.jsx";
+import ShopsPage from "./pages/customer/shops/ShopsPage.jsx";
+import ShopDetailPage from "./pages/customer/shops/ShopDetailPage.jsx";
+import MyShopPage from "./pages/provider/shop/MyShopPage.jsx";
 import ProviderHomePage from "./pages/provider/ProviderHomePage.jsx";
 import ProviderSetupPage from "./pages/provider/setup/ProviderSetupPage.jsx";
 import WorkersPage from "./pages/provider/workers/WorkersPage.jsx";
@@ -69,6 +72,8 @@ export const router = createBrowserRouter([
                   { path: "/app/request/new", element: <NewRequestPage /> },
                   { path: "/app/requests", element: <RequestsPage /> },
                   { path: "/app/requests/:id", element: <RequestDetailPage /> },
+                  { path: "/app/shops", element: <ShopsPage /> },
+                  { path: "/app/shops/:id", element: <ShopDetailPage /> },
                 ],
               },
               {
@@ -79,6 +84,7 @@ export const router = createBrowserRouter([
                   { path: "/provider/requests", element: <IncomingRequestsPage /> },
                   { path: "/provider/requests/:id", element: <IncomingRequestDetailPage /> },
                   { path: "/provider/jobs", element: <ProviderJobsPage /> },
+                  { path: "/provider/shop", element: <MyShopPage /> },
                   { path: "/provider/jobs/:id", element: <ProviderJobDetailPage /> },
                   { path: "/provider/workers", element: <WorkersPage /> },
                   { path: "/provider/workers/new", element: <AddWorkerPage /> },

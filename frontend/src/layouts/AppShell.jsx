@@ -7,6 +7,7 @@ import {
   Inbox,
   LogOut,
   ShieldCheck,
+  Store,
   User,
   Users,
 } from "lucide-react";
@@ -34,11 +35,14 @@ function navItems(role) {
       label: "Providers",
       icon: ShieldCheck,
     });
-  if (role === "CUSTOMER")
+  if (role === "CUSTOMER") {
     items.push({ to: "/app/requests", label: "Requests", icon: ClipboardList });
+    items.push({ to: "/app/shops", label: "Shops", icon: Store });
+  }
   if (role === "PROVIDER") {
     items.push({ to: "/provider/requests", label: "Requests", icon: Inbox });
     items.push({ to: "/provider/jobs", label: "Jobs", icon: Briefcase });
+    items.push({ to: "/provider/shop", label: "Shop", icon: Store });
     items.push({ to: "/provider/workers", label: "Workers", icon: Users });
   }
   items.push({ to: "/profile", label: "Profile", icon: User });
