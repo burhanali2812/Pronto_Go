@@ -1,0 +1,15 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  // Shared .env at prontogo/ root. Only VITE_* variables are exposed to the browser.
+  envDir: "..",
+  server: {
+    port: 5173,
+    proxy: {
+      "/api": { target: "http://localhost:5000", changeOrigin: true },
+    },
+  },
+});
