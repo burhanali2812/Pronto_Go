@@ -4,6 +4,9 @@ import { ArrowLeft, Clock, MapPin, Radar, Timer } from "lucide-react";
 import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer } from "../../services/request.service.js";
 import OfferCards from "../../components/OfferCards.jsx";
 import JobSummaryCard from "../../components/JobSummaryCard.jsx";
+import PriceApprovalCard from "../../components/job/PriceApprovalCard.jsx";
+import { InspectionFindings, JobPhotos, JobTimeline, PriceSummary } from "../../components/job/JobParts.jsx";
+import { decidePrice } from "../../services/job.service.js";
 import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import RequestActivity from "../../components/RequestActivity.jsx";
 import { apiFileUrl, getErrorMessage } from "../../services/api.js";
@@ -35,6 +38,17 @@ export default function RequestDetailPage() {
 
   // Live activity: reload when the server says this request changed (or after a reconnect).
   useSocketEvent("request:updated", (payload) => payload?.requestId === id && load(), { onReconnect: load });
+  // Job steps and price changes from the worker.
+  useSocketEvent("job:status_updated", (payload) => payload?.requestId === id && load());
+
+  async function handleDecidePrice(approve) {
+    try {
+      setState({ status: "ready", request: await decidePrice(id, approve), error: "" });
+    } catch (error) {
+      load();
+      throw new Error(getErrorMessage(error));
+    }
+  }
 
   async function handleAccept(offer) {
     try {
@@ -111,7 +125,16 @@ export default function RequestDetailPage() {
         <RequestStatusBadge status={r.status} />
       </div>
 
+      {r.job?.pendingRevision && <PriceApprovalCard job={r.job} onDecide={handleDecidePrice} />}
       {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="customer" />}
+      {r.job && (
+        <>
+          <PriceSummary job={r.job} />
+          <InspectionFindings job={r.job} />
+          <JobPhotos photos={r.job.photos} />
+          <JobTimeline history={r.job.history} />
+        </>
+      )}
       <OfferCards request={r} onAccept={handleAccept} onReject={handleReject} />
       <RequestActivity key={`${r.round}-${r.status}`} request={r} onExpand={handleExpand} />
 

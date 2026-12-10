@@ -1,8 +1,8 @@
 // Customer side of offers: compare, accept (exactly one job), reject (CLAUDE.md §10.8–10.10).
+import { JOB_EVENTS } from "./job.service.js";
 import {
   OfferError,
   acceptOffer,
-  findJobByRequest,
   findRecipientProviderIds,
   listPendingOffersForRequest,
   rejectOffer,
@@ -35,6 +35,8 @@ export function toCustomerOffer(o) {
     provider: { id: o.provider.id, businessName: o.provider.businessName, verified: o.provider.verificationStatus === "APPROVED" },
     distanceKm: o.distanceKm == null ? null : Math.round(o.distanceKm * 10) / 10,
     priceAmount: o.priceAmount,
+    priceType: o.priceType,
+    inspectionFee: o.inspectionFee,
     ...formatArrival(o),
     note: o.note,
     worker: { fullName: o.worker.user.fullName, experienceYears: o.worker.experienceYears },
@@ -45,37 +47,6 @@ export function toCustomerOffer(o) {
 
 export async function pendingOffersFor(requestId) {
   return (await listPendingOffersForRequest(requestId)).map(toCustomerOffer);
-}
-
-// Contact details are shared only after acceptance (decision 2026-12-10).
-export function toCustomerJob(job) {
-  return {
-    id: job.id,
-    status: job.status,
-    estimatedPrice: job.estimatedPrice,
-    ...formatArrival(job.offer),
-    note: job.offer.note,
-    acceptedAt: job.offer.closedAt ?? job.createdAt,
-    provider: { businessName: job.provider.businessName, phone: job.provider.businessPhone || job.provider.user.phone },
-    worker: { fullName: job.worker.user.fullName },
-  };
-}
-
-export function toProviderJob(job) {
-  return {
-    id: job.id,
-    status: job.status,
-    estimatedPrice: job.estimatedPrice,
-    ...formatArrival(job.offer),
-    acceptedAt: job.offer.closedAt ?? job.createdAt,
-    customer: { fullName: job.customer.fullName, phone: job.customer.phone, email: job.customer.phone ? null : job.customer.email },
-    location: job.request,
-    worker: { fullName: job.worker.user.fullName },
-  };
-}
-
-export async function jobForRequest(requestId) {
-  return findJobByRequest(requestId);
 }
 
 export async function acceptCustomerOffer(customerId, requestId, offerId) {
@@ -89,6 +60,7 @@ export async function acceptCustomerOffer(customerId, requestId, offerId) {
   try {
     emitToProviders([result.winner.providerId], DECISION_EVENTS.accepted, { requestId, offerId });
     emitToUser(result.winner.workerUserId, DECISION_EVENTS.accepted, { requestId, offerId });
+    emitToUser(result.winner.workerUserId, JOB_EVENTS.assigned, { requestId, jobId: result.job.id });
     for (const closed of result.closedOffers) emitToProviders([closed.providerId], DECISION_EVENTS.closed, { requestId, offerId: closed.id });
     announceReleased(result.released);
     emitToProviders(await findRecipientProviderIds(requestId), REQUEST_EVENTS.requestClosed, { requestId });

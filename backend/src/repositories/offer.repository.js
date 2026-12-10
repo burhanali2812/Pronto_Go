@@ -42,7 +42,7 @@ export function findLatestOffer(providerId, requestId) {
     where: { providerId, requestId },
     orderBy: { createdAt: "desc" },
     select: {
-      id: true, status: true, priceAmount: true, arrivalMinutes: true, atPreferredTime: true, note: true, expiresAt: true, createdAt: true,
+      id: true, status: true, priceAmount: true, priceType: true, inspectionFee: true, arrivalMinutes: true, atPreferredTime: true, note: true, expiresAt: true, createdAt: true,
       worker: { select: { id: true, user: { select: { fullName: true } } } },
     },
   });
@@ -207,7 +207,10 @@ export function acceptOffer({ customerId, requestId, offerId }) {
     const now = new Date();
     const offer = await tx.providerOffer.findFirst({
       where: { id: offerId, requestId, request: { customerId } },
-      select: { id: true, status: true, expiresAt: true, providerId: true, workerId: true, reservationId: true, priceAmount: true, worker: { select: { userId: true } } },
+      select: {
+        id: true, status: true, expiresAt: true, providerId: true, workerId: true, reservationId: true, priceAmount: true, priceType: true, inspectionFee: true,
+        worker: { select: { userId: true } },
+      },
     });
     if (!offer) throw new OfferError("OFFER_NOT_FOUND");
     if (offer.status !== "PENDING" || offer.expiresAt <= now) throw new OfferError("OFFER_NOT_AVAILABLE");
@@ -236,6 +239,9 @@ export function acceptOffer({ customerId, requestId, offerId }) {
         providerId: offer.providerId,
         workerId: offer.workerId,
         estimatedPrice: offer.priceAmount,
+        agreedPrice: offer.priceAmount,
+        priceType: offer.priceType,
+        inspectionFee: offer.inspectionFee,
         status: "ASSIGNED",
         history: { create: { fromStatus: null, toStatus: "ASSIGNED", changedById: customerId, note: "Offer accepted" } },
       },
@@ -278,7 +284,7 @@ export async function listPendingOffersForRequest(requestId, now = new Date()) {
     where: { requestId, status: "PENDING", expiresAt: { gt: now } },
     orderBy: { createdAt: "asc" },
     select: {
-      id: true, priceAmount: true, arrivalMinutes: true, atPreferredTime: true, note: true, expiresAt: true, createdAt: true,
+      id: true, priceAmount: true, priceType: true, inspectionFee: true, arrivalMinutes: true, atPreferredTime: true, note: true, expiresAt: true, createdAt: true,
       provider: { select: { id: true, businessName: true, verificationStatus: true } },
       worker: { select: { experienceYears: true, user: { select: { fullName: true } } } },
     },
@@ -290,19 +296,6 @@ export async function listPendingOffersForRequest(requestId, now = new Date()) {
   });
   const distance = new Map(recipients.map((r) => [r.providerId, r.distanceKm]));
   return offers.map((o) => ({ ...o, distanceKm: distance.get(o.provider.id) ?? null }));
-}
-
-const jobSelect = {
-  id: true, status: true, estimatedPrice: true, createdAt: true,
-  offer: { select: { arrivalMinutes: true, atPreferredTime: true, note: true, createdAt: true, closedAt: true } },
-  provider: { select: { businessName: true, businessPhone: true, user: { select: { phone: true } } } },
-  worker: { select: { user: { select: { fullName: true, phone: true } } } },
-  customer: { select: { fullName: true, phone: true, email: true } },
-  request: { select: { addressLine: true, city: true, latitude: true, longitude: true, preferredTime: true, preferredAt: true } },
-};
-
-export function findJobByRequest(requestId) {
-  return prisma.job.findUnique({ where: { requestId }, select: { ...jobSelect, providerId: true, customerId: true } });
 }
 
 export function findRecipientProviderIds(requestId) {

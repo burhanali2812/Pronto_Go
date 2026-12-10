@@ -76,6 +76,18 @@ enum JobStatus {
   PAID
   CANCELLED
   DISPUTED
+  INSPECTION_ONLY // customer rejected the revised price; only the inspection fee is due
+}
+
+enum OfferPriceType {
+  FIXED // price cannot change after inspection
+  ESTIMATE // final price after inspection; revision needs customer approval
+}
+
+enum PriceRevisionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum DescriptionLanguage {
@@ -118,6 +130,9 @@ model User {
 
   customerJobs     Job[]
   jobStatusChanges JobStatusHistory[]
+
+  priceRevisions PriceRevision[]
+  jobPhotos      JobPhoto[]
 
   @@index([role])
   @@map("users")
@@ -469,6 +484,9 @@ model ProviderOffer {
 
   job Job?
 
+  priceType     OfferPriceType @default(FIXED) @map("price_type")
+  inspectionFee Int?           @map("inspection_fee") // PKR; required for ESTIMATE offers
+
   @@index([status, expiresAt]) // expiry sweeper
   @@index([requestId, status])
   @@index([providerId, createdAt])
@@ -496,6 +514,18 @@ model Job {
   worker   Worker             @relation(fields: [workerId], references: [id], onDelete: Restrict)
   history  JobStatusHistory[]
 
+  priceType          OfferPriceType  @default(FIXED) @map("price_type")
+  inspectionFee      Int?            @map("inspection_fee")
+  agreedPrice        Int             @map("agreed_price") // estimate, or the approved revised price
+  inspectionFindings String[]        @default([]) @map("inspection_findings") // quick-choice codes
+  inspectionNote     String?         @map("inspection_note") @db.VarChar(500)
+  confirmedAt        DateTime?       @map("confirmed_at")
+  completedAt        DateTime?       @map("completed_at")
+  paidAt             DateTime?       @map("paid_at")
+  amountPaid         Int?            @map("amount_paid") // cash collected by the worker
+  priceRevisions     PriceRevision[]
+  photos             JobPhoto[]
+
   @@index([customerId, createdAt])
   @@index([providerId, status])
   @@index([workerId, status])
@@ -516,4 +546,44 @@ model JobStatusHistory {
 
   @@index([jobId, createdAt])
   @@map("job_status_history")
+}
+
+// Revised price proposed by the worker after inspection (ESTIMATE offers only). The customer must
+// approve it before work starts. One PENDING revision per job (partial unique index).
+model PriceRevision {
+  id           String              @id @default(uuid()) @db.Uuid
+  jobId        String              @map("job_id") @db.Uuid
+  proposedById String?             @map("proposed_by_id") @db.Uuid
+  amount       Int // PKR
+  reason       String?             @db.VarChar(500)
+  status       PriceRevisionStatus @default(PENDING)
+  respondedAt  DateTime?           @map("responded_at")
+  createdAt    DateTime            @default(now()) @map("created_at")
+
+  job        Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  proposedBy User? @relation(fields: [proposedById], references: [id], onDelete: SetNull)
+
+  @@index([jobId, createdAt])
+  @@map("price_revisions")
+}
+
+// Completion photos (private Cloudinary, served only through the backend).
+model JobPhoto {
+  id           String   @id @default(uuid()) @db.Uuid
+  jobId        String   @map("job_id") @db.Uuid
+  uploadedById String?  @map("uploaded_by_id") @db.Uuid
+  publicId     String   @unique @map("public_id") @db.VarChar(255)
+  version      Int
+  format       String   @db.VarChar(10)
+  deliveryType String   @default("authenticated") @map("delivery_type") @db.VarChar(20)
+  bytes        Int
+  width        Int?
+  height       Int?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  job        Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([jobId, createdAt])
+  @@map("job_photos")
 }

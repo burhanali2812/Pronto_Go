@@ -10,6 +10,7 @@ import documentRoutes from "./document.routes.js";
 import workerRoutes from "./worker.routes.js";
 import requestRoutes from "./request.routes.js";
 import speechRoutes from "./speech.routes.js";
+import jobRoutes from "./job.routes.js";
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use("/documents", documentRoutes);
 router.use("/workers", workerRoutes);
 router.use("/requests", requestRoutes);
 router.use("/speech", speechRoutes);
+router.use("/jobs", jobRoutes);
 
 export default router;

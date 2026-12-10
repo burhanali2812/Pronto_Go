@@ -67,6 +67,7 @@ const OFFER_OPTIONS_PUBLIC = Object.freeze({
   arrivalMin: O.arrivalMin,
   arrivalMax: O.arrivalMax,
   noteMax: O.noteMax,
+  inspectionFeeMax: O.inspectionFeeMax,
 });
 
 export function getOfferOptions() {
@@ -117,6 +118,8 @@ export async function submitOfferForRequest(userId, requestId, input) {
         arrivalMinutes: input.atPreferredTime ? null : input.arrivalMinutes,
         atPreferredTime: Boolean(input.atPreferredTime),
         note: input.note || null,
+        priceType: input.priceType,
+        inspectionFee: input.priceType === "ESTIMATE" ? input.inspectionFee : null,
       },
     });
   } catch (error) {

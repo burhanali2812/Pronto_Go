@@ -55,8 +55,9 @@ function PendingOffer({ request, onChange }) {
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
         <div className="rounded-lg bg-slate-50 p-3">
-          <dt className="text-xs text-ink-secondary">Estimated price</dt>
+          <dt className="text-xs text-ink-secondary">{o.priceType === "ESTIMATE" ? "Estimate" : "Fixed price"}</dt>
           <dd className="text-lg font-bold">{formatPrice(o.priceAmount)}</dd>
+          {o.priceType === "ESTIMATE" && <dd className="text-xs text-ink-secondary">Inspection fee {formatPrice(o.inspectionFee ?? 0)}</dd>}
         </div>
         <div className="rounded-lg bg-slate-50 p-3">
           <dt className="text-xs text-ink-secondary">Arrival</dt>
@@ -81,6 +82,8 @@ function OfferForm({ request, onChange }) {
   const opts = request.offerOptions;
   const scheduled = request.preferredTime === "SCHEDULED";
   const [price, setPrice] = useState("");
+  const [priceType, setPriceType] = useState("FIXED");
+  const [fee, setFee] = useState("");
   const [arrival, setArrival] = useState(scheduled ? "preferred" : opts.arrivalOptions[1]);
   const [customArrival, setCustomArrival] = useState("");
   const [note, setNote] = useState("");
@@ -100,6 +103,10 @@ function OfferForm({ request, onChange }) {
     if (!price || !Number.isInteger(p) || p < opts.priceMin || p > opts.priceMax) {
       next.priceAmount = `Enter a price from Rs ${opts.priceMin} to Rs ${opts.priceMax.toLocaleString("en-PK")}`;
     }
+    if (priceType === "ESTIMATE") {
+      const f = Number(fee);
+      if (fee === "" || !Number.isInteger(f) || f < 0 || f > opts.inspectionFeeMax) next.inspectionFee = `Enter a fee from Rs 0 to Rs ${opts.inspectionFeeMax.toLocaleString("en-PK")}`;
+    }
     if (arrival === "other") {
       const m = Number(customArrival);
       if (!Number.isInteger(m) || m < opts.arrivalMin || m > opts.arrivalMax) next.arrivalMinutes = `Enter ${opts.arrivalMin}–${opts.arrivalMax} minutes`;
@@ -113,7 +120,7 @@ function OfferForm({ request, onChange }) {
     if (!validate()) return;
     setBusy(true);
     setError("");
-    const body = { priceAmount: Number(price), ...(note.trim() ? { note: note.trim() } : {}) };
+    const body = { priceAmount: Number(price), priceType, ...(priceType === "ESTIMATE" ? { inspectionFee: Number(fee) } : {}), ...(note.trim() ? { note: note.trim() } : {}) };
     if (arrival === "preferred") body.atPreferredTime = true;
     else body.arrivalMinutes = arrival === "other" ? Number(customArrival) : arrival;
     try {
@@ -154,15 +161,39 @@ function OfferForm({ request, onChange }) {
             Change worker
           </button>
         </p>
+        <ChoiceChips
+          label="Price type"
+          options={[
+            { value: "FIXED", label: "Fixed price" },
+            { value: "ESTIMATE", label: "Estimate (set after inspection)" },
+          ]}
+          value={priceType}
+          onChange={setPriceType}
+          hint={
+            priceType === "FIXED"
+              ? "The customer pays exactly this price. It cannot change after inspection."
+              : "Your worker can send a new price after inspection. The customer must approve it before work starts."
+          }
+        />
         <TextField
-          label="Estimated price (Rs)"
+          label={priceType === "FIXED" ? "Price (Rs)" : "Estimated price (Rs)"}
           inputMode="numeric"
           placeholder="e.g. 1500"
           value={price}
           onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").slice(0, 7))}
-          hint="Price before inspection. You can send a revised price after inspection."
           error={errors.priceAmount}
         />
+        {priceType === "ESTIMATE" && (
+          <TextField
+            label="Inspection fee (Rs)"
+            inputMode="numeric"
+            placeholder="e.g. 300 (0 for free)"
+            value={fee}
+            onChange={(e) => setFee(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            hint="Paid only if the customer declines the new price and no work is done."
+            error={errors.inspectionFee}
+          />
+        )}
         <ChoiceChips label="When will your worker arrive?" options={arrivalChoices} value={arrival} onChange={setArrival} error={arrival !== "other" ? errors.arrivalMinutes : undefined} />
         {arrival === "other" && (
           <TextField

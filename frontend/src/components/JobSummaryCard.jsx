@@ -1,16 +1,21 @@
-import { Clock, HardHat, MapPin, Phone, User } from "lucide-react";
+import { Link } from "react-router";
+import { ChevronRight, Clock, HardHat, MapPin, Phone, User } from "lucide-react";
 import Card from "./ui/Card.jsx";
 import { arrivalLabel, formatPrice } from "./OfferCards.jsx";
+import { JobStatusBadge } from "./job/JobParts.jsx";
 
 // After acceptance. Customer view shows the business; provider view shows the customer and address.
-export default function JobSummaryCard({ job, preferredAt, audience }) {
+export default function JobSummaryCard({ job, preferredAt, audience, showJobLink = true }) {
   const forProvider = audience === "provider";
   const phone = forProvider ? job.customer.phone : job.provider.phone;
   return (
     <Card>
-      <h2 className="font-semibold text-teal">{forProvider ? "Offer accepted — job assigned" : "Provider assigned"}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-teal">{forProvider ? "Offer accepted — job assigned" : "Your provider"}</h2>
+        <JobStatusBadge status={job.status} paid={Boolean(job.paidAt)} />
+      </div>
       <p className="mt-1 text-sm text-ink-secondary">
-        {forProvider ? "Send your worker to the customer. Job steps come in the next update." : "Your provider has been notified and will send the worker."}
+        {forProvider ? "Your worker sees the job and updates each step." : "The worker updates each step here as the job moves on."}
       </p>
       <ul className="mt-4 space-y-3 text-sm">
         <li className="flex gap-3">
@@ -59,8 +64,14 @@ export default function JobSummaryCard({ job, preferredAt, audience }) {
         </li>
       </ul>
       <p className="mt-4 text-lg font-bold">
-        {formatPrice(job.estimatedPrice)} <span className="text-sm font-normal text-ink-muted">estimate before inspection</span>
+        {formatPrice(job.agreedPrice ?? job.estimatedPrice)}{" "}
+        <span className="text-sm font-normal text-ink-muted">{job.priceType === "ESTIMATE" ? "estimate — final price after inspection" : "fixed price"}</span>
       </p>
+      {forProvider && showJobLink && (
+        <Link to={`/provider/jobs/${job.id}`} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
+          Open job <ChevronRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      )}
     </Card>
   );
 }

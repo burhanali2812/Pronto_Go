@@ -9,6 +9,8 @@ import { documentTypeParam, preferencesSchema, submitVerificationSchema, updateP
 import { availabilitySchema, createWorkerSchema, onlineSchema, updateWorkerSchema } from "../validators/worker.validators.js";
 import { uuidParam } from "../validators/common.js";
 import { reserveWorkerSchema, submitOfferSchema } from "../validators/offer.validators.js";
+import * as jobs from "../controllers/job.controller.js";
+import { jobListQuery } from "../validators/job.validators.js";
 
 const router = Router();
 
@@ -32,6 +34,10 @@ router.delete("/me/requests/:id/reservation", requestId, providers.cancelReserva
 router.post("/me/requests/:id/offer", requestId, validate(submitOfferSchema), providers.submitOffer);
 router.post("/me/requests/:id/offer/withdraw", requestId, providers.withdrawOffer);
 router.post("/me/requests/:id/skip", requestId, providers.skipRequest);
+
+// Jobs (view only: the worker moves the job, the customer approves prices)
+router.get("/me/jobs", validate(jobListQuery, "query"), jobs.providerList);
+router.get("/me/jobs/:id", requestId, jobs.providerGet);
 
 // Worker management (always scoped to the signed-in provider)
 const workerId = validate(uuidParam, "params");

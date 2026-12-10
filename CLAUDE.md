@@ -1219,6 +1219,13 @@ Keep the worker workflow simple:
 
 Workers must not independently change the customer's approved price.
 
+### Job workflow decisions (2026-12-10; Phases 9 and 10 built together)
+
+- Only the assigned worker moves the job: confirm → on the way → arrived (inspection) → start work or send new price → work finished → payment received. Providers and admins view only.
+- Inspection findings use quick choices (as described, bigger problem, needs parts, different problem) plus an optional note.
+- At least 1 and at most 3 completion photos are required before the work can be marked finished.
+- Payment is cash, recorded by the worker; the amount must equal what is due. The job then becomes `PAID`, the worker becomes available and the request is completed.
+
 ---
 
 # 14. Variable Pricing and Revised Quotations
@@ -1253,6 +1260,13 @@ Rules:
 - No additional chargeable work before required customer approval.
 - A rejected quotation must follow the defined cancellation/dispute workflow.
 - Notify relevant users about price changes and decisions.
+
+### Pricing decisions (2026-12-10; replaces steps 2–4 above)
+
+- Each offer has a price type chosen by the provider: `FIXED` (cannot change after inspection) or `ESTIMATE` (final price set after inspection). Estimate offers include an inspection fee (0 allowed).
+- On estimate jobs, after inspection the worker enters the new price and reason; it goes straight to the customer for approval. The worker cannot start work while it is pending.
+- Customer approves → the new price becomes the agreed price and work starts. Customer rejects → no work is done; the job closes as `INSPECTION_ONLY` and only the inspection fee is collected.
+- One pending revision per job; every revision is kept as price history.
 
 ---
 

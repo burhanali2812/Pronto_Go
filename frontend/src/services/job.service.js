@@ -1,0 +1,22 @@
+import { api } from "./api.js";
+
+// Worker: assigned jobs only. Each step returns the updated job.
+const w = "/workers/me/jobs";
+export const listMyJobs = (scope = "active") => api.get(w, { params: { scope } }).then((r) => r.data.data.jobs);
+export const getMyJob = (id) => api.get(`${w}/${id}`).then((r) => r.data.data.job);
+export const jobStep = (id, action, body) => api.post(`${w}/${id}/${action}`, body ?? {}).then((r) => r.data.data.job);
+export function uploadJobPhoto(id, file, onProgress) {
+  const form = new FormData();
+  form.append("file", file);
+  return api
+    .post(`${w}/${id}/photos`, form, { timeout: 90000, onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)) })
+    .then((r) => r.data.data.job);
+}
+export const deleteJobPhoto = (id, photoId) => api.delete(`${w}/${id}/photos/${photoId}`).then((r) => r.data.data.job);
+
+// Provider: view only.
+export const listProviderJobs = (scope = "active") => api.get("/providers/me/jobs", { params: { scope } }).then((r) => r.data.data.jobs);
+export const getProviderJob = (id) => api.get(`/providers/me/jobs/${id}`).then((r) => r.data.data.job);
+
+// Customer: answer a revised price.
+export const decidePrice = (requestId, approve) => api.post(`/requests/${requestId}/price-decision`, { approve }).then((r) => r.data.data.request);

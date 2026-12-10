@@ -46,7 +46,11 @@ function OfferCard({ offer, preferredAt, cheapest, onAccept, onReject, busyId })
         <p className="text-2xl font-bold">{formatPrice(offer.priceAmount)}</p>
         {cheapest && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-teal">Lowest price</span>}
       </div>
-      <p className="text-xs text-ink-muted">Estimate before inspection</p>
+      <p className="text-xs text-ink-muted">
+        {offer.priceType === "ESTIMATE"
+          ? `Estimate — final price after inspection, needs your approval. Inspection fee ${formatPrice(offer.inspectionFee ?? 0)} if you decline.`
+          : "Fixed price — will not change"}
+      </p>
 
       <ul className="mt-3 space-y-1.5 text-sm text-ink-secondary">
         <li className="flex items-center gap-2">

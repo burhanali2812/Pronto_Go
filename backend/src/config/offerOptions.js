@@ -8,4 +8,5 @@ export const OFFER_OPTIONS = Object.freeze({
   arrivalMin: 5,
   arrivalMax: 240,
   noteMax: 300,
+  inspectionFeeMax: 100_000, // PKR; 0 = free inspection
 });

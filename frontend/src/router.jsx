@@ -19,6 +19,10 @@ import IncomingRequestDetailPage from "./pages/provider/requests/IncomingRequest
 import AddWorkerPage from "./pages/provider/workers/AddWorkerPage.jsx";
 import WorkerDetailPage from "./pages/provider/workers/WorkerDetailPage.jsx";
 import WorkerHomePage from "./pages/worker/WorkerHomePage.jsx";
+import WorkerJobPage from "./pages/worker/WorkerJobPage.jsx";
+import WorkerPastJobsPage from "./pages/worker/WorkerPastJobsPage.jsx";
+import ProviderJobsPage from "./pages/provider/jobs/ProviderJobsPage.jsx";
+import ProviderJobDetailPage from "./pages/provider/jobs/ProviderJobDetailPage.jsx";
 import AdminHomePage from "./pages/admin/AdminHomePage.jsx";
 import AdminProvidersPage from "./pages/admin/AdminProvidersPage.jsx";
 import AdminProviderDetailPage from "./pages/admin/AdminProviderDetailPage.jsx";
@@ -72,12 +76,21 @@ export const router = createBrowserRouter([
                   { path: "/provider/setup", element: <ProviderSetupPage /> },
                   { path: "/provider/requests", element: <IncomingRequestsPage /> },
                   { path: "/provider/requests/:id", element: <IncomingRequestDetailPage /> },
+                  { path: "/provider/jobs", element: <ProviderJobsPage /> },
+                  { path: "/provider/jobs/:id", element: <ProviderJobDetailPage /> },
                   { path: "/provider/workers", element: <WorkersPage /> },
                   { path: "/provider/workers/new", element: <AddWorkerPage /> },
                   { path: "/provider/workers/:id", element: <WorkerDetailPage /> },
                 ],
               },
-              { element: <ProtectedRoute roles={["WORKER"]} />, children: [{ path: "/worker", element: <WorkerHomePage /> }] },
+              {
+                element: <ProtectedRoute roles={["WORKER"]} />,
+                children: [
+                  { path: "/worker", element: <WorkerHomePage /> },
+                  { path: "/worker/jobs/past", element: <WorkerPastJobsPage /> },
+                  { path: "/worker/jobs/:id", element: <WorkerJobPage /> },
+                ],
+              },
               {
                 element: <ProtectedRoute roles={["ADMIN"]} />,
                 children: [

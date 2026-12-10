@@ -87,13 +87,20 @@ _Last updated: 2026-12-10_
   - Socket events: `offer:accepted` (winning provider + worker), `offer:closed` (losing providers), `offer:rejected` (provider), `request:closed` (all notified providers), `request:updated` (customer).
   - Provider list keeps accepted requests (badge "Accepted") while the job is active; worker home explains the assigned state.
 
+- Phases 9 + 10 — job workflow and variable pricing (built together, decision 2026-12-10):
+  - Offers carry a price type: FIXED (cannot change) or ESTIMATE with an inspection fee (0–100,000; required exactly for estimates). Copied into the job with `agreed_price` = offer price.
+  - Worker-only steps under `/api/workers/me/jobs/:id/…`: confirm (stamped, status stays ASSIGNED) → on-the-way (worker BUSY) → arrived (INSPECTION) → inspection {findings (quick choices), note, CONTINUE | REVISE (estimates only, amount + reason)} → photos (1–3, private Cloudinary, only while IN_PROGRESS) → complete (needs ≥1 photo) → payment (amount must equal what is due). Each step is a conditional update in a transaction with a status-history row; out-of-order steps → 409; other workers → 404.
+  - REVISE → PriceRevision PENDING + PRICE_APPROVAL_PENDING (one pending per job, partial unique index). Customer `POST /api/requests/:id/price-decision {approve}`: approve → agreed price = new price, IN_PROGRESS; reject → INSPECTION_ONLY, only the inspection fee is due.
+  - Payment: COMPLETED → PAID (agreed price) or INSPECTION_ONLY + paid_at (fee); worker → AVAILABLE, request → COMPLETED.
+  - Provider view-only `GET /api/providers/me/jobs?scope=active|past` and `/:id` (timeline, revisions, photos, customer contact). Completion photo file `GET /api/jobs/photos/:id/file` (customer, provider, assigned worker, admin). Assigned worker can view the request's problem photos.
+  - Socket events: `job:assigned` (worker, on acceptance), `job:status_updated` (customer, provider, worker on every step), `price:revised`, `price:approved`, `price:rejected`.
+  - Frontend: offer form price-type chips + inspection fee; offer cards and pending offer show the price type and fee; worker home lists active jobs; worker job page with one big step at a time (confirm, on the way, arrived, findings chips + note, start work / new price, photos with camera, work finished, cash received) plus call/map buttons and problem photos; worker past jobs; customer request page shows price approval card (old vs new price, reason, findings, fee if declined), provider/worker card with job status, price summary, findings, completion photos and timeline; provider Jobs nav, list (active/past) and detail.
+
 ## In Progress
-- Nothing in progress. Phase 8 complete pending commit.
+- Phase 11 — notifications (in progress).
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
-- Phase 9 — Job and worker workflow.
-- Phase 10 — Variable pricing.
 - Phase 11 — Realtime (Socket.IO) and Firebase notifications.
 - Phase 12 — Shop Discovery.
 - Phase 13 — Responsive UI and final audit.
@@ -145,6 +152,7 @@ _Last updated: 2026-12-10_
 - After acceptance, contact details are shared both ways (customer ↔ winning provider); before acceptance providers see only city + distance (2026-12-10).
 - No re-offer after the customer rejects an offer (re-offer allowed only after expiry/withdrawal).
 - Offers (2026-12-10): worker hold while preparing an offer = 3 minutes; one active offer per provider per request, a new one allowed after expiry/withdrawal while the window is open; customer sees a live "offers received" count in Phase 7 (offer cards and acceptance in Phase 8); arrival = quick choices or typed minutes.
+- Jobs and pricing (2026-12-10): only the worker updates job status; ≥1 completion photo (max 3); findings = quick choices + optional note; price type chosen per offer (FIXED / ESTIMATE); inspection fee set in each estimate offer; customer rejects new price → job closes as "Inspection only" and only the fee is collected; cash payment recorded by the worker.
 - Prisma pinned to 6.19.3 (latest stable 6.x; npm `latest` tag pointed to an 8.0 release candidate).
 
 ## Open Decisions (need user input)
@@ -162,6 +170,7 @@ _Last updated: 2026-12-10_
 - Seed data: 18 categories, 22 services, 1 admin user.
 - Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
 - Migration `20261210180000_jobs`: enum `JobStatus` (ASSIGNED, ON_THE_WAY, INSPECTION, PRICE_APPROVAL_PENDING, IN_PROGRESS, COMPLETED, PAID, CANCELLED, DISPUTED); tables jobs (UNIQUE request_id, UNIQUE offer_id, estimated_price CHECK > 0, FKs Restrict to keep history; indexes customer+created, provider+status, worker+status) and job_status_history (from/to status, changed_by, note); RLS on both.
+- Migration `20261210210000_job_workflow_and_pricing`: enums `OfferPriceType` (FIXED, ESTIMATE), `PriceRevisionStatus` (PENDING, APPROVED, REJECTED); `JobStatus` + INSPECTION_ONLY; provider_offers + price_type, inspection_fee; jobs + price_type, inspection_fee, agreed_price (backfilled from estimated_price, then NOT NULL), inspection_findings TEXT[], inspection_note, confirmed_at, completed_at, paid_at, amount_paid; tables price_revisions (one PENDING per job via partial unique index; amount 100–1,000,000) and job_photos (Cloudinary columns, UNIQUE public_id); CHECKs on inspection fee per price type, agreed price, amount paid; RLS on new tables.
 - Migration `20261210150000_offers_and_worker_reservations`: enums `ReservationStatus` (PREPARING, OFFERED, RELEASED, CONVERTED) and `OfferStatus` (PENDING, ACCEPTED, REJECTED, EXPIRED, WITHDRAWN, CLOSED); tables worker_reservations and provider_offers (reservation_id UNIQUE); request_recipients.skipped_at. Partial unique indexes: one active reservation per worker, one per provider+request, one PENDING offer per provider+request. CHECKs: price 100–1,000,000; arrival 5–240 min unless at_preferred_time; released_at set exactly when RELEASED. RLS on both. Worker FKs are onDelete Restrict (history kept).
 - Migration `20261210120000_broadcasting_and_description_languages`: enum `DescriptionLanguage`; provider_profiles.description_language (default ROMAN_URDU); service_requests + description_urdu, description_roman, current_round, search_ends_at; tables request_broadcasts (UNIQUE(request_id, round); CHECKs round ≥ 1, radius 1–50, window 5–30, ends_at > started_at; index (ended_at, ends_at)) and request_recipients (UNIQUE(request_id, provider_id); CHECK distance ≥ 0; indexes (provider_id, notified_at), (broadcast_id)); RLS on both. Applied with `migrate deploy`.
 - Migration `20261210055352_service_requests`: enums `RequestStatus`, `PreferredTime`; tables `service_requests` (CHECKs: radius 1–50, response window 5–30, preferred_at present only when SCHEDULED; indexes (customer_id, created_at), (status, created_at), (category_id, status), (latitude, longitude)) and `request_images` (nullable request_id until attached, uploaded_by_id, Cloudinary columns with UNIQUE public_id, sort_order; indexes (uploaded_by_id, request_id), (request_id, created_at)); RLS enabled on both.
@@ -203,6 +212,7 @@ _Last updated: 2026-12-10_
 - Live smoke with real server + socket.io-client: worker and provider receive `worker:reserved`; customer receives `offer:submitted` and sees offersReceived 1; server timer expires the offer → customer `offer:expired`, worker `worker:released`, worker AVAILABLE.
 - Phase 8: acceptance suite 7/7 (offer comparison without provider contact; reject frees worker, others stay, no re-offer after rejection; expired-but-unswept offer refused; acceptance creates one job + history, worker ASSIGNED, reservation CONVERTED, competing offers CLOSED, workers released, round closed; contact/address only for the winning provider; no double accept, no withdraw or cancel after acceptance; two simultaneous accepts of different offers → one 200 / one 409, exactly one job). Tests reset pending deadlines before checks because creating several offers over the remote DB takes longer than 59 s.
 - Live smoke: customer accepts → `offer:accepted` to provider and worker, job ASSIGNED, worker ASSIGNED.
+- Phases 9 + 10: jobs suite 13/13 (offer price-type validation; worker-only steps, out-of-order 409, other workers 404, customer 403; assigned worker sees request photos; fixed price refuses new price; ≥1 photo before completion and photo access rules; wrong payment amount 400, PAID frees worker and completes request; full history; provider past jobs view-only; estimate → new price pending blocks work, other customer 404, approve → agreed price + IN_PROGRESS, second decision 409; reject → INSPECTION_ONLY, fee-only payment). Full suite afterwards: 145 passed, 1 failed + 12 skipped, all caused by Supabase connection drops (P1001 / ConnectionReset), not code. A clean full-suite rerun is deferred (user asked to postpone testing).
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
@@ -223,7 +233,7 @@ _Last updated: 2026-12-10_
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
 - Removing a service from the business does not remove matching worker skills (eligibility will use the intersection).
-- Job workflow (on the way, inspection, price approval, completion) and job screens are Phase 9; jobs stay ASSIGNED for now. Cancelling after acceptance is refused until the cancellation policy is built.
+- Cancelling or reassigning a job after acceptance is not built yet (no policy decided); disputes are not built. Payment is cash only, recorded by the worker; the customer does not confirm it in the app.
 - With ~1 s per DB query, a customer has noticeably less than 59 s in practice on slow connections (each action takes seconds); fine when the server is near the database.
 - Timers are enforced by a 5 s server sweep, so an offer or hold may show as pending up to ~5 s after its deadline. Phase 8 acceptance must check the deadline itself (backend-authoritative).
 - Prisma interactive transactions now allow up to 20 s (default 5 s was exceeded with ~1 s per query to the remote DB; commit 9965646).
@@ -233,5 +243,5 @@ _Last updated: 2026-12-10_
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Commit Phase 8 (user approval). Then Phase 9 — job and worker workflow (assigned job view, confirm, on the way, arrived/inspection, findings, wait for price approval, in progress, completed, status history, authorization per role).
+- Phase 11 — remaining realtime work and Firebase notifications (needs Firebase project credentials).
 - Required action: user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.

@@ -22,7 +22,9 @@ import { buildDescriptionVersions } from "./language/description.service.js";
 import { broadcastRound, closeDueBroadcasts, stopBroadcasting } from "./matching/broadcast.service.js";
 import { findCurrentBroadcast, getActivityCounts, isRecipient } from "../repositories/broadcast.repository.js";
 import { countOffers } from "../repositories/offer.repository.js";
-import { acceptCustomerOffer, jobForRequest, pendingOffersFor, rejectCustomerOffer, toCustomerJob } from "./customerOffer.service.js";
+import { isAssignedWorkerForRequest } from "../repositories/job.repository.js";
+import { acceptCustomerOffer, pendingOffersFor, rejectCustomerOffer } from "./customerOffer.service.js";
+import { customerJobForRequest, decideRevisedPrice } from "./job.service.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -119,6 +121,7 @@ export async function getRequestImageFile(imageId, user) {
   const image = await findImageById(imageId);
   let allowed = image && (user.role === "ADMIN" || image.uploadedById === user.id);
   if (image && !allowed && user.role === "PROVIDER" && image.requestId) allowed = await isRecipient(user.id, image.requestId);
+  if (image && !allowed && user.role === "WORKER" && image.requestId) allowed = await isAssignedWorkerForRequest(user.id, image.requestId);
   if (!allowed) throw httpError(404, "Photo not found");
   return fetchPrivateImage(image);
 }
@@ -237,9 +240,9 @@ export async function getMyRequest(customerId, id) {
   const [view, offers, job] = await Promise.all([
     withActivity(request),
     request.status === "SEARCHING" ? pendingOffersFor(id) : [],
-    request.status === "ACCEPTED" ? jobForRequest(id) : null,
+    ["ACCEPTED", "COMPLETED"].includes(request.status) ? customerJobForRequest(id) : null,
   ]);
-  return { ...view, offers, job: job ? toCustomerJob(job) : null };
+  return { ...view, offers, job };
 }
 
 export async function acceptMyOffer(customerId, requestId, offerId) {
@@ -249,6 +252,12 @@ export async function acceptMyOffer(customerId, requestId, offerId) {
 
 export async function rejectMyOffer(customerId, requestId, offerId) {
   await rejectCustomerOffer(customerId, requestId, offerId);
+  return getMyRequest(customerId, requestId);
+}
+
+// Revised price after inspection: approve → work continues at the new price; reject → inspection only.
+export async function decideMyRevisedPrice(customerId, requestId, approve) {
+  await decideRevisedPrice(customerId, requestId, approve);
   return getMyRequest(customerId, requestId);
 }
 

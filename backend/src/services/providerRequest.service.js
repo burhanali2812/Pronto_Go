@@ -3,7 +3,8 @@ import { findProviderByUserId, setDescriptionLanguage } from "../repositories/pr
 import { findRecipient, findRequestOwner, listOpenRequestsForProvider, markViewed } from "../repositories/broadcast.repository.js";
 import { findActiveReservation, findLatestOffer } from "../repositories/offer.repository.js";
 import { getOfferOptions } from "./offer.service.js";
-import { jobForRequest, toProviderJob } from "./customerOffer.service.js";
+import { toProviderJobView } from "./job.service.js";
+import { findJobForRequest } from "../repositories/job.repository.js";
 import { descriptionFor } from "./language/description.service.js";
 import { notifyCustomer } from "./matching/broadcast.service.js";
 import { httpError } from "../utils/httpError.js";
@@ -64,10 +65,10 @@ export async function getIncomingRequest(userId, requestId) {
   const [reservation, latestOffer, job] = await Promise.all([
     findActiveReservation(provider.id, requestId),
     findLatestOffer(provider.id, requestId),
-    rec.request.status === "ACCEPTED" ? jobForRequest(requestId) : null,
+    rec.request.status === "ACCEPTED" ? findJobForRequest(requestId) : null,
   ]);
   const card = toProviderRequest(rec, provider.descriptionLanguage, provider.id);
-  const myJob = job && job.providerId === provider.id ? toProviderJob(job) : null;
+  const myJob = job && job.providerId === provider.id ? toProviderJobView(job) : null;
   return {
     ...card,
     reservation: reservation && { id: reservation.id, status: reservation.status, expiresAt: reservation.expiresAt, worker: { id: reservation.worker.id, fullName: reservation.worker.user.fullName } },
@@ -75,6 +76,8 @@ export async function getIncomingRequest(userId, requestId) {
       id: latestOffer.id,
       status: latestOffer.status,
       priceAmount: latestOffer.priceAmount,
+      priceType: latestOffer.priceType,
+      inspectionFee: latestOffer.inspectionFee,
       arrivalMinutes: latestOffer.arrivalMinutes,
       atPreferredTime: latestOffer.atPreferredTime,
       note: latestOffer.note,

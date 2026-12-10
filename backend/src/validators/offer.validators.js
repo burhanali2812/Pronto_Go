@@ -18,8 +18,19 @@ export const submitOfferSchema = z
       .optional(),
     atPreferredTime: z.boolean().optional(),
     note: z.string().trim().max(O.noteMax, `Keep the note under ${O.noteMax} characters`).optional(),
+    priceType: z.enum(["FIXED", "ESTIMATE"], { error: "Choose fixed price or estimate" }).default("FIXED"),
+    inspectionFee: z
+      .number()
+      .int("Enter the fee in whole rupees")
+      .min(0, "Inspection fee cannot be negative")
+      .max(O.inspectionFeeMax, `Inspection fee must be at most Rs ${O.inspectionFeeMax.toLocaleString("en-US")}`)
+      .optional(),
   })
   .strict()
+  .refine((v) => (v.priceType === "ESTIMATE") === (v.inspectionFee !== undefined), {
+    message: "Enter an inspection fee for estimates (0 for free inspection)",
+    path: ["inspectionFee"],
+  })
   .refine((v) => Boolean(v.atPreferredTime) !== (v.arrivalMinutes !== undefined), {
     message: "Choose when your worker will arrive",
     path: ["arrivalMinutes"],
