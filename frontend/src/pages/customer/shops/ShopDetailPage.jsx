@@ -11,6 +11,7 @@ import Spinner from "../../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
+import { coverFor } from "../../../utils/servicePhotos.js";
 
 function Catalog({ title, items }) {
   if (!items.length) return null;
@@ -61,6 +62,7 @@ export default function ShopDetailPage() {
 
   const services = shop.items.filter((i) => i.type === "SERVICE");
   const products = shop.items.filter((i) => i.type === "PRODUCT");
+  const cover = coverFor(shop.categories);
   return (
     <div className="max-w-6xl">
       <PageHeader
@@ -77,6 +79,14 @@ export default function ShopDetailPage() {
         subtitle={shop.categories.map((c) => c.name).join(" · ")}
         actions={<FavoriteButton shopId={shop.id} favorite={shop.favorite} onChange={(favorite) => setShop((s) => ({ ...s, favorite }))} />}
       />
+
+      <div aria-hidden="true" className="relative mb-5 h-40 overflow-hidden rounded-[10px] bg-hero shadow-card sm:h-52">
+        {cover ? <img src={cover} alt="" decoding="async" className="h-full w-full object-cover" /> : <div className="bg-dots-light absolute inset-0" />}
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/70 via-navy-950/20 to-transparent" />
+        <p className="absolute bottom-4 left-5 max-w-sm text-sm font-medium text-white/90 sm:bottom-6 sm:left-7 sm:text-base">
+          {shop.isOpen ? "Online now — this shop may send you an offer when you request one of its services nearby." : "Browse what this shop offers and save it for later."}
+        </p>
+      </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">

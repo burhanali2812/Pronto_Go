@@ -11,6 +11,7 @@ import Alert from "../../../components/ui/Alert.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
+import { coverFor } from "../../../utils/servicePhotos.js";
 import Segmented from "../../../components/ui/Segmented.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
 
@@ -19,12 +20,29 @@ const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow"
 const PLACE_KEY = "pg_shop_place";
 const RADIUS = [5, 10, 20];
 
+// Photo banner for a shop card: a stock photo for its main service, or a patterned gradient.
+function ShopCover({ shop }) {
+  const photo = coverFor(shop.categories);
+  return (
+    <span aria-hidden="true" className="relative block h-28 overflow-hidden bg-hero">
+      {photo ? (
+        <img src={photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+      ) : (
+        <span className="bg-dots-light absolute inset-0" />
+      )}
+      <span className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
+    </span>
+  );
+}
+
 function ShopCard({ shop, onFavorite, index }) {
   return (
     <li className="relative">
-      <Link to={`/app/shops/${shop.id}`} className="flex h-full flex-col rounded-[10px] border border-line bg-white p-4 shadow-card lift hover:border-brand-200 sm:p-5">
-        <span className="flex items-start gap-3 pr-12">
-          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[index % TONES.length]}`}>
+      <Link to={`/app/shops/${shop.id}`} className="group flex h-full flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-card lift hover:border-brand-200">
+        <ShopCover shop={shop} />
+        <span className="flex flex-1 flex-col p-4 sm:p-5">
+        <span className="flex items-start gap-3">
+          <span className={`relative -mt-11 grid h-14 w-14 shrink-0 place-items-center rounded-xl text-brand-600 shadow-card ring-4 ring-white ${TONES[index % TONES.length]}`}>
             <CategoryIcon name={shop.categories[0]?.icon} />
           </span>
           <span className="min-w-0">
@@ -52,6 +70,7 @@ function ShopCard({ shop, onFavorite, index }) {
               Taking requests
             </span>
           )}
+        </span>
         </span>
       </Link>
       <span className="absolute top-3 right-3">

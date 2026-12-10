@@ -4,7 +4,8 @@ import { ArrowRight, BadgeCheck, BellRing, ClipboardPenLine, HandCoins, MapPinne
 import Logo from "../components/Logo.jsx";
 import FullPageLoader from "../components/FullPageLoader.jsx";
 import CategoryIcon from "../components/CategoryIcon.jsx";
-import HomeServicesIllustration from "../components/illustrations/HomeServicesIllustration.jsx";
+import PhotoCollage from "../components/illustrations/PhotoCollage.jsx";
+import { FEATURED, photoFor } from "../utils/servicePhotos.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { fetchCategories } from "../services/auth.service.js";
 import { homeForRole } from "../utils/roles.js";
@@ -47,7 +48,7 @@ export default function HomePage() {
       <section className="bg-hero relative overflow-hidden text-white">
         <div className="bg-grid pointer-events-none absolute inset-0" />
         <header className="relative mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-          <Logo light />
+          <Logo light tagline fullClass="h-14" />
           <nav className="flex items-center gap-1 sm:gap-2">
             <Link to="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white sm:px-4">
               Log in
@@ -70,7 +71,7 @@ export default function HomePage() {
               Describe the problem once. Nearby verified providers send you offers. You choose — and track the job from start to finish.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/register" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-brand-600 px-7 py-3.5 text-base font-semibold text-white shadow-brand hover:bg-brand-500">
+              <Link to="/register" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-mint px-7 py-3.5 text-base font-semibold text-navy-900 shadow-lift transition-transform hover:-translate-y-0.5 hover:bg-mint-100">
                 Request a service <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
               <Link to="/register?as=provider" className="inline-flex min-h-13 items-center justify-center rounded-xl bg-white/10 px-7 py-3.5 text-base font-semibold text-white ring-1 ring-white/25 hover:bg-white/15">
@@ -78,7 +79,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <HomeServicesIllustration className="mx-auto w-full max-w-[520px]" />
+          <PhotoCollage />
         </div>
       </section>
 
@@ -105,6 +106,35 @@ export default function HomePage() {
               ))}
             </ul>
           </div>
+        </section>
+      )}
+
+      {/* popular services photos */}
+      {categories.some((c) => FEATURED.includes(c.name)) && (
+        <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
+          <p className="text-sm font-bold tracking-wide text-brand-600 uppercase">Popular services</p>
+          <h2 className="mt-2 max-w-xl text-3xl font-extrabold sm:text-4xl">Real help for everyday problems.</h2>
+          <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
+            {FEATURED.map((name) => categories.find((c) => c.name === name))
+              .filter(Boolean)
+              .map((c) => (
+                <li key={c.id}>
+                  <Link to="/register" className="group relative block h-[180px] overflow-hidden rounded-3xl shadow-card md:h-[230px]">
+                    <img src={photoFor(c.name)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/30 to-transparent" />
+                    <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 p-5 text-white">
+                      <span className="flex items-center gap-3">
+                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 backdrop-blur">
+                          <CategoryIcon name={c.icon} />
+                        </span>
+                        <span className="text-lg font-bold">{c.name}</span>
+                      </span>
+                      <ArrowRight aria-hidden="true" className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+          </ul>
         </section>
       )}
 

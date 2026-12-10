@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* desktop screens with little height (e.g. 1366x768 laptops): used to keep sign-in/sign-up on one screen */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 820px));
+
 /*
  * Design tokens follow the two reference prototypes (references/):
  * - Provider, worker and admin screens: the provider prototype (white sidebar, blue #2563eb, slate ink).
@@ -269,5 +272,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* scrollable area without a visible scrollbar (still scrolls with wheel, touch and keyboard) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

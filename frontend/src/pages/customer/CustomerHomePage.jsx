@@ -10,6 +10,7 @@ import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
 import Alert from "../../components/ui/Alert.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
+import { FEATURED, HERO_PHOTOS, photoFor } from "../../utils/servicePhotos.js";
 
 // Layout follows the customer prototype dashboard, using only real data (categories and the customer's own requests).
 const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
@@ -113,6 +114,10 @@ export default function CustomerHomePage() {
       .catch(() => setRequests({ status: "error", items: [] }));
   }, [loadCategories]);
 
+  const featured = useMemo(
+    () => (cats.status === "ready" ? FEATURED.map((n) => cats.items.find((c) => c.name === n)).filter((c) => c && photoFor(c.name)) : []),
+    [cats],
+  );
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return cats.items;
@@ -180,14 +185,56 @@ export default function CustomerHomePage() {
                 </Link>
               </div>
             </div>
-            <div aria-hidden="true" className="absolute top-6 right-4 opacity-60 sm:static sm:ml-auto sm:grid sm:h-[140px] sm:min-w-[118px] sm:place-items-center sm:opacity-100">
-              <Sparkles className="absolute top-0 right-0 hidden h-5 w-5 text-mint-700 sm:block" />
-              <div className="grid h-16 w-16 -rotate-6 place-items-center rounded-3xl border border-mint-100 bg-white text-mint-700 shadow-[0_7px_0_var(--color-mint-100)] sm:h-[85px] sm:w-[85px]">
-                <Mic className="h-8 w-8 sm:h-10 sm:w-10" />
+            <div aria-hidden="true" className="absolute top-6 right-4 opacity-60 sm:hidden">
+              <div className="grid h-16 w-16 -rotate-6 place-items-center rounded-3xl border border-mint-100 bg-white text-mint-700 shadow-[0_7px_0_var(--color-mint-100)]">
+                <Mic className="h-8 w-8" />
               </div>
-              <Sparkles className="absolute bottom-1 left-0 hidden h-4 w-4 text-mint-700 sm:block" />
+            </div>
+            <div aria-hidden="true" className="relative ml-auto hidden h-[170px] w-[230px] shrink-0 sm:block">
+              <div className="absolute inset-0 rotate-3 rounded-2xl bg-mint/30" />
+              <img src={HERO_PHOTOS.handyman} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full -rotate-2 rounded-2xl border-4 border-white object-cover shadow-lift" />
+              <span className="absolute -bottom-3 -left-4 grid h-14 w-14 place-items-center rounded-2xl border border-mint-100 bg-white text-mint-700 shadow-lift motion-safe:animate-float">
+                <Mic className="h-7 w-7" />
+              </span>
+              <Sparkles className="absolute -top-3 -right-2 h-5 w-5 text-mint-700 motion-safe:animate-float-slow" />
             </div>
           </section>
+
+          {featured.length > 0 && !query && (
+            <>
+              <SectionHeading title="Popular right now" />
+              <ul className="stagger -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
+                {featured.map((c) => (
+                  <li key={c.id} className="w-[220px] shrink-0 snap-start sm:w-auto">
+                    <Link
+                      to={`/app/request/new?category=${c.slug}`}
+                      className="group relative block h-[150px] overflow-hidden rounded-xl shadow-card sm:h-[170px]"
+                    >
+                      <img
+                        src={photoFor(c.name)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      />
+                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/25 to-transparent" />
+                      <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 text-white">
+                        <span className="min-w-0">
+                          <span className="mb-1.5 inline-grid h-8 w-8 place-items-center rounded-lg bg-white/15 backdrop-blur">
+                            <CategoryIcon name={c.icon} className="h-4 w-4" />
+                          </span>
+                          <span className="block truncate text-sm font-semibold">{c.name}</span>
+                        </span>
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-mint text-navy-900 transition-transform group-hover:translate-x-0.5">
+                          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
           <div id="services" className="scroll-mt-24">
             <SectionHeading title="Explore services" />

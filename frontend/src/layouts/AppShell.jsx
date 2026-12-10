@@ -44,7 +44,7 @@ const PROMO = {
  */
 const NAV = {
   CUSTOMER: {
-    workspace: "Local services. Less hassle.",
+    workspace: "Customer app",
     account: "Personal account",
     groups: [
       {
@@ -164,7 +164,7 @@ function UnreadCount({ dark, active }) {
 function PromoCard({ promo, dark }) {
   const Icon = promo.icon;
   return (
-    <div className={`relative mt-8 overflow-hidden rounded-xl p-4 ${dark ? "bg-white/[0.06] ring-1 ring-white/10" : "bg-brand-gradient text-white shadow-lift"}`}>
+    <div className={`relative mt-6 shrink-0 overflow-hidden rounded-xl p-4 ${dark ? "bg-white/[0.06] ring-1 ring-white/10" : "bg-brand-gradient text-white shadow-lift"}`}>
       <div aria-hidden="true" className="bg-dots-light absolute inset-0 opacity-60" />
       <span aria-hidden="true" className="absolute -top-6 -right-6 h-20 w-20 rounded-full border-[10px] border-white/10" />
       <span aria-hidden="true" className={`absolute top-4 right-4 h-1.5 w-1.5 rounded-full motion-safe:animate-float ${dark ? "bg-mint" : "bg-white/70"}`} />
@@ -197,7 +197,7 @@ function Sidebar({ config, user, dark, onLogout, loggingOut }) {
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-30 hidden w-[256px] flex-col overflow-y-auto lg:flex ${dark ? "bg-hero px-5 pt-7 pb-5 text-white" : "border-r border-line bg-white px-4 pt-6"}`}
+      className={`fixed inset-y-0 left-0 z-30 hidden w-[256px] no-scrollbar flex-col overflow-y-auto lg:flex ${dark ? "bg-hero px-5 pt-7 pb-5 text-white" : "border-r border-line bg-white px-4 pt-6"}`}
     >
       {/* Decorative background */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -216,11 +216,14 @@ function Sidebar({ config, user, dark, onLogout, loggingOut }) {
       </div>
 
       <NavLink to={config.groups[0].items[0].to} aria-label="ProntoGo home" className="relative px-1">
-        <Logo light={dark} />
+        <Logo light={dark} tagline fullClass="h-12" />
       </NavLink>
-      <p className={`relative mt-2 mb-8 pl-[54px] text-[10px] ${dark ? "font-medium text-mint/90" : "font-semibold tracking-[0.17em] text-ink-muted uppercase"}`}>{config.workspace}</p>
+      <p className={`relative mt-4 mb-6 inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase ${dark ? "bg-white/[0.07] text-mint ring-1 ring-white/10" : "bg-brand-50 text-brand-700 ring-1 ring-brand-100"}`}>
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${dark ? "bg-mint" : "bg-brand-600"}`} />
+        {config.workspace}
+      </p>
 
-      <nav aria-label="Main" className="relative space-y-6">
+      <nav aria-label="Main" className="relative shrink-0 space-y-5">
         {config.groups.map((group) => (
           <div key={group.label}>
             <p className={`mb-2.5 px-3 text-[10px] font-semibold tracking-[0.14em] uppercase ${dark ? "text-sidebar-muted" : "text-ink-muted"}`}>{group.label}</p>

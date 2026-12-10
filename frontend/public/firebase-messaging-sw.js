@@ -18,8 +18,8 @@ self.addEventListener("push", (event) => {
       if (windows.some((w) => w.visibilityState === "visible")) return undefined;
       return self.registration.showNotification(data.title, {
         body: data.body || "",
-        icon: "/favicon.svg",
-        badge: "/favicon.svg",
+        icon: "/android-chrome-192x192.png",
+        badge: "/favicon-32x32.png",
         tag: data.notificationId || undefined,
         data: { link: data.link || "/" },
       });

@@ -1,16 +1,25 @@
-// PG mark: white rounded square, brand-coloured PG (CLAUDE.md §7). `light` for dark backgrounds, `compact` for top bars.
-export default function Logo({ className = "", light = false, compact = false }) {
+import LogoMark from "./LogoMark.jsx";
+
+// Official ProntoGo logo (files in public/brand). `light` for dark backgrounds, `compact` for top bars,
+// `tagline` shows the full logo (height via `fullClass`) with "Find • Request • Get It Done" (phones get the short version).
+export default function Logo({ className = "", light = false, compact = false, tagline = false, fullClass = "h-11" }) {
+  const sfx = light ? "-white" : "";
+  const short = (
+    <span className={`inline-flex items-center ${compact ? "gap-2" : "gap-2.5"}`}>
+      <LogoMark light={light} className={`${compact ? "h-9" : "h-10"} w-auto shrink-0`} />
+      <img src={`/brand/wordmark${sfx}.svg`} alt="" width="477" height="76" className={`${compact ? "h-[21px]" : "h-6"} w-auto`} />
+    </span>
+  );
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <span
-        aria-hidden="true"
-        className={`grid shrink-0 place-items-center rounded-[11px] border border-line bg-white font-extrabold tracking-[-0.06em] text-brand-600 shadow-card ${compact ? "h-9 w-9 text-[15px]" : "h-[39px] w-[39px] text-lg"}`}
-      >
-        PG
-      </span>
-      <span className={`font-extrabold tracking-[-0.04em] ${compact ? "text-xl" : "text-2xl"} ${light ? "text-white" : "text-ink"}`}>
-        Pronto<span className={light ? "text-mint" : "text-brand-600"}>Go</span>
-      </span>
+    <span role="img" aria-label="ProntoGo" className={`inline-flex items-center ${className}`}>
+      {tagline ? (
+        <>
+          <img src={`/brand/logo-full${sfx}.svg`} alt="" width="632" height="144" className={`${fullClass} w-auto max-sm:hidden`} />
+          <span className="sm:hidden">{short}</span>
+        </>
+      ) : (
+        short
+      )}
     </span>
   );
 }

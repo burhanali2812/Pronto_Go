@@ -9,6 +9,7 @@ import { listWorkers, setProviderOnline } from "../../services/worker.service.js
 import { listIncomingRequests } from "../../services/provider.service.js";
 import { listProviderJobs } from "../../services/job.service.js";
 import { getErrorMessage } from "../../services/api.js";
+import { HERO_PHOTOS } from "../../utils/servicePhotos.js";
 
 const VERIFICATION = {
   NOT_SUBMITTED: { icon: FileWarning, tone: "bg-amber-50 text-amber-700", title: "Not verified yet", text: "Finish setup to start receiving customer requests." },
@@ -192,13 +193,16 @@ export default function ProviderHomePage() {
         <div aria-hidden="true" className="relative -m-8 hidden w-[310px] shrink-0 md:block">
           <div className="absolute top-[-20px] left-[19px] h-[280px] w-[280px] rounded-full border border-brand-600/10" />
           <div className="absolute top-[15px] left-[54px] h-[210px] w-[210px] rounded-full border border-brand-600/10" />
-          <div className="absolute top-[78px] left-[105px] grid h-[97px] w-[97px] -rotate-[10deg] place-items-center rounded-[23px] border border-brand-600/10 bg-white text-brand-600 shadow-[0_10px_24px_rgb(37_99_235/0.08)]">
-            <Wrench className="h-11 w-11 rotate-[10deg]" strokeWidth={1.5} />
+          <div className="absolute top-[40px] left-[84px] h-[150px] w-[150px] overflow-hidden rounded-full border-[5px] border-white bg-white shadow-lift">
+            <img src={HERO_PHOTOS.worker} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           </div>
-          <div className="absolute top-[68px] right-[23px] grid h-12 w-12 rotate-12 place-items-center rounded-xl bg-white text-emerald-600 shadow-card">
+          <div className="absolute top-[22px] left-[196px] grid h-11 w-11 -rotate-[10deg] place-items-center rounded-xl bg-white text-brand-600 shadow-card motion-safe:animate-float">
+            <Wrench className="h-5 w-5" />
+          </div>
+          <div className="absolute top-[96px] right-[18px] grid h-12 w-12 rotate-12 motion-safe:animate-float-slow place-items-center rounded-xl bg-white text-emerald-600 shadow-card">
             <CircleCheck className="h-6 w-6" />
           </div>
-          <div className="absolute top-[115px] left-[37px] grid h-12 w-12 -rotate-[9deg] place-items-center rounded-xl bg-white text-teal shadow-card">
+          <div className="absolute top-[125px] left-[40px] grid h-12 w-12 -rotate-[9deg] motion-safe:animate-float place-items-center rounded-xl bg-white text-teal shadow-card">
             <Users className="h-6 w-6" />
           </div>
           <div className="absolute top-[195px] left-[56px] flex items-center gap-2.5 rounded-lg border border-line bg-white px-3.5 py-2.5 shadow-card">

@@ -44,10 +44,10 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Welcome back</h1>
+      <h1 className="text-3xl font-extrabold lg:text-[28px]">Welcome back</h1>
       <p className="mt-2 text-ink-secondary">Log in to request services, send offers or see your jobs.</p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5 lg:mt-6 lg:space-y-4">
         <Alert type="error">{formError}</Alert>
         <TextField
           label="Email or phone number"
@@ -78,14 +78,14 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <div className="my-7 flex items-center gap-3 text-xs font-medium tracking-wide text-ink-muted uppercase">
+      <div className="my-7 flex items-center lg:my-5 gap-3 text-xs font-medium tracking-wide text-ink-muted uppercase">
         <span className="h-px flex-1 bg-line" /> New to ProntoGo? <span className="h-px flex-1 bg-line" />
       </div>
       <Link to="/register" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white font-semibold text-ink shadow-sm hover:border-brand-200 hover:bg-page">
         Create a free account
       </Link>
 
-      <p className="mt-6 flex items-start gap-3 rounded-xl bg-accent-50 p-3.5 text-sm text-amber-900 ring-1 ring-amber-200/70">
+      <p className="mt-6 flex items-start gap-3 rounded-xl lg:mt-5 bg-accent-50 p-3.5 text-sm text-amber-900 ring-1 ring-amber-200/70">
         <HardHat aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <span>
           <span className="font-semibold">Workers:</span> log in with the phone number and password your provider gave you.
