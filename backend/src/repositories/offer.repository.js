@@ -58,6 +58,9 @@ export function reserveWorker({ providerId, requestId, workerId, preparationMinu
     if (existing) throw new OfferError("ALREADY_RESERVED");
     const pending = await tx.providerOffer.count({ where: { providerId, requestId, status: "PENDING" } });
     if (pending) throw new OfferError("OFFER_PENDING");
+    // Re-offering is allowed after expiry or withdrawal, not after the customer said no.
+    const rejected = await tx.providerOffer.count({ where: { providerId, requestId, status: "REJECTED" } });
+    if (rejected) throw new OfferError("OFFER_REJECTED");
 
     const moved = await tx.worker.updateMany({
       where: { id: workerId, providerId, isActive: true, status: "AVAILABLE", user: { status: "ACTIVE" }, skills: { some: { categoryId: request.categoryId } } },
@@ -192,4 +195,116 @@ export function findRequestCustomer(requestId) {
 
 export function findWorkerUserId(workerId) {
   return prisma.worker.findUnique({ where: { id: workerId }, select: { userId: true } }).then((w) => w?.userId);
+}
+
+// ---- customer decisions (Phase 8) ----
+
+// Accepts one offer atomically (CLAUDE.md §10.9). The conditional SEARCHING → ACCEPTED update locks
+// the request row, so of two simultaneous accepts only one can win; UNIQUE(jobs.request_id) is a
+// second guard. Competing offers close and every other held worker is released in the same transaction.
+export function acceptOffer({ customerId, requestId, offerId }) {
+  return prisma.$transaction(async (tx) => {
+    const now = new Date();
+    const offer = await tx.providerOffer.findFirst({
+      where: { id: offerId, requestId, request: { customerId } },
+      select: { id: true, status: true, expiresAt: true, providerId: true, workerId: true, reservationId: true, priceAmount: true, worker: { select: { userId: true } } },
+    });
+    if (!offer) throw new OfferError("OFFER_NOT_FOUND");
+    if (offer.status !== "PENDING" || offer.expiresAt <= now) throw new OfferError("OFFER_NOT_AVAILABLE");
+
+    const requestMoved = await tx.serviceRequest.updateMany({
+      where: { id: requestId, customerId, status: "SEARCHING" },
+      data: { status: "ACCEPTED", searchEndsAt: null },
+    });
+    if (requestMoved.count !== 1) throw new OfferError("REQUEST_NOT_OPEN");
+
+    const accepted = await tx.providerOffer.updateMany({
+      where: { id: offerId, status: "PENDING", expiresAt: { gt: now } },
+      data: { status: "ACCEPTED", closedAt: now },
+    });
+    if (accepted.count !== 1) throw new OfferError("OFFER_NOT_AVAILABLE");
+
+    const converted = await tx.workerReservation.updateMany({ where: { id: offer.reservationId, status: "OFFERED" }, data: { status: "CONVERTED" } });
+    const assigned = await tx.worker.updateMany({ where: { id: offer.workerId, status: "RESERVED" }, data: { status: "ASSIGNED" } });
+    if (converted.count !== 1 || assigned.count !== 1) throw new OfferError("OFFER_NOT_AVAILABLE");
+
+    const job = await tx.job.create({
+      data: {
+        requestId,
+        offerId,
+        customerId,
+        providerId: offer.providerId,
+        workerId: offer.workerId,
+        estimatedPrice: offer.priceAmount,
+        status: "ASSIGNED",
+        history: { create: { fromStatus: null, toStatus: "ASSIGNED", changedById: customerId, note: "Offer accepted" } },
+      },
+    });
+
+    // Close competing offers and release every other held worker for this request.
+    const competing = await tx.providerOffer.findMany({ where: { requestId, status: "PENDING" }, select: { id: true, providerId: true } });
+    await tx.providerOffer.updateMany({ where: { requestId, status: "PENDING" }, data: { status: "CLOSED", closedAt: now } });
+    const held = await tx.workerReservation.findMany({ where: { requestId, status: { in: ACTIVE_RESERVATION } }, select: { id: true } });
+    const released = [];
+    for (const r of held) {
+      const result = await releaseInTx(tx, r.id, "OTHER_OFFER_ACCEPTED", ACTIVE_RESERVATION, now);
+      if (result) released.push(result);
+    }
+    await tx.requestBroadcast.updateMany({ where: { requestId, endedAt: null }, data: { endedAt: now } });
+
+    return { job, winner: { providerId: offer.providerId, workerUserId: offer.worker.userId }, closedOffers: competing, released };
+  });
+}
+
+// Rejects one pending offer; other offers stay open (CLAUDE.md §10.10).
+export function rejectOffer({ customerId, requestId, offerId }) {
+  return prisma.$transaction(async (tx) => {
+    const now = new Date();
+    const offer = await tx.providerOffer.findFirst({
+      where: { id: offerId, requestId, request: { customerId } },
+      select: { id: true, providerId: true, reservationId: true },
+    });
+    if (!offer) throw new OfferError("OFFER_NOT_FOUND");
+    const done = await tx.providerOffer.updateMany({ where: { id: offerId, status: "PENDING", expiresAt: { gt: now } }, data: { status: "REJECTED", closedAt: now } });
+    if (done.count !== 1) throw new OfferError("OFFER_NOT_AVAILABLE");
+    const reservation = await releaseInTx(tx, offer.reservationId, "OFFER_REJECTED", ["OFFERED"], now);
+    return { providerId: offer.providerId, reservation };
+  });
+}
+
+// Pending offers for the customer to compare, with the provider's distance from the request.
+export async function listPendingOffersForRequest(requestId, now = new Date()) {
+  const offers = await prisma.providerOffer.findMany({
+    where: { requestId, status: "PENDING", expiresAt: { gt: now } },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true, priceAmount: true, arrivalMinutes: true, atPreferredTime: true, note: true, expiresAt: true, createdAt: true,
+      provider: { select: { id: true, businessName: true, verificationStatus: true } },
+      worker: { select: { experienceYears: true, user: { select: { fullName: true } } } },
+    },
+  });
+  if (offers.length === 0) return [];
+  const recipients = await prisma.requestRecipient.findMany({
+    where: { requestId, providerId: { in: offers.map((o) => o.provider.id) } },
+    select: { providerId: true, distanceKm: true },
+  });
+  const distance = new Map(recipients.map((r) => [r.providerId, r.distanceKm]));
+  return offers.map((o) => ({ ...o, distanceKm: distance.get(o.provider.id) ?? null }));
+}
+
+const jobSelect = {
+  id: true, status: true, estimatedPrice: true, createdAt: true,
+  offer: { select: { arrivalMinutes: true, atPreferredTime: true, note: true, createdAt: true, closedAt: true } },
+  provider: { select: { businessName: true, businessPhone: true, user: { select: { phone: true } } } },
+  worker: { select: { user: { select: { fullName: true, phone: true } } } },
+  customer: { select: { fullName: true, phone: true, email: true } },
+  request: { select: { addressLine: true, city: true, latitude: true, longitude: true, preferredTime: true, preferredAt: true } },
+};
+
+export function findJobByRequest(requestId) {
+  return prisma.job.findUnique({ where: { requestId }, select: { ...jobSelect, providerId: true, customerId: true } });
+}
+
+export function findRecipientProviderIds(requestId) {
+  return prisma.requestRecipient.findMany({ where: { requestId }, select: { providerId: true } }).then((rows) => rows.map((r) => r.providerId));
 }

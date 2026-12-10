@@ -66,6 +66,18 @@ enum OfferStatus {
   CLOSED // request cancelled or another offer won
 }
 
+enum JobStatus {
+  ASSIGNED
+  ON_THE_WAY
+  INSPECTION
+  PRICE_APPROVAL_PENDING
+  IN_PROGRESS
+  COMPLETED
+  PAID
+  CANCELLED
+  DISPUTED
+}
+
 enum DescriptionLanguage {
   URDU // Urdu script
   ROMAN_URDU // Urdu in English letters
@@ -103,6 +115,9 @@ model User {
   verifiedProviders ProviderProfile[] @relation("VerifiedBy")
   serviceRequests   ServiceRequest[]
   requestImages     RequestImage[]
+
+  customerJobs     Job[]
+  jobStatusChanges JobStatusHistory[]
 
   @@index([role])
   @@map("users")
@@ -206,6 +221,8 @@ model ProviderProfile {
   offers            ProviderOffer[]
 
   // Matching pre-filter: approved + online, then bounding box on lat/lng.
+  jobs Job[]
+
   @@index([verificationStatus, isOnline])
   @@index([latitude, longitude])
   @@map("provider_profiles")
@@ -272,6 +289,8 @@ model Worker {
   offers       ProviderOffer[]
 
   // "Does this provider have an available worker?" lookup.
+  jobs Job[]
+
   @@index([providerId, isActive, status])
   @@map("workers")
 }
@@ -324,6 +343,8 @@ model ServiceRequest {
   recipients   RequestRecipient[]
   reservations WorkerReservation[]
   offers       ProviderOffer[]
+
+  job Job?
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -446,8 +467,53 @@ model ProviderOffer {
   worker      Worker            @relation(fields: [workerId], references: [id], onDelete: Restrict)
   reservation WorkerReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
 
+  job Job?
+
   @@index([status, expiresAt]) // expiry sweeper
   @@index([requestId, status])
   @@index([providerId, createdAt])
   @@map("provider_offers")
+}
+
+// Created exactly once when a customer accepts an offer (UNIQUE request_id and offer_id).
+// The job workflow (status transitions) is Phase 9.
+model Job {
+  id             String    @id @default(uuid()) @db.Uuid
+  requestId      String    @unique @map("request_id") @db.Uuid
+  offerId        String    @unique @map("offer_id") @db.Uuid
+  customerId     String    @map("customer_id") @db.Uuid
+  providerId     String    @map("provider_id") @db.Uuid
+  workerId       String    @map("worker_id") @db.Uuid
+  estimatedPrice Int       @map("estimated_price") // PKR, from the accepted offer
+  status         JobStatus @default(ASSIGNED)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  request  ServiceRequest     @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  offer    ProviderOffer      @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  customer User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  provider ProviderProfile    @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  worker   Worker             @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  history  JobStatusHistory[]
+
+  @@index([customerId, createdAt])
+  @@index([providerId, status])
+  @@index([workerId, status])
+  @@map("jobs")
+}
+
+model JobStatusHistory {
+  id          String     @id @default(uuid()) @db.Uuid
+  jobId       String     @map("job_id") @db.Uuid
+  fromStatus  JobStatus? @map("from_status") // null for the creation entry
+  toStatus    JobStatus  @map("to_status")
+  changedById String?    @map("changed_by_id") @db.Uuid
+  note        String?    @db.VarChar(300)
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  job       Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([jobId, createdAt])
+  @@map("job_status_history")
 }

@@ -11,6 +11,7 @@ import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import LanguageToggle, { pickDescription } from "../../../components/LanguageToggle.jsx";
 import WindowCountdown from "../../../components/WindowCountdown.jsx";
 import RespondPanel from "./RespondPanel.jsx";
+import JobSummaryCard from "../../../components/JobSummaryCard.jsx";
 
 export default function IncomingRequestDetailPage() {
   const { id } = useParams();
@@ -37,6 +38,9 @@ export default function IncomingRequestDetailPage() {
   useSocketEvent("request:closed", reloadIfMine, { onReconnect: load });
   useSocketEvent("offer:expired", reloadIfMine);
   useSocketEvent("worker:released", reloadIfMine);
+  useSocketEvent("offer:accepted", reloadIfMine);
+  useSocketEvent("offer:rejected", reloadIfMine);
+  useSocketEvent("offer:closed", reloadIfMine);
 
   const handleChange = (request) => (request ? setState({ status: "ready", request, error: "" }) : load());
 
@@ -69,7 +73,13 @@ export default function IncomingRequestDetailPage() {
         <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
       </div>
 
-      {!r.isOpen && r.offer?.status !== "PENDING" && (
+      {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="provider" />}
+
+      {!r.job && r.offer && ["REJECTED", "CLOSED"].includes(r.offer.status) && (
+        <Alert type="info">{r.offer.status === "REJECTED" ? "The customer rejected your offer." : "The customer chose another offer."}</Alert>
+      )}
+
+      {!r.job && !r.isOpen && r.offer?.status !== "PENDING" && !["REJECTED", "CLOSED"].includes(r.offer?.status) && (
         <Alert type="info">{r.skipped ? "You skipped this request." : "This request is no longer open for responses."}</Alert>
       )}
 
@@ -114,7 +124,7 @@ export default function IncomingRequestDetailPage() {
         </ul>
       </Card>
 
-      <RespondPanel request={r} onChange={handleChange} onSkipped={() => navigate("/provider/requests", { replace: true })} />
+      {!r.job && <RespondPanel request={r} onChange={handleChange} onSkipped={() => navigate("/provider/requests", { replace: true })} />}
     </div>
   );
 }

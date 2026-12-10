@@ -12,6 +12,7 @@ export default function WorkerHomePage() {
   // Provider held or released this worker for an offer.
   useSocketEvent("worker:reserved", refresh, { onReconnect: refresh });
   useSocketEvent("worker:released", refresh);
+  useSocketEvent("offer:accepted", refresh);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const status = worker?.status ?? "OFFLINE";
@@ -43,7 +44,7 @@ export default function WorkerHomePage() {
           <Wrench aria-hidden="true" className="mx-auto h-12 w-12 text-brand-600" />
           <h2 className="mt-3 text-xl font-semibold">{status === "RESERVED" ? "You are reserved for an offer" : "You have a job"}</h2>
           <p className="mt-2 text-base text-ink-secondary">
-            {status === "RESERVED" ? "Your provider sent an offer with your name. Wait for the customer's answer." : "Job details will appear here."}
+            {status === "RESERVED" ? "Your provider sent an offer with your name. Wait for the customer's answer." : "The customer accepted. Your provider will tell you where to go. Job details will appear here."}
           </p>
         </section>
       ) : (

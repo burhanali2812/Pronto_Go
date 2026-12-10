@@ -32,6 +32,7 @@ const MESSAGES = {
   RESERVATION_INVALID: [409, "Your worker hold has ended. Choose a worker again."],
   NOT_SCHEDULED: [400, "This customer asked for service as soon as possible. Enter an arrival time."],
   NO_PENDING_OFFER: [409, "There is no offer to withdraw"],
+  OFFER_REJECTED: [409, "The customer declined your offer for this request"],
 };
 
 function translate(error) {

@@ -50,3 +50,5 @@ export const expandRequestSchema = z
     radiusKm: z.number().int().refine((v) => O.radiusOptionsKm.includes(v), "Choose a valid search area"),
   })
   .strict();
+
+export const offerParams = z.object({ id: z.uuid("Invalid id"), offerId: z.uuid("Invalid offer id") });

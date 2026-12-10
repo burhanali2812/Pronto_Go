@@ -66,7 +66,7 @@ export default function RequestActivity({ request, onExpand }) {
       {status === "SEARCHING" && !nobodyNearby && (
         <p className="mt-3 text-sm text-ink-secondary">
           {activity.offersPending > 0
-            ? `${activity.offersPending} offer${activity.offersPending > 1 ? "s are" : " is"} waiting. Choosing an offer is coming in the next update.`
+            ? "Compare the offers above and accept one before its timer ends."
             : "Providers can respond until the timer ends."}
         </p>
       )}

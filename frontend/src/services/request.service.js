@@ -27,4 +27,6 @@ export const createRequest = (body) => api.post("/requests", body, { timeout: 45
 export const listRequests = () => api.get("/requests").then((r) => r.data.data.requests);
 export const getRequest = (id) => api.get(`/requests/${id}`).then((r) => r.data.data.request);
 export const expandRequest = (id, radiusKm) => api.post(`/requests/${id}/expand`, { radiusKm }, { timeout: 45000 }).then((r) => r.data.data.request);
+export const acceptOffer = (id, offerId) => api.post(`/requests/${id}/offers/${offerId}/accept`, null, { timeout: 45000 }).then((r) => r.data.data.request);
+export const rejectOffer = (id, offerId) => api.post(`/requests/${id}/offers/${offerId}/reject`).then((r) => r.data.data.request);
 export const cancelRequest = (id) => api.post(`/requests/${id}/cancel`).then((r) => r.data.data.request);

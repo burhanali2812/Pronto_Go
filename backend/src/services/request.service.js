@@ -22,6 +22,7 @@ import { buildDescriptionVersions } from "./language/description.service.js";
 import { broadcastRound, closeDueBroadcasts, stopBroadcasting } from "./matching/broadcast.service.js";
 import { findCurrentBroadcast, getActivityCounts, isRecipient } from "../repositories/broadcast.repository.js";
 import { countOffers } from "../repositories/offer.repository.js";
+import { acceptCustomerOffer, jobForRequest, pendingOffersFor, rejectCustomerOffer, toCustomerJob } from "./customerOffer.service.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -228,11 +229,27 @@ export async function listMyRequests(customerId) {
   return (await listCustomerRequests(customerId)).map(toRequest);
 }
 
+// Detail view: activity, pending offers to compare, and the job once an offer is accepted.
 export async function getMyRequest(customerId, id) {
   await closeDueBroadcasts({ requestId: id });
   const request = await findCustomerRequest(id, customerId);
   if (!request) throw httpError(404, "Request not found");
-  return withActivity(request);
+  const [view, offers, job] = await Promise.all([
+    withActivity(request),
+    request.status === "SEARCHING" ? pendingOffersFor(id) : [],
+    request.status === "ACCEPTED" ? jobForRequest(id) : null,
+  ]);
+  return { ...view, offers, job: job ? toCustomerJob(job) : null };
+}
+
+export async function acceptMyOffer(customerId, requestId, offerId) {
+  await acceptCustomerOffer(customerId, requestId, offerId);
+  return getMyRequest(customerId, requestId);
+}
+
+export async function rejectMyOffer(customerId, requestId, offerId) {
+  await rejectCustomerOffer(customerId, requestId, offerId);
+  return getMyRequest(customerId, requestId);
 }
 
 export async function cancelMyRequest(customerId, id) {

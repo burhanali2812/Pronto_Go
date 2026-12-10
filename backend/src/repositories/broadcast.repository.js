@@ -139,6 +139,7 @@ const providerRequestSelect = (providerId) => ({
       service: { select: { id: true, name: true } },
       images: { orderBy: { sortOrder: "asc" }, select: { id: true, width: true, height: true } },
       offers: { where: { providerId, status: "PENDING" }, select: { id: true, expiresAt: true }, take: 1 },
+      job: { select: { providerId: true, status: true } },
     },
   },
 });
@@ -148,10 +149,11 @@ export function listOpenRequestsForProvider(providerId, now = new Date()) {
   return prisma.requestRecipient.findMany({
     where: {
       providerId,
-      request: { status: "SEARCHING" },
       OR: [
-        { skippedAt: null, broadcast: { endedAt: null, endsAt: { gt: now } } },
-        { request: { offers: { some: { providerId, status: "PENDING" } } } },
+        { request: { status: "SEARCHING" }, skippedAt: null, broadcast: { endedAt: null, endsAt: { gt: now } } },
+        { request: { status: "SEARCHING", offers: { some: { providerId, status: "PENDING" } } } },
+        // Accepted: stays listed while the job is active (job screens come in Phase 9).
+        { request: { status: "ACCEPTED", job: { providerId, status: { notIn: ["COMPLETED", "PAID", "CANCELLED"] } } } },
       ],
     },
     orderBy: { notifiedAt: "desc" },

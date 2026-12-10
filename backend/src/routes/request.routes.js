@@ -4,7 +4,7 @@ import { validate } from "../middleware/validate.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { singleImage } from "../middleware/upload.js";
 import { uploadLimiter } from "../middleware/rateLimiters.js";
-import { createRequestSchema, expandRequestSchema } from "../validators/request.validators.js";
+import { createRequestSchema, expandRequestSchema, offerParams } from "../validators/request.validators.js";
 import { uuidParam } from "../validators/common.js";
 
 const router = Router();
@@ -24,5 +24,7 @@ router.post("/", validate(createRequestSchema), requests.create);
 router.get("/:id", id, requests.get);
 router.post("/:id/expand", id, validate(expandRequestSchema), requests.expand);
 router.post("/:id/cancel", id, requests.cancel);
+router.post("/:id/offers/:offerId/accept", validate(offerParams, "params"), requests.acceptOffer);
+router.post("/:id/offers/:offerId/reject", validate(offerParams, "params"), requests.rejectOffer);
 
 export default router;
