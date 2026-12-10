@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { useParams } from "react-router";
+import { HardHat, Phone } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import * as workerApi from "../../../services/worker.service.js";
 import { getErrorMessage } from "../../../services/api.js";
@@ -11,6 +11,8 @@ import Spinner from "../../../components/ui/Spinner.jsx";
 import WorkerStatusBadge from "../../../components/WorkerStatusBadge.jsx";
 import CredentialsCard from "../../../components/CredentialsCard.jsx";
 import WorkerForm from "./WorkerForm.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import Segmented from "../../../components/ui/Segmented.jsx";
 
 const MANUAL = ["AVAILABLE", "OFFLINE"];
 
@@ -65,59 +67,52 @@ export default function WorkerDetailPage() {
   const categories = [...provider.categories, ...w.skills.filter((s) => !provider.categories.some((c) => c.id === s.id))];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <Link to="/provider/workers" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-secondary hover:text-ink">
-        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Workers
-      </Link>
+    <div className="max-w-6xl">
+      <PageHeader
+        back={{ to: "/provider/workers", label: "Workers" }}
+        icon={HardHat}
+        title={w.fullName}
+        badge={<WorkerStatusBadge status={w.status} isActive={w.isActive} />}
+        subtitle={
+          <span className="inline-flex items-center gap-1">
+            <Phone aria-hidden="true" className="h-3.5 w-3.5" /> {w.phone?.replace("+92", "0")} · logs in with this phone number
+          </span>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{w.fullName}</h1>
-        <WorkerStatusBadge status={w.status} isActive={w.isActive} />
+      <div className="space-y-4">
+        <Alert type={feedback.type || "info"}>{feedback.text}</Alert>
+        {newPassword && <CredentialsCard name={w.fullName} phone={w.phone} password={newPassword} />}
       </div>
 
-      <Alert type={feedback.type || "info"}>{feedback.text}</Alert>
-
-      {newPassword && <CredentialsCard name={w.fullName} phone={w.phone} password={newPassword} />}
-
+      <div className="mt-4 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <aside className="space-y-5 xl:sticky xl:top-24 xl:order-2">
       {w.isActive && (
         <Card>
           <h2 className="font-semibold">Availability</h2>
           {canToggle ? (
             <>
               <p className="mt-1 text-sm text-ink-secondary">Only available workers can be chosen for new jobs.</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 sm:w-80">
-                {MANUAL.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={w.status === s}
-                    disabled={busy === "availability"}
-                    onClick={() => w.status !== s && run("availability", () => workerApi.setWorkerAvailability(w.id, s))}
-                    className={`min-h-11 rounded-lg text-sm font-semibold ${w.status === s ? "bg-white text-ink shadow-sm" : "text-ink-secondary"}`}
-                  >
-                    {s === "AVAILABLE" ? "Available" : "Off duty"}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                label="Availability"
+                className="mt-3"
+                value={w.status}
+                onChange={(s) => busy !== "availability" && w.status !== s && run("availability", () => workerApi.setWorkerAvailability(w.id, s))}
+                options={[
+                  { value: "AVAILABLE", label: "Available" },
+                  { value: "OFFLINE", label: "Off duty" },
+                ]}
+              />
             </>
           ) : (
             <p className="mt-1 text-sm text-ink-secondary">This worker is on a job. Availability updates automatically when it ends.</p>
           )}
         </Card>
       )}
-
-      <Card>
-        <h2 className="mb-4 font-semibold">Details</h2>
-        <WorkerForm categories={categories} initial={w} submitLabel="Save changes" onSubmit={async (body) => {
-          const updated = await workerApi.updateWorker(w.id, body);
-          setState((s) => ({ ...s, worker: updated }));
-          setFeedback({ type: "success", text: "Changes saved." });
-        }} />
-      </Card>
-
       <Card>
         <h2 className="font-semibold">Account</h2>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+        <p className="mt-1 text-sm text-ink-secondary">Reset the password if the worker forgets it. Deactivate to stop logins and new jobs.</p>
+        <div className="mt-4 flex flex-col gap-2">
           {w.isActive && (
             <Button
               variant="secondary"
@@ -149,6 +144,20 @@ export default function WorkerDetailPage() {
           )}
         </div>
       </Card>
+      </aside>
+
+      <div className="min-w-0 xl:order-1">
+      <Card>
+        <h2 className="mb-4 font-semibold">Details</h2>
+        <WorkerForm categories={categories} initial={w} submitLabel="Save changes" onSubmit={async (body) => {
+          const updated = await workerApi.updateWorker(w.id, body);
+          setState((s) => ({ ...s, worker: updated }));
+          setFeedback({ type: "success", text: "Changes saved." });
+        }} />
+      </Card>
+
+      </div>
+      </div>
     </div>
   );
 }

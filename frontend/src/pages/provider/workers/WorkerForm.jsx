@@ -68,7 +68,8 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
       </div>
 
       <fieldset>
-        <legend className="mb-1.5 text-sm font-medium">Skills</legend>
+        <legend className="text-sm font-medium">Skills</legend>
+        <p className="mb-2 text-xs text-ink-muted">Requests for these services can be sent to this worker.</p>
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => {
             const selected = form.categoryIds.includes(c.id);
@@ -78,7 +79,7 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
                 type="button"
                 aria-pressed={selected}
                 onClick={() => toggle(c.id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:border-slate-300"}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-line bg-white text-ink-secondary hover:border-brand-200 hover:text-ink"}`}
               >
                 <CategoryIcon name={c.icon} className="h-4 w-4" /> {c.name}
               </button>
@@ -89,7 +90,7 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
       </fieldset>
 
       <TextField
-        className="sm:w-48"
+        className="sm:w-64"
         label="Years of experience (optional)"
         type="number"
         inputMode="numeric"
@@ -100,9 +101,11 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
         error={errors.experienceYears}
       />
 
-      <Button type="submit" loading={saving} className="w-full sm:w-auto">
-        {submitLabel}
-      </Button>
+      <div className="border-t border-line pt-5">
+        <Button type="submit" loading={saving} className="w-full sm:w-auto">
+          {submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

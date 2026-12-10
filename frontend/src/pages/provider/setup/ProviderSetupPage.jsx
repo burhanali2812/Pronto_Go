@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { BadgeCheck, Clock } from "lucide-react";
+import { BadgeCheck, Check, Clock, Settings2 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import Card from "../../../components/ui/Card.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
@@ -8,8 +8,12 @@ import Button from "../../../components/ui/Button.jsx";
 import VerificationChecks from "../../../components/VerificationChecks.jsx";
 import BusinessStep from "./BusinessStep.jsx";
 import VerificationStep from "./VerificationStep.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
 
-const STEPS = ["Business", "Verification"];
+const STEPS = [
+  { label: "Business", hint: "Services, shop location and area" },
+  { label: "Verification", hint: "CNIC and shop utility bill" },
+];
 
 function initialStep(provider) {
   if (!provider.setup.businessComplete) return 0;
@@ -19,20 +23,26 @@ function initialStep(provider) {
 
 function StepIndicator({ current }) {
   return (
-    <ol className="flex items-center gap-2" aria-label="Setup progress">
-      {STEPS.map((label, i) => {
+    <ol className="grid grid-cols-2 gap-3" aria-label="Setup progress">
+      {STEPS.map(({ label, hint }, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <li key={label} className="flex flex-1 items-center gap-2">
+          <li
+            key={label}
+            aria-current={active ? "step" : undefined}
+            className={`flex items-center gap-3 rounded-[10px] border bg-white p-3 sm:p-4 ${active ? "border-brand-600 ring-1 ring-brand-600" : "border-line"}`}
+          >
             <span
-              aria-current={active ? "step" : undefined}
-              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? "bg-teal text-white" : active ? "bg-brand-600 text-white" : "bg-slate-200 text-ink-secondary"}`}
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? "bg-teal text-white" : active ? "bg-brand-600 text-white" : "bg-page text-ink-muted"}`}
             >
-              {i + 1}
+              {done ? <Check aria-hidden="true" className="h-4 w-4" /> : i + 1}
             </span>
-            <span className={`text-sm font-medium ${active ? "text-ink" : "text-ink-secondary"}`}>{label}</span>
-            {i < STEPS.length - 1 && <span aria-hidden="true" className="h-px flex-1 bg-line" />}
+            <span className="min-w-0">
+              <span className="block text-[11px] font-semibold tracking-wide text-ink-muted uppercase">Step {i + 1}</span>
+              <span className={`block text-sm font-semibold ${active ? "text-ink" : "text-ink-secondary"}`}>{label}</span>
+              <span className="hidden text-xs text-ink-muted sm:block">{hint}</span>
+            </span>
           </li>
         );
       })}
@@ -85,11 +95,8 @@ export default function ProviderSetupPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Set up your business</h1>
-        <p className="mt-1 text-ink-secondary">Two short steps, then you can start receiving jobs.</p>
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader icon={Settings2} title="Set up your business" subtitle="Two short steps, then you can start receiving jobs." />
 
       {step < 2 && <StepIndicator current={step} />}
 

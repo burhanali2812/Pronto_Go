@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { BadgeCheck, Building2, KeyRound, Mail, Phone, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import * as authApi from "../services/auth.service.js";
 import { getErrorMessage, getFieldErrors } from "../services/api.js";
@@ -7,6 +8,26 @@ import Card from "../components/ui/Card.jsx";
 import TextField from "../components/ui/TextField.jsx";
 import Button from "../components/ui/Button.jsx";
 import Alert from "../components/ui/Alert.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+
+const ROLE_LABEL = { CUSTOMER: "Customer", PROVIDER: "Service provider", WORKER: "Worker", ADMIN: "Administrator" };
+
+function SectionTitle({ icon: Icon, title, text, children }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+          <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+        </span>
+        <div>
+          <h2 className="font-semibold">{title}</h2>
+          <p className="text-sm text-ink-muted">{text}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 // Small hook: form state + submit lifecycle with field errors and feedback.
 function useForm(initial, submit) {
@@ -54,8 +75,8 @@ function PersonalDetails() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Personal details</h2>
-      <form onSubmit={form.onSubmit} noValidate className="mt-4 space-y-4">
+      <SectionTitle icon={UserRound} title="Personal details" text="Your name and how we reach you." />
+      <form onSubmit={form.onSubmit} noValidate className="space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
         <TextField label="Full name" autoComplete="name" {...form.bind("fullName")} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -87,13 +108,12 @@ function BusinessDetails() {
 
   return (
     <Card>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Business details</h2>
-        <Link to="/provider/setup?step=business" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+      <SectionTitle icon={Building2} title="Business details" text="Shown to customers on your offers and shop page.">
+        <Link to="/provider/setup?step=business" className="inline-flex min-h-9 items-center text-sm font-semibold text-brand-600 hover:text-brand-700">
           Edit services and location
         </Link>
-      </div>
-      <form onSubmit={form.onSubmit} noValidate className="mt-4 space-y-4">
+      </SectionTitle>
+      <form onSubmit={form.onSubmit} noValidate className="space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Business name" autoComplete="organization" {...form.bind("businessName")} />
@@ -120,8 +140,8 @@ function ChangePassword() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Change password</h2>
-      <form onSubmit={form.onSubmit} noValidate className="mt-4 space-y-4">
+      <SectionTitle icon={KeyRound} title="Change password" text="Use at least 8 characters you don't use elsewhere." />
+      <form onSubmit={form.onSubmit} noValidate className="space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
         <TextField label="Current password" type="password" autoComplete="current-password" {...form.bind("currentPassword")} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -136,14 +156,74 @@ function ChangePassword() {
   );
 }
 
+function IdentityCard({ user, provider }) {
+  const initials = user.fullName
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card">
+      <div className="h-16 bg-hero" />
+      <div className="-mt-8 px-5 pb-5">
+        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-white text-xl font-bold text-brand-600 ring-4 ring-white shadow-card">
+          {initials}
+        </span>
+        <p className="mt-3 text-lg font-semibold break-words">{user.fullName}</p>
+        <p className="text-sm text-ink-muted">{ROLE_LABEL[user.role] ?? user.role}</p>
+        <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm text-ink-secondary">
+          {user.email && (
+            <div className="flex min-w-0 items-center gap-2">
+              <dt className="sr-only">Email</dt>
+              <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+              <dd className="truncate">{user.email}</dd>
+            </div>
+          )}
+          {user.phone && (
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">Phone</dt>
+              <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+              <dd>{user.phone.replace("+92", "0")}</dd>
+            </div>
+          )}
+          {provider && (
+            <div className="flex min-w-0 items-center gap-2">
+              <dt className="sr-only">Business</dt>
+              <Building2 aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+              <dd className="truncate">{provider.businessName || "Business name not set"}</dd>
+            </div>
+          )}
+          {provider?.verificationStatus === "APPROVED" && (
+            <div className="flex items-center gap-2 text-emerald-700">
+              <dt className="sr-only">Verification</dt>
+              <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <dd className="font-medium">Verified business</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const { user, provider } = useAuth();
+  const isProvider = user.role === "PROVIDER" && provider;
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profile</h1>
-      <PersonalDetails />
-      {user.role === "PROVIDER" && provider && <BusinessDetails />}
-      <ChangePassword />
+    <div className="max-w-6xl">
+      <PageHeader icon={UserRound}
+        title="Profile" subtitle="Manage your account details and password." />
+      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-24">
+          <IdentityCard user={user} provider={isProvider ? provider : null} />
+        </aside>
+        <div className="min-w-0 space-y-5">
+          <PersonalDetails />
+          {isProvider && <BusinessDetails />}
+          <ChangePassword />
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,27 +1,93 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens follow the two reference prototypes (references/):
+ * - Provider, worker and admin screens: the provider prototype (white sidebar, blue #2563eb, slate ink).
+ * - Customer screens, the landing page and sign-in: the customer prototype (navy primary, mint brand,
+ *   dark navy sidebar, pastel category tones). Scoped with the `theme-customer` class.
+ * Both use tight 8–10 px corners and very soft shadows.
+ */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
   --color-brand-600: #2563eb;
   --color-brand-700: #1d4ed8;
   --color-teal: #0f766e;
+
+  /* Customer prototype brand mint and success green */
+  --color-mint: #34c796;
+  --color-mint-50: #e2f4ec;
+  --color-mint-100: #b0e3cf;
+  --color-mint-700: #087a5b;
+
+  /* Pastel tones for category and stat icons */
+  --color-tone-mint: #dcf5ea;
+  --color-tone-blue: #e0ecf8;
+  --color-tone-peach: #fdeadf;
+  --color-tone-yellow: #f8f0d4;
+  --color-tone-lavender: #ece9f8;
+
+  /* Customer sidebar */
+  --color-sidebar: #13213d;
+  --color-sidebar-active: #2b3c5c;
+  --color-sidebar-muted: #a3adbd;
+
+  --color-navy-950: #0d1830;
+  --color-navy-900: #13213d;
+  --color-navy-800: #1b2c4f;
+  --color-accent: #f59e0b;
+  --color-accent-50: #fffbeb;
 
   --color-page: #f8fafc;
   --color-ink: #0f172a;
   --color-ink-secondary: #475569;
   --color-ink-muted: #64748b;
   --color-line: #e2e8f0;
+
+  /* Tight corners like the prototypes (8–12 px) */
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.875rem;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.03), 0 3px 18px rgb(15 23 42 / 0.035);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 10px 28px -10px rgb(15 23 42 / 0.16);
+  --shadow-brand: 0 2px 2px rgb(15 23 42 / 0.08);
 }
 
+/* Customer prototype palette (in the base layer so utilities such as bg-white still win) */
 @layer base {
+  .theme-customer {
+    --color-brand-50: #e9f0f9;
+    --color-brand-100: #d8e4f3;
+    --color-brand-200: #b7c9e3;
+    --color-brand-400: #34c796;
+    --color-brand-500: #2b4a7e;
+    --color-brand-600: #172b4d;
+    --color-brand-700: #0d1d38;
+    --color-teal: #087a5b;
+    --color-page: #f5f7f9;
+    --color-ink: #1b2638;
+    --color-ink-secondary: #4a5668;
+    --color-ink-muted: #6c7888;
+    --color-line: #e1e5ea;
+    background-color: var(--color-page);
+    color: var(--color-ink);
+  }
   html {
     -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-page text-ink font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
   }
   button,
   a {
@@ -30,5 +96,178 @@
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+/* Dark navy panel (customer sidebar colour) with a soft mint glow */
+@utility bg-hero {
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgb(52 199 150 / 0.22) 0%, transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, rgb(43 74 126 / 0.55) 0%, transparent 65%),
+    linear-gradient(160deg, #13213d 0%, #172b4d 100%);
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ---------- Motion ---------- */
+@theme {
+  --animate-page-in: page-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-spin-slow: spin 18s linear infinite;
+
+  --animate-wiggle: wiggle 2.4s ease-in-out infinite;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes wiggle {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0);
+  }
+  84% {
+    transform: rotate(-14deg);
+  }
+  88% {
+    transform: rotate(12deg);
+  }
+  92% {
+    transform: rotate(-8deg);
+  }
+  96% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -400px 0;
+  }
+  to {
+    background-position: 400px 0;
+  }
+}
+
+/* Children of a list fade up one after another */
+@utility stagger {
+  & > * {
+    animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  & > *:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  & > *:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  & > *:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  & > *:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  & > *:nth-child(6) {
+    animation-delay: 200ms;
+  }
+  & > *:nth-child(n + 7) {
+    animation-delay: 240ms;
+  }
+}
+
+/* Gentle lift on hover for clickable cards */
+@utility lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+/* Loading placeholder */
+@utility skeleton {
+  background: linear-gradient(90deg, rgb(226 232 240 / 0.7) 0%, rgb(241 245 249) 50%, rgb(226 232 240 / 0.7) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 0.375rem;
+}
+
+/* ---------- Background graphics ---------- */
+@utility bg-dots {
+  background-image: radial-gradient(rgb(100 116 139 / 0.22) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+@utility bg-dots-light {
+  background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+@utility fade-mask-b {
+  mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+}
+@utility fade-mask-radial {
+  mask-image: radial-gradient(70% 90% at 80% 0%, black 0%, transparent 75%);
+}
+
+/* Blue gradient used for active nav items and header icon tiles */
+@utility bg-brand-gradient {
+  background: linear-gradient(135deg, var(--color-brand-600) 0%, var(--color-brand-500) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

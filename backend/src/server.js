@@ -16,6 +16,9 @@ server.listen(env.PORT, () => {
   console.log(`ProntoGo API listening on http://localhost:${env.PORT}`);
 });
 
+// Open the database connections now so the first user request doesn't wait for them.
+prisma.$queryRaw`SELECT 1`.catch((error) => console.error("Database warm-up failed:", error.message));
+
 // Remove problem photos that were uploaded but never attached to a request.
 const ORPHAN_CLEANUP_MS = 60 * 60 * 1000;
 setInterval(() => {

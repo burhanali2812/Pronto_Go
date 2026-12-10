@@ -9,5 +9,5 @@ const STATUS = {
 
 export default function RequestStatusBadge({ status }) {
   const s = STATUS[status] ?? STATUS.SUBMITTED;
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-none font-semibold whitespace-nowrap before:h-[5px] before:w-[5px] before:rounded-full before:bg-current ${s.cls}`}>{s.label}</span>;
 }

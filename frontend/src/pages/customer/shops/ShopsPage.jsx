@@ -1,48 +1,62 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ChevronRight, LocateFixed, MapPin, Search, Store } from "lucide-react";
+import { Heart, LocateFixed, MapPin, Package, Search, Store } from "lucide-react";
 import { listFavoriteShops, searchShops } from "../../../services/shop.service.js";
 import { fetchCategories } from "../../../services/auth.service.js";
 import { fetchAddresses } from "../../../services/request.service.js";
 import { getErrorMessage } from "../../../services/api.js";
-import ChoiceChips from "../../../components/ChoiceChips.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import FavoriteButton from "../../../components/FavoriteButton.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import EmptyState from "../../../components/ui/EmptyState.jsx";
+import Segmented from "../../../components/ui/Segmented.jsx";
+import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
+
+const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 const PLACE_KEY = "pg_shop_place";
 const RADIUS = [5, 10, 20];
 
-function ShopCard({ shop, onFavorite }) {
+function ShopCard({ shop, onFavorite, index }) {
   return (
-    <li>
-      <Link to={`/app/shops/${shop.id}`} className="flex gap-3 rounded-xl border border-line bg-white p-4 shadow-sm hover:border-slate-300">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
-          <CategoryIcon name={shop.categories[0]?.icon} />
+    <li className="relative">
+      <Link to={`/app/shops/${shop.id}`} className="flex h-full flex-col rounded-[10px] border border-line bg-white p-4 shadow-card lift hover:border-brand-200 sm:p-5">
+        <span className="flex items-start gap-3 pr-12">
+          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[index % TONES.length]}`}>
+            <CategoryIcon name={shop.categories[0]?.icon} />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{shop.name}</span>
+            <span className="block truncate text-xs text-ink-muted">{shop.categories.map((c) => c.name).join(" · ")}</span>
+          </span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{shop.name}</span>
-              <span className="block truncate text-xs text-ink-muted">{shop.categories.map((c) => c.name).join(" · ")}</span>
+        {shop.about && (
+          <span dir="auto" className="mt-3 line-clamp-2 block text-left text-sm text-ink-secondary">
+            {shop.about}
+          </span>
+        )}
+        <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-3 text-xs text-ink-secondary [&:not(:first-child)]:mt-4">
+          {shop.distanceKm != null && (
+            <span className="inline-flex items-center gap-1">
+              <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {shop.distanceKm} km{shop.city ? ` · ${shop.city}` : ""}
             </span>
-            <FavoriteButton shopId={shop.id} favorite={shop.favorite} onChange={(f) => onFavorite(shop.id, f)} />
+          )}
+          {shop.distanceKm == null && shop.city && <span>{shop.city}</span>}
+          <span className="inline-flex items-center gap-1">
+            <Package aria-hidden="true" className="h-3.5 w-3.5" /> {shop.itemCount} {shop.itemCount === 1 ? "item" : "items"}
           </span>
-          {shop.about && <span className="mt-1 line-clamp-2 block text-sm text-ink-secondary">{shop.about}</span>}
-          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
-            {shop.distanceKm != null && (
-              <span className="flex items-center gap-1">
-                <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {shop.distanceKm} km
-              </span>
-            )}
-            {shop.city && <span>{shop.city}</span>}
-            <span>{shop.itemCount} {shop.itemCount === 1 ? "item" : "items"}</span>
-            {shop.isOpen && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-teal">Taking requests</span>}
-          </span>
+          {shop.isOpen && (
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-emerald-700 before:h-[5px] before:w-[5px] before:rounded-full before:bg-current">
+              Taking requests
+            </span>
+          )}
         </span>
-        <ChevronRight aria-hidden="true" className="mt-3 h-4 w-4 shrink-0 text-ink-muted" />
       </Link>
+      <span className="absolute top-3 right-3">
+        <FavoriteButton shopId={shop.id} favorite={shop.favorite} onChange={(f) => onFavorite(shop.id, f)} />
+      </span>
     </li>
   );
 }
@@ -123,92 +137,125 @@ export default function ShopsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Shops</h1>
-        <p className="text-sm text-ink-secondary">Find verified local businesses, see what they offer and save your favorites.</p>
-      </div>
-
-      <div role="tablist" className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-        {[
-          ["nearby", "Nearby"],
-          ["favorites", "Favorites"],
-        ].map(([value, label]) => (
-          <button key={value} role="tab" aria-selected={tab === value} type="button" onClick={() => setTab(value)} className={`min-h-11 rounded-lg ${tab === value ? "bg-white text-ink shadow-sm" : "text-ink-secondary"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="max-w-6xl">
+      <PageHeader
+        icon={Store}
+        title="Shops"
+        subtitle="Find verified local businesses, see what they offer and save your favorites."
+        actions={
+          <Segmented
+            label="Shops"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "nearby", label: "Nearby" },
+              { value: "favorites", label: "Favorites" },
+            ]}
+          />
+        }
+      />
 
       {tab === "nearby" && (
-        <div className="space-y-4 rounded-xl border border-line bg-white p-4">
-          <div>
-            <p className="mb-1.5 text-sm font-medium">Near</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={useMyLocation} disabled={locating} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${place?.label === "My location" ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white"}`}>
-                {locating ? <Spinner className="h-4 w-4" /> : <LocateFixed aria-hidden="true" className="h-4 w-4" />} My location
-              </button>
-              {addresses.map((a) => {
-                const on = place?.label === a.label && place?.latitude === a.latitude;
-                return (
-                  <button key={a.id} type="button" onClick={() => choose({ label: a.label, latitude: a.latitude, longitude: a.longitude })} className={`min-h-11 max-w-[14rem] truncate rounded-full border px-4 text-sm font-medium ${on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white"}`}>
-                    {a.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setQ(query.trim());
-            }}
-            className="flex gap-2"
-          >
-            <label className="relative flex-1">
-              <span className="sr-only">Search shops</span>
-              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by shop name" maxLength={80} className="min-h-11 w-full rounded-lg border border-line bg-white pr-3 pl-9 text-sm focus:border-brand-600 focus:outline-none" />
-            </label>
-            <button type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
-              Search
+        <div className="mb-5 space-y-4 rounded-[10px] border border-line bg-white p-4 shadow-card sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Near</span>
+            <button
+              type="button"
+              onClick={useMyLocation}
+              disabled={locating}
+              aria-pressed={place?.label === "My location"}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium ${place?.label === "My location" ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-line bg-white text-ink-secondary hover:text-ink"}`}
+            >
+              {locating ? <Spinner className="h-4 w-4" /> : <LocateFixed aria-hidden="true" className="h-4 w-4" />} My location
             </button>
-          </form>
-          <ChoiceChips label="Distance" options={RADIUS.map((r) => ({ value: r, label: `${r} km` }))} value={radiusKm} onChange={setRadiusKm} />
-          {categories.length > 0 && (
-            <label className="block text-sm font-medium">
-              Category
-              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm">
-                <option value="">All categories</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+            {addresses.map((a) => {
+              const on = place?.label === a.label && place?.latitude === a.latitude;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => choose({ label: a.label, latitude: a.latitude, longitude: a.longitude })}
+                  className={`inline-flex min-h-10 max-w-[14rem] items-center gap-2 truncate rounded-lg border px-3.5 text-sm font-medium ${on ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-line bg-white text-ink-secondary hover:text-ink"}`}
+                >
+                  <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" /> <span className="truncate">{a.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setQ(query.trim());
+              }}
+              className="flex gap-2"
+            >
+              <label className="relative flex-1">
+                <span className="sr-only">Search shops</span>
+                <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by shop name"
+                  maxLength={80}
+                  className="min-h-11 w-full rounded-md border border-line bg-white pr-3 pl-9 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 focus:outline-none"
+                />
+              </label>
+              <button type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+                Search
+              </button>
+            </form>
+            {categories.length > 0 && (
+              <label className="block">
+                <span className="sr-only">Category</span>
+                <select
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="min-h-11 w-full rounded-md border border-line bg-white px-3 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 focus:outline-none"
+                >
+                  <option value="">All categories</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <Segmented label="Distance" value={radiusKm} onChange={setRadiusKm} options={RADIUS.map((r) => ({ value: r, label: `${r} km` }))} />
+          </div>
         </div>
       )}
 
-      <Alert type="error">{error}</Alert>
-      {tab === "nearby" && !place && <p className="rounded-xl border border-line bg-white p-6 text-center text-sm text-ink-secondary">Tap "My location" or a saved address to see shops near you.</p>}
+      <Alert type="error" className="mb-4">{error}</Alert>
+      {tab === "nearby" && !place && (
+        <EmptyState icon={LocateFixed} title="Where should we look?" text='Tap "My location" or one of your saved addresses to see shops near you.' />
+      )}
       {shops === null && (
-        <div className="py-8 text-center text-brand-600">
-          <Spinner label="Loading shops…" />
-        </div>
-      )}
+          <ListSkeleton label="Loading shops…" />
+)}
       {shops?.length === 0 && (tab === "favorites" || place) && (
-        <div className="rounded-xl border border-line bg-white p-6 text-center">
-          <Store aria-hidden="true" className="mx-auto h-8 w-8 text-ink-muted" />
-          <p className="mt-2 text-sm text-ink-secondary">{tab === "favorites" ? "No favorite shops yet. Tap the heart on a shop to save it." : "No shops found. Try a larger distance or another category."}</p>
-        </div>
+        <EmptyState
+          icon={tab === "favorites" ? Heart : Store}
+          title={tab === "favorites" ? "No favorite shops yet" : "No shops found"}
+          text={tab === "favorites" ? "Tap the heart on any shop to save it here." : "Try a larger distance, another category or a different name."}
+        />
       )}
-      <ul className="space-y-3">
-        {shops?.map((s) => (
-          <ShopCard key={s.id} shop={s} onFavorite={onFavorite} />
-        ))}
-      </ul>
+      {shops?.length > 0 && (
+        <>
+          <p className="mb-3 text-sm text-ink-muted">
+            {shops.length} {shops.length === 1 ? "shop" : "shops"}
+            {tab === "nearby" && place ? ` within ${radiusKm} km of ${place.label}` : ""}
+          </p>
+          <ul className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {shops.map((s, i) => (
+              <ShopCard key={s.id} shop={s} index={i} onFavorite={onFavorite} />
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

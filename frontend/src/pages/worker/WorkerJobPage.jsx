@@ -304,15 +304,18 @@ export default function WorkerJobPage() {
         <ArrowLeft aria-hidden="true" className="h-5 w-5" /> Home
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{job.service?.name ?? job.category.name}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{job.service?.name ?? job.category.name}</h1>
         <JobStatusBadge status={job.status} paid={Boolean(job.paidAt)} />
       </div>
 
       <Alert type="error">{error}</Alert>
       <CurrentStep job={job} setJob={setJob} run={run} busy={busy} />
 
-      <section className="space-y-3 rounded-2xl border border-line bg-white p-5 text-base">
-        <p className="text-lg font-semibold">{job.customer.fullName}</p>
+      <section className="space-y-3 rounded-2xl border border-line bg-white p-5 text-base shadow-card">
+        <div>
+          <p className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Customer</p>
+          <p className="text-lg font-semibold">{job.customer.fullName}</p>
+        </div>
         {phone ? (
           <a href={`tel:${phone}`} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-line text-lg font-bold text-brand-700">
             <Phone aria-hidden="true" className="h-5 w-5" /> Call customer
@@ -334,21 +337,21 @@ export default function WorkerJobPage() {
         </a>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-line bg-white p-5">
-        <h2 className="text-lg font-semibold">Problem</h2>
-        <p dir="auto" className="text-base whitespace-pre-line">{job.description}</p>
+      <section className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-card">
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Problem</h2>
+        <p dir="auto" className="text-left text-base whitespace-pre-line">{job.description}</p>
         {job.images.length > 0 && (
           <ul className="grid grid-cols-3 gap-2">
             {job.images.map((img) => (
               <li key={img.id}>
-                <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl border border-line bg-slate-100">
+                <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl border border-line bg-page">
                   <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
                 </a>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-base">
+        <p className="border-t border-line pt-3 text-base">
           <span className="font-semibold">{formatPrice(job.agreedPrice)}</span>{" "}
           <span className="text-ink-secondary">{job.priceType === "ESTIMATE" ? "estimate (can change after inspection)" : "fixed price"}</span>
         </p>

@@ -7,10 +7,14 @@ import { useSocketEvent } from "../../../hooks/useSocketEvent.js";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import Button from "../../../components/ui/Button.jsx";
-import Spinner from "../../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import LanguageToggle, { pickDescription } from "../../../components/LanguageToggle.jsx";
 import WindowCountdown from "../../../components/WindowCountdown.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import EmptyState from "../../../components/ui/EmptyState.jsx";
+import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
+
+const TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function IncomingRequestsPage() {
   const { provider, refresh } = useAuth();
@@ -60,11 +64,14 @@ export default function IncomingRequestsPage() {
   const canReceive = provider?.verificationStatus === "APPROVED" && provider?.isOnline;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Incoming requests</h1>
-        <LanguageToggle value={state.language} onChange={changeLanguage} disabled={savingLanguage} />
-      </div>
+    <div className="max-w-5xl space-y-4">
+      <PageHeader
+        className="!mb-2"
+        icon={Inbox}
+        title="Incoming requests"
+        subtitle="Customers near you who need a service you offer. Open one to send an offer."
+        actions={<LanguageToggle value={state.language} onChange={changeLanguage} disabled={savingLanguage} />}
+      />
       <Alert type="error">{languageError}</Alert>
 
       {!canReceive && (
@@ -76,10 +83,8 @@ export default function IncomingRequestsPage() {
       )}
 
       {state.status === "loading" && (
-        <div className="py-12 text-center text-brand-600">
-          <Spinner label="Loading requests…" />
-        </div>
-      )}
+          <ListSkeleton label="Loading requests…" />
+)}
       {state.status === "error" && (
         <div className="space-y-3">
           <Alert type="error">{state.error}</Alert>
@@ -89,38 +94,34 @@ export default function IncomingRequestsPage() {
         </div>
       )}
       {state.status === "ready" && state.requests.length === 0 && (
-        <div className="rounded-xl border border-dashed border-line bg-white p-8 text-center">
-          <Inbox aria-hidden="true" className="mx-auto h-10 w-10 text-ink-muted" />
-          <p className="mt-3 font-semibold">No open requests</p>
-          <p className="mt-1 text-sm text-ink-secondary">New requests near you will appear here automatically.</p>
-        </div>
+        <EmptyState icon={Inbox} title="No open requests" text="New requests near you appear here automatically — keep this page open or turn on notifications." />
       )}
       {state.status === "ready" && state.requests.length > 0 && (
-        <ul className="space-y-2">
-          {state.requests.map((r) => (
-            <li key={r.requestId}>
-              <Link to={`/provider/requests/${r.requestId}`} className="flex gap-3 rounded-xl border border-line bg-white p-4 hover:border-slate-300">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+        <ul className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card stagger">
+          {state.requests.map((r, i) => (
+            <li key={r.requestId} className="border-b border-line last:border-b-0">
+              <Link to={`/provider/requests/${r.requestId}`} className="flex gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[i % TONES.length]}`}>
                   <CategoryIcon name={r.category.icon} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">
                       {r.service?.name ?? r.category.name}
-                      {!r.viewed && <span className="ml-2 rounded-full bg-brand-600 px-2 py-0.5 align-middle text-xs font-medium text-white">New</span>}
+                      {!r.viewed && <span className="ml-2 rounded bg-brand-600 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-white">New</span>}
                     </p>
                     {r.accepted ? (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-teal">Accepted</span>
+                      <span className="rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal">Accepted</span>
                     ) : r.pendingOffer ? (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-teal">Offer sent</span>
+                      <span className="rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal">Offer sent</span>
                     ) : (
                       <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
                     )}
                   </div>
-                  <p dir="auto" className="mt-1 line-clamp-2 text-sm text-ink-secondary">
+                  <p dir="auto" className="mt-1 line-clamp-2 text-left text-sm text-ink-secondary">
                     {pickDescription(r.descriptions, state.language)}
                   </p>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
+                  <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
                     <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {r.distanceKm} km away{r.city ? ` · ${r.city}` : ""}
                     {r.preferredTime === "SCHEDULED" && " · Scheduled"}
                   </p>

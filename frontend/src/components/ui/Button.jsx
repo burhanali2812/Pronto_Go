@@ -1,9 +1,9 @@
 import Spinner from "./Spinner.jsx";
 
 const VARIANTS = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/60",
-  secondary: "border border-line bg-white text-ink hover:bg-slate-50 disabled:text-ink-muted",
-  ghost: "text-ink-secondary hover:bg-slate-100 hover:text-ink",
+  primary: "bg-brand-600 text-white shadow-brand hover:bg-brand-700 disabled:bg-brand-600/60 disabled:shadow-none",
+  secondary: "border border-line bg-white text-ink hover:bg-page disabled:text-ink-muted",
+  ghost: "text-ink-secondary hover:bg-page hover:text-ink",
   danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/60",
 };
 

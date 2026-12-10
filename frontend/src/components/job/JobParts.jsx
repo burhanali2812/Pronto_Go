@@ -26,7 +26,7 @@ export const FINDING_LABELS = {
 export function JobStatusBadge({ status, paid }) {
   const s = JOB_STATUS[status] ?? JOB_STATUS.ASSIGNED;
   const label = status === "INSPECTION_ONLY" && paid ? "Inspection only — fee paid" : s.label;
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>{label}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-none font-semibold before:h-[5px] before:w-[5px] before:rounded-full before:bg-current ${s.cls}`}>{label}</span>;
 }
 
 export const priceTypeLabel = (job) => (job.priceType === "ESTIMATE" ? "Estimate — final price after inspection" : "Fixed price");
@@ -70,7 +70,7 @@ export function PriceSummary({ job }) {
           <h3 className="text-sm font-medium">Price changes</h3>
           <ul className="mt-2 space-y-2 text-sm">
             {job.priceRevisions.map((r) => (
-              <li key={r.id} className="rounded-lg bg-slate-50 p-3">
+              <li key={r.id} className="rounded-lg bg-page p-3">
                 <p className="flex flex-wrap justify-between gap-2">
                   <span className="font-medium tabular-nums">{formatPrice(r.amount)}</span>
                   <span className={r.status === "APPROVED" ? "text-teal" : r.status === "REJECTED" ? "text-red-700" : "text-amber-700"}>

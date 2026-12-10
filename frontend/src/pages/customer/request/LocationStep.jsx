@@ -68,7 +68,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
                 type="button"
                 aria-pressed={draft.addressId === a.id}
                 onClick={() => chooseAddress(a)}
-                className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium ${draft.addressId === a.id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:border-slate-300"}`}
+                className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium ${draft.addressId === a.id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:border-brand-200"}`}
               >
                 <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{a.label}</span>

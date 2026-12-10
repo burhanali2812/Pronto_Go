@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, ImageOff, MapPin, Navigation, Phone, Plus } from "lucide-react";
+import { ImageOff, MapPin, Navigation, Package, Phone, Plus } from "lucide-react";
 import { getShop } from "../../../services/shop.service.js";
 import { getErrorMessage } from "../../../services/api.js";
 import { formatPrice } from "../../../components/OfferCards.jsx";
@@ -8,16 +8,21 @@ import FavoriteButton from "../../../components/FavoriteButton.jsx";
 import Card from "../../../components/ui/Card.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
+import CategoryIcon from "../../../components/CategoryIcon.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import EmptyState from "../../../components/ui/EmptyState.jsx";
 
 function Catalog({ title, items }) {
   if (!items.length) return null;
   return (
     <Card>
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="flex items-baseline justify-between font-semibold">
+        {title} <span className="text-xs font-normal text-ink-muted">{items.length}</span>
+      </h2>
       <ul className="mt-3 divide-y divide-line">
         {items.map((i) => (
           <li key={i.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-page">
               {i.imageUrl ? <img src={i.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageOff aria-hidden="true" className="m-5 h-6 w-6 text-slate-300" />}
             </span>
             <span className="min-w-0 flex-1">
@@ -57,50 +62,67 @@ export default function ShopDetailPage() {
   const services = shop.items.filter((i) => i.type === "SERVICE");
   const products = shop.items.filter((i) => i.type === "PRODUCT");
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <Link to="/app/shops" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-secondary hover:text-ink">
-        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Shops
-      </Link>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight break-words sm:text-2xl">{shop.name}</h1>
-          <p className="text-sm text-ink-secondary">{shop.categories.map((c) => c.name).join(" · ")}</p>
-          {shop.isOpen && <span className="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-teal">Taking requests now</span>}
+    <div className="max-w-6xl">
+      <PageHeader
+        back={{ to: "/app/shops", label: "Shops" }}
+        icon={(props) => <CategoryIcon name={shop.categories[0]?.icon} {...props} />}
+        title={shop.name}
+        badge={
+          shop.isOpen && (
+            <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-emerald-700 before:h-[5px] before:w-[5px] before:rounded-full before:bg-current">
+              Taking requests now
+            </span>
+          )
+        }
+        subtitle={shop.categories.map((c) => c.name).join(" · ")}
+        actions={<FavoriteButton shopId={shop.id} favorite={shop.favorite} onChange={(favorite) => setShop((s) => ({ ...s, favorite }))} />}
+      />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          <Catalog title="Services" items={services} />
+          <Catalog title="Products" items={products} />
+          {shop.items.length === 0 && <EmptyState icon={Package} title="No catalog yet" text="This shop has not listed its services or products yet. You can still call them or send a request." />}
         </div>
-        <FavoriteButton shopId={shop.id} favorite={shop.favorite} onChange={(favorite) => setShop((s) => ({ ...s, favorite }))} />
+
+        <aside className="space-y-5 xl:sticky xl:top-24">
+          <Card>
+            <h2 className="font-semibold">About</h2>
+            {shop.about && (
+              <p dir="auto" className="mt-2 text-left text-sm whitespace-pre-line text-ink-secondary">
+                {shop.about}
+              </p>
+            )}
+            <p className="mt-3 flex gap-2 text-sm text-ink-secondary">
+              <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+              {[shop.addressLine, shop.city].filter(Boolean).join(", ")}
+            </p>
+            <div className="mt-4 grid gap-2">
+              {shop.phone && (
+                <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-sm font-semibold text-brand-700 hover:bg-page">
+                  <Phone aria-hidden="true" className="h-4 w-4" /> Call {shop.phone}
+                </a>
+              )}
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${shop.latitude}&mlon=${shop.longitude}#map=17/${shop.latitude}/${shop.longitude}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-sm font-semibold text-brand-700 hover:bg-page"
+              >
+                <Navigation aria-hidden="true" className="h-4 w-4" /> Open map
+              </a>
+            </div>
+          </Card>
+
+          <div className="rounded-[10px] bg-hero p-5 text-white shadow-card">
+            <p className="font-semibold">Need something fixed?</p>
+            <p className="mt-1 text-sm text-white/75">Requests go to all verified providers near you, so you can compare offers.</p>
+            <Link to="/app/request/new" className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-mint text-sm font-semibold text-navy-900 hover:opacity-90">
+              <Plus aria-hidden="true" className="h-4 w-4" /> Request a service
+            </Link>
+          </div>
+        </aside>
       </div>
-
-      <Card>
-        {shop.about && <p dir="auto" className="text-sm whitespace-pre-line">{shop.about}</p>}
-        <p className={`flex gap-2 text-sm text-ink-secondary ${shop.about ? "mt-3" : ""}`}>
-          <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-          {[shop.addressLine, shop.city].filter(Boolean).join(", ")}
-        </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {shop.phone && (
-            <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line font-semibold text-brand-700 hover:bg-slate-50">
-              <Phone aria-hidden="true" className="h-4 w-4" /> Call {shop.phone}
-            </a>
-          )}
-          <a
-            href={`https://www.openstreetmap.org/?mlat=${shop.latitude}&mlon=${shop.longitude}#map=17/${shop.latitude}/${shop.longitude}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line font-semibold text-brand-700 hover:bg-slate-50"
-          >
-            <Navigation aria-hidden="true" className="h-4 w-4" /> Open map
-          </a>
-        </div>
-      </Card>
-
-      <Catalog title="Services" items={services} />
-      <Catalog title="Products" items={products} />
-      {shop.items.length === 0 && <p className="rounded-xl border border-line bg-white p-6 text-center text-sm text-ink-secondary">This shop has not added its catalog yet.</p>}
-
-      <Link to="/app/request/new" className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-600 font-semibold text-white hover:bg-brand-700">
-        <Plus aria-hidden="true" className="h-4 w-4" /> Request a service
-      </Link>
-      <p className="text-center text-xs text-ink-muted">Requests go to all verified providers near you, so you can compare offers.</p>
     </div>
   );
 }

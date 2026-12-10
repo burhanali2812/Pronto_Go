@@ -18,7 +18,7 @@ export default function LanguageToggle({ value, onChange, disabled, label = "Des
             disabled={disabled}
             onClick={() => !selected && onChange(o.value)}
             lang={o.value === "URDU" ? "ur" : "en"}
-            className={`min-h-9 rounded-md px-3 text-sm font-medium disabled:opacity-60 ${selected ? "bg-brand-600 text-white" : "text-ink-secondary hover:bg-slate-100"}`}
+            className={`min-h-9 rounded-md px-3 text-sm font-medium disabled:opacity-60 ${selected ? "bg-brand-600 text-white" : "text-ink-secondary hover:bg-page"}`}
           >
             {o.label}
           </button>

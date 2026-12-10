@@ -1,17 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ChevronRight, ClipboardList, Plus } from "lucide-react";
+import { CalendarClock, ChevronRight, ClipboardList, MapPin, Plus } from "lucide-react";
 import { listRequests } from "../../services/request.service.js";
 import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import { getErrorMessage } from "../../services/api.js";
 import Alert from "../../components/ui/Alert.jsx";
 import Button from "../../components/ui/Button.jsx";
-import Spinner from "../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import EmptyState from "../../components/ui/EmptyState.jsx";
+import Segmented from "../../components/ui/Segmented.jsx";
+import { ListSkeleton } from "../../components/ui/PageSkeleton.jsx";
+
+const OPEN = ["SUBMITTED", "SEARCHING", "NO_RESPONSE", "ACCEPTED"];
+const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function RequestsPage() {
   const [state, setState] = useState({ status: "loading", items: [], error: "" });
+  const [tab, setTab] = useState("open");
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, status: "loading", error: "" }));
@@ -30,20 +37,42 @@ export default function RequestsPage() {
   const refreshQuietly = useCallback(() => listRequests().then((items) => setState({ status: "ready", items, error: "" })).catch(() => {}), []);
   useSocketEvent("request:updated", refreshQuietly, { onReconnect: refreshQuietly });
 
+  const counts = useMemo(() => {
+    const open = state.items.filter((r) => OPEN.includes(r.status)).length;
+    return { open, past: state.items.length - open, all: state.items.length };
+  }, [state.items]);
+  const shown = state.items.filter((r) => (tab === "all" ? true : tab === "open" ? OPEN.includes(r.status) : !OPEN.includes(r.status)));
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">My requests</h1>
-        <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
-          <Plus aria-hidden="true" className="h-4 w-4" /> New request
-        </Link>
-      </div>
+    <div className="max-w-5xl">
+      <PageHeader
+        icon={ClipboardList}
+        title="My requests"
+        subtitle="Follow offers, jobs and price approvals for everything you asked for."
+        actions={
+          <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+            <Plus aria-hidden="true" className="h-4 w-4" /> New request
+          </Link>
+        }
+      />
+
+      {state.status === "ready" && state.items.length > 0 && (
+        <Segmented
+          label="Filter requests"
+          className="mb-4"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "open", label: "Active", count: counts.open },
+            { value: "past", label: "Past", count: counts.past },
+            { value: "all", label: "All", count: counts.all },
+          ]}
+        />
+      )}
 
       {state.status === "loading" && (
-        <div className="py-12 text-center text-brand-600">
-          <Spinner label="Loading requests…" />
-        </div>
-      )}
+          <ListSkeleton label="Loading requests…" />
+)}
       {state.status === "error" && (
         <div className="space-y-3">
           <Alert type="error">{state.error}</Alert>
@@ -52,19 +81,26 @@ export default function RequestsPage() {
           </Button>
         </div>
       )}
-      {state.status === "ready" && state.items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-line bg-white p-8 text-center">
-          <ClipboardList aria-hidden="true" className="mx-auto h-10 w-10 text-ink-muted" />
-          <p className="mt-3 font-semibold">No requests yet</p>
-          <p className="mt-1 text-sm text-ink-secondary">Describe a problem and nearby providers can send you offers.</p>
-        </div>
+      {state.status === "ready" && shown.length === 0 && (
+        <EmptyState
+          icon={ClipboardList}
+          title={state.items.length === 0 ? "No requests yet" : tab === "open" ? "No active requests" : "Nothing here yet"}
+          text={state.items.length === 0 ? "Describe a problem and verified providers nearby can send you offers." : "Requests move here as they change status."}
+          action={
+            state.items.length === 0 && (
+              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+                <Plus aria-hidden="true" className="h-4 w-4" /> Request a service
+              </Link>
+            )
+          }
+        />
       )}
-      {state.status === "ready" && state.items.length > 0 && (
-        <ul className="space-y-2">
-          {state.items.map((r) => (
-            <li key={r.id}>
-              <Link to={`/app/requests/${r.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-white p-4 hover:border-slate-300">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+      {state.status === "ready" && shown.length > 0 && (
+        <ul className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card stagger">
+          {shown.map((r, i) => (
+            <li key={r.id} className="border-b border-line last:border-b-0">
+              <Link to={`/app/requests/${r.id}`} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[i % TONES.length]}`}>
                   <CategoryIcon name={r.category.icon} />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -72,8 +108,19 @@ export default function RequestsPage() {
                     <p className="truncate font-semibold">{r.service?.name ?? r.category.name}</p>
                     <RequestStatusBadge status={r.status} />
                   </div>
-                  <p dir="auto" className="mt-0.5 truncate text-sm text-ink-secondary">{r.description}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted">{new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
+                  <p dir="auto" className="mt-1 truncate text-left text-sm text-ink-secondary">{r.description}</p>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" />
+                      {new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                    </span>
+                    {(r.location?.addressLine ?? r.addressLine) && (
+                      <span className="inline-flex min-w-0 items-center gap-1">
+                        <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{r.location?.addressLine ?? r.addressLine}</span>
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
               </Link>

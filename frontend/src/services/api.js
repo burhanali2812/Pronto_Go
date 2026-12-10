@@ -2,7 +2,7 @@ import axios from "axios";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api",
-  timeout: 15000,
+  timeout: 30000,
   withCredentials: true, // session is an httpOnly cookie set by the backend
 });
 

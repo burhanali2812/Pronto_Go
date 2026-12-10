@@ -8,7 +8,7 @@ const LABELS = { NOT_SUBMITTED: "Not submitted", PENDING: "Needs review", APPROV
 
 export default function StatusBadge({ status, auto }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLES[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-none font-semibold whitespace-nowrap before:h-[5px] before:w-[5px] before:rounded-full before:bg-current ${STYLES[status]}`}>
       {LABELS[status]}
       {status === "APPROVED" && auto ? " (auto)" : ""}
     </span>

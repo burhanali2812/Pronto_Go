@@ -31,7 +31,7 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
                 type="button"
                 aria-pressed={selected}
                 onClick={() => set({ categoryId: c.id, serviceId: undefined })}
-                className={`flex min-h-12 items-center gap-2 rounded-xl border p-2.5 text-left text-sm font-medium ${selected ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-line bg-white hover:border-slate-300"}`}
+                className={`flex min-h-12 items-center gap-2 rounded-xl border p-2.5 text-left text-sm font-medium ${selected ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-line bg-white hover:border-brand-200"}`}
               >
                 <CategoryIcon name={c.icon} className="h-5 w-5 shrink-0 text-brand-600" />
                 <span className="min-w-0 truncate">{c.name}</span>

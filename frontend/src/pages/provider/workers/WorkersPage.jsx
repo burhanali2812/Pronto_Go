@@ -7,8 +7,12 @@ import { listWorkers } from "../../../services/worker.service.js";
 import { getErrorMessage } from "../../../services/api.js";
 import Alert from "../../../components/ui/Alert.jsx";
 import Button from "../../../components/ui/Button.jsx";
-import Spinner from "../../../components/ui/Spinner.jsx";
 import WorkerStatusBadge from "../../../components/WorkerStatusBadge.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import EmptyState from "../../../components/ui/EmptyState.jsx";
+import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
+
+const AVATAR_TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function WorkersPage() {
   const { provider } = useAuth();
@@ -35,24 +39,37 @@ export default function WorkersPage() {
 
   const active = state.workers.filter((w) => w.isActive);
   const available = active.filter((w) => w.status === "AVAILABLE").length;
+  const onJobs = active.filter((w) => ["RESERVED", "ASSIGNED", "BUSY"].includes(w.status)).length;
+  const addButton = (
+    <Link to="/provider/workers/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+      <UserPlus aria-hidden="true" className="h-4 w-4" /> Add worker
+    </Link>
+  );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Workers</h1>
-          {state.status === "ready" && active.length > 0 && (
-            <p className="mt-1 text-sm text-ink-secondary">
-              {available} of {active.length} available now
-            </p>
-          )}
-        </div>
-        {hasServices && (
-          <Link to="/provider/workers/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
-            <UserPlus aria-hidden="true" className="h-4 w-4" /> Add worker
-          </Link>
-        )}
-      </div>
+    <div className="max-w-5xl space-y-4">
+      <PageHeader
+        className="!mb-2"
+        icon={Users}
+        title="Workers"
+        subtitle="Your team. Each worker can be sent on one job at a time."
+        actions={hasServices && addButton}
+      />
+
+      {state.status === "ready" && active.length > 0 && (
+        <dl className="stagger grid grid-cols-3 gap-3">
+          {[
+            ["Active workers", active.length, "text-ink"],
+            ["Available now", available, "text-emerald-600"],
+            ["On jobs", onJobs, "text-brand-600"],
+          ].map(([label, value, cls]) => (
+            <div key={label} className="rounded-[10px] border border-line bg-white px-4 py-3 shadow-card">
+              <dt className="text-xs text-ink-muted">{label}</dt>
+              <dd className={`mt-1 text-2xl font-bold ${cls}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {!hasServices && (
         <Alert type="info" title="Add your services first">
@@ -64,10 +81,8 @@ export default function WorkersPage() {
       )}
 
       {state.status === "loading" && (
-        <div className="py-12 text-center text-brand-600">
-          <Spinner label="Loading workers…" />
-        </div>
-      )}
+          <ListSkeleton label="Loading workers…" />
+)}
       {state.status === "error" && (
         <div className="space-y-3">
           <Alert type="error">{state.error}</Alert>
@@ -77,18 +92,14 @@ export default function WorkersPage() {
         </div>
       )}
       {state.status === "ready" && state.workers.length === 0 && hasServices && (
-        <div className="rounded-xl border border-dashed border-line bg-white p-8 text-center">
-          <Users aria-hidden="true" className="mx-auto h-10 w-10 text-ink-muted" />
-          <p className="mt-3 font-semibold">No workers yet</p>
-          <p className="mt-1 text-sm text-ink-secondary">You need at least one available worker to send offers to customers.</p>
-        </div>
+        <EmptyState icon={Users} title="No workers yet" text="You need at least one available worker to send offers to customers." action={addButton} />
       )}
       {state.status === "ready" && state.workers.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {state.workers.map((w) => (
+        <ul className="stagger grid gap-3 md:grid-cols-2">
+          {state.workers.map((w, i) => (
             <li key={w.id}>
-              <Link to={`/provider/workers/${w.id}`} className={`flex items-center gap-3 rounded-xl border border-line bg-white p-4 hover:border-slate-300 ${w.isActive ? "" : "opacity-70"}`}>
-                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-bold text-ink-secondary">
+              <Link to={`/provider/workers/${w.id}`} className={`flex h-full items-center gap-4 rounded-[10px] border border-line bg-white p-4 shadow-card lift hover:border-brand-200 sm:p-5 ${w.isActive ? "" : "opacity-70"}`}>
+                <span aria-hidden="true" className={`grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-bold text-brand-700 ${AVATAR_TONES[i % AVATAR_TONES.length]}`}>
                   {w.fullName.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -96,10 +107,19 @@ export default function WorkersPage() {
                     <p className="truncate font-semibold">{w.fullName}</p>
                     <WorkerStatusBadge status={w.status} isActive={w.isActive} />
                   </div>
-                  <p className="mt-0.5 flex items-center gap-1 text-sm text-ink-secondary">
+                  <p className="mt-1 flex items-center gap-1 text-sm text-ink-secondary">
                     <Phone aria-hidden="true" className="h-3.5 w-3.5" /> {w.phone?.replace("+92", "0")}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-ink-muted">{w.skills.map((s) => s.name).join(", ")}</p>
+                  {w.skills.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {w.skills.slice(0, 3).map((sk) => (
+                        <span key={sk.id ?? sk.name} className="rounded bg-page px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary">
+                          {sk.name}
+                        </span>
+                      ))}
+                      {w.skills.length > 3 && <span className="px-1 py-0.5 text-[11px] text-ink-muted">+{w.skills.length - 3} more</span>}
+                    </div>
+                  )}
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
               </Link>

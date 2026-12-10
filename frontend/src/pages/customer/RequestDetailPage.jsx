@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
-import { ArrowLeft, Clock, MapPin, Radar, Timer } from "lucide-react";
+import { useLocation, useParams } from "react-router";
+import { CalendarClock, Clock, MapPin, Radar, Timer } from "lucide-react";
 import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer } from "../../services/request.service.js";
 import OfferCards from "../../components/OfferCards.jsx";
 import JobSummaryCard from "../../components/JobSummaryCard.jsx";
@@ -16,6 +16,7 @@ import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 
 export default function RequestDetailPage() {
   const { id } = useParams();
@@ -102,85 +103,93 @@ export default function RequestDetailPage() {
   const r = state.request;
   const canCancel = r.status === "SUBMITTED" || r.status === "SEARCHING";
 
+  const details = [
+    { icon: MapPin, label: "Location", value: [r.location.addressLine, r.location.city].filter(Boolean).join(", ") },
+    { icon: Clock, label: "When", value: r.preferredTime === "ASAP" ? "As soon as possible" : new Date(r.preferredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) },
+    { icon: Radar, label: "Search area", value: `${r.radiusKm} km around you` },
+    { icon: Timer, label: "Response window", value: `${r.responseWindowMinutes} minutes for providers` },
+    { icon: CalendarClock, label: "Sent", value: new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) },
+  ];
+
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <Link to="/app/requests" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-secondary hover:text-ink">
-        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> My requests
-      </Link>
+    <div className="max-w-6xl">
+      <PageHeader
+        back={{ to: "/app/requests", label: "My requests" }}
+        icon={() => <CategoryIcon name={r.category.icon} className="h-6 w-6" />}
+        title={r.service?.name ?? r.category.name}
+        badge={<RequestStatusBadge status={r.status} />}
+        subtitle={r.category.name}
+        actions={
+          canCancel && (
+            <Button variant="secondary" onClick={handleCancel} loading={cancelling}>
+              Cancel request
+            </Button>
+          )
+        }
+      />
 
       {location.state?.justCreated && (
-        <Alert type="success" title="Request sent">
+        <Alert type="success" title="Request sent" className="mb-5">
           We are sending your request to available providers near you.
         </Alert>
       )}
+      <Alert type="error" className="mb-5">
+        {actionError}
+      </Alert>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
-          <CategoryIcon name={r.category.icon} />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{r.service?.name ?? r.category.name}</h1>
-          <p className="text-sm text-ink-secondary">{r.category.name}</p>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          {r.job?.pendingRevision && <PriceApprovalCard job={r.job} onDecide={handleDecidePrice} />}
+          {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="customer" />}
+          {r.job && (
+            <>
+              <PriceSummary job={r.job} />
+              <InspectionFindings job={r.job} />
+              <JobPhotos photos={r.job.photos} />
+              <JobTimeline history={r.job.history} />
+            </>
+          )}
+          <OfferCards request={r} onAccept={handleAccept} onReject={handleReject} />
+          <RequestActivity key={`${r.round}-${r.status}`} request={r} onExpand={handleExpand} />
         </div>
-        <RequestStatusBadge status={r.status} />
+
+        <aside className="space-y-5 xl:sticky xl:top-24">
+          <Card>
+            <h2 className="text-sm font-bold">Your problem</h2>
+            <p dir="auto" className="mt-2 text-sm leading-relaxed whitespace-pre-line text-ink-secondary">
+              {r.description}
+            </p>
+            {r.images.length > 0 && (
+              <ul className="mt-4 grid grid-cols-3 gap-2">
+                {r.images.map((img) => (
+                  <li key={img.id}>
+                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-page">
+                      <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="text-sm font-bold">Request details</h2>
+            <dl className="mt-3 divide-y divide-line">
+              {details.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex gap-3 py-3 first:pt-1 last:pb-0">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-page text-ink-muted ring-1 ring-line">
+                    <Icon aria-hidden="true" className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] font-medium text-ink-muted">{label}</dt>
+                    <dd className="text-sm font-medium break-words">{value}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        </aside>
       </div>
-
-      {r.job?.pendingRevision && <PriceApprovalCard job={r.job} onDecide={handleDecidePrice} />}
-      {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="customer" />}
-      {r.job && (
-        <>
-          <PriceSummary job={r.job} />
-          <InspectionFindings job={r.job} />
-          <JobPhotos photos={r.job.photos} />
-          <JobTimeline history={r.job.history} />
-        </>
-      )}
-      <OfferCards request={r} onAccept={handleAccept} onReject={handleReject} />
-      <RequestActivity key={`${r.round}-${r.status}`} request={r} onExpand={handleExpand} />
-
-      <Card>
-        <h2 className="font-semibold">Problem</h2>
-        <p dir="auto" className="mt-2 text-sm whitespace-pre-line">{r.description}</p>
-        {r.images.length > 0 && (
-          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {r.images.map((img) => (
-              <li key={img.id}>
-                <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-slate-100">
-                  <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card>
-        <ul className="space-y-3 text-sm">
-          <li className="flex gap-3">
-            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>{[r.location.addressLine, r.location.city].filter(Boolean).join(", ")}</span>
-          </li>
-          <li className="flex gap-3">
-            <Radar aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>Search area {r.radiusKm} km</span>
-          </li>
-          <li className="flex gap-3">
-            <Timer aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>Providers have {r.responseWindowMinutes} minutes to respond</span>
-          </li>
-          <li className="flex gap-3">
-            <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>{r.preferredTime === "ASAP" ? "As soon as possible" : new Date(r.preferredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
-          </li>
-        </ul>
-      </Card>
-
-      <Alert type="error">{actionError}</Alert>
-      {canCancel && (
-        <Button variant="secondary" onClick={handleCancel} loading={cancelling} className="w-full sm:w-auto">
-          Cancel request
-        </Button>
-      )}
     </div>
   );
 }

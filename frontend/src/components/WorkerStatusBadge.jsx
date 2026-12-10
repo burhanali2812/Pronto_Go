@@ -8,6 +8,6 @@ const STYLES = {
 const LABELS = { AVAILABLE: "Available", RESERVED: "Reserved", ASSIGNED: "Assigned", BUSY: "On a job", OFFLINE: "Off duty" };
 
 export default function WorkerStatusBadge({ status, isActive = true }) {
-  if (!isActive) return <span className="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">Deactivated</span>;
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLES[status]}`}>{LABELS[status]}</span>;
+  if (!isActive) return <span className="inline-flex items-center gap-1.5 rounded bg-red-50 px-2 py-1 text-[11px] leading-none font-semibold text-red-700">Deactivated</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-none font-semibold whitespace-nowrap before:h-[5px] before:w-[5px] before:rounded-full before:bg-current ${STYLES[status]}`}>{LABELS[status]}</span>;
 }

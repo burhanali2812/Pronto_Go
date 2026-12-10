@@ -35,7 +35,7 @@ export default function PriceApprovalCard({ job, onDecide }) {
       <p className="mt-1 text-sm text-ink-secondary">The worker checked the problem. Work starts only if you approve.</p>
 
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-lg bg-slate-50 p-3">
+        <div className="rounded-lg bg-page p-3">
           <dt className="text-xs text-ink-secondary">Estimate in offer</dt>
           <dd className="text-lg font-semibold tabular-nums text-ink-secondary line-through">{formatPrice(job.estimatedPrice)}</dd>
         </div>
@@ -62,7 +62,7 @@ export default function PriceApprovalCard({ job, onDecide }) {
       )}
       {job.inspection.note && <p dir="auto" className="mt-2 text-sm text-ink-secondary">{job.inspection.note}</p>}
 
-      <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
+      <p className="mt-4 rounded-lg bg-page p-3 text-sm">
         If you decline, no work is done and you pay only the inspection fee: <span className="font-semibold">{formatPrice(fee)}</span>
       </p>
 

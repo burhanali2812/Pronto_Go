@@ -12,7 +12,7 @@ export default function ChoiceChips({ label, options, value, onChange, error, hi
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(o.value)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-slate-300"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
             >
               {o.label}
             </button>

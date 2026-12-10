@@ -1,6 +1,7 @@
 import { useId } from "react";
 
-export default function TextField({ label, error, hint, className = "", as = "input", ...props }) {
+// Optional leading `icon` (lucide component) and `trailing` element (e.g. show-password button).
+export default function TextField({ label, error, hint, className = "", as = "input", icon: Icon, trailing, ...props }) {
   const id = useId();
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   const Component = as;
@@ -9,13 +10,17 @@ export default function TextField({ label, error, hint, className = "", as = "in
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
         {label}
       </label>
-      <Component
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={`block min-h-11 w-full rounded-lg border bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none sm:text-sm ${error ? "border-red-500" : "border-line"}`}
-        {...props}
-      />
+      <div className="relative">
+        {Icon && <Icon aria-hidden="true" className={`pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-ink-muted ${as === "textarea" ? "top-3.5" : "top-1/2 -translate-y-1/2"}`} />}
+        <Component
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={`block min-h-12 w-full rounded-md border bg-white py-2.5 text-base text-ink transition-colors placeholder:text-ink-muted/70 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 focus:outline-none sm:text-sm ${Icon ? "pl-11" : "pl-3.5"} ${trailing ? "pr-12" : "pr-3.5"} ${error ? "border-red-400 bg-red-50/30" : "border-line"}`}
+          {...props}
+        />
+        {trailing && <div className="absolute inset-y-0 right-0.5 flex items-center">{trailing}</div>}
+      </div>
       {error ? (
         <p id={`${id}-error`} className="mt-1.5 text-sm text-red-600">
           {error}

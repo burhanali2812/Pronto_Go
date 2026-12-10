@@ -62,7 +62,7 @@ function OfferCard({ offer, preferredAt, cheapest, onAccept, onReject, busyId })
         </li>
       </ul>
       {offer.note && (
-        <p dir="auto" className="mt-2 rounded-lg bg-slate-50 p-2.5 text-sm">
+        <p dir="auto" className="mt-2 rounded-lg bg-page p-2.5 text-sm">
           {offer.note}
         </p>
       )}

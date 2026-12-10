@@ -7,11 +7,14 @@ import Card from "../../../components/ui/Card.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import { BadgeCheck, Check, HandCoins, Sparkles, Timer } from "lucide-react";
 import ProblemStep from "./ProblemStep.jsx";
 import LocationStep from "./LocationStep.jsx";
 import ReviewStep from "./ReviewStep.jsx";
 
 const STEPS = ["Problem", "Where & when", "Review"];
+const STEP_HINTS = ["Service, description and photos", "Address, search area and timing", "Check everything, then send"];
 
 function validate(step, draft, options) {
   const e = {};
@@ -128,19 +131,52 @@ export default function NewRequestPage() {
   if (data.status === "error") return <Alert type="error">{data.error}</Alert>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Request a service</h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Step {step + 1} of 3 · {STEPS[step]}
-        </p>
-        <div className="mt-3 flex gap-1.5" aria-hidden="true">
-          {STEPS.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand-600" : "bg-slate-200"}`} />
-          ))}
-        </div>
+    <div className="max-w-6xl">
+      <PageHeader icon={Sparkles}
+        title="Request a service" subtitle={`Step ${step + 1} of 3 · ${STEPS[step]}`} className="!mb-4" />
+      <div className="mb-5 flex gap-1.5 lg:hidden" aria-hidden="true">
+        {STEPS.map((s, i) => (
+          <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand-600" : "bg-line"}`} />
+        ))}
       </div>
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:order-2 lg:block">
+        <ol aria-label="Request steps" className="rounded-[10px] border border-line bg-white p-5 shadow-card">
+          {STEPS.map((label, i) => {
+            const done = i < step;
+            const active = i === step;
+            return (
+              <li key={label} aria-current={active ? "step" : undefined} className="relative flex gap-3 pb-5 last:pb-0">
+                {i < STEPS.length - 1 && <span aria-hidden="true" className={`absolute top-8 bottom-1 left-[13px] w-px ${done ? "bg-brand-600" : "bg-line"}`} />}
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done ? "bg-brand-600 text-white" : active ? "bg-brand-50 text-brand-700 ring-2 ring-brand-600" : "bg-page text-ink-muted"}`}>
+                  {done ? <Check aria-hidden="true" className="h-3.5 w-3.5" /> : i + 1}
+                </span>
+                <span>
+                  <span className={`block text-sm font-semibold ${active || done ? "text-ink" : "text-ink-muted"}`}>{label}</span>
+                  <span className="block text-xs text-ink-muted">{STEP_HINTS[i]}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="rounded-[10px] border border-line bg-white p-5 shadow-card">
+          <p className="text-sm font-semibold">What happens next</p>
+          <ul className="mt-3 space-y-3 text-sm text-ink-secondary">
+            <li className="flex gap-2.5">
+              <BadgeCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-mint-700" /> Only verified providers near you see your request.
+            </li>
+            <li className="flex gap-2.5">
+              <Timer aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-mint-700" /> Offers arrive while your request is open.
+            </li>
+            <li className="flex gap-2.5">
+              <HandCoins aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-mint-700" /> You choose an offer. Pay in cash after the work.
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <div className="min-w-0 space-y-5 lg:order-1">
       <Card>
         {step === 0 && <ProblemStep draft={draft} setDraft={setDraft} categories={data.categories} options={data.options} errors={errors} />}
         {step === 1 && <LocationStep draft={draft} setDraft={setDraft} addresses={data.addresses} options={data.options} errors={errors} />}
@@ -164,6 +200,8 @@ export default function NewRequestPage() {
             {submitting ? "Sending…" : "Send request"}
           </Button>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );

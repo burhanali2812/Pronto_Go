@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Briefcase, Eye, EyeOff, UserRound } from "lucide-react";
+import { ArrowRight, Check, LockKeyhole, Store, UserRound, Wrench, AtSign } from "lucide-react";
+import PasswordToggle from "../../components/PasswordToggle.jsx";
 import Button from "../../components/ui/Button.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import Alert from "../../components/ui/Alert.jsx";
@@ -9,9 +10,21 @@ import { getErrorMessage, getFieldErrors } from "../../services/api.js";
 import { homeForRole } from "../../utils/roles.js";
 
 const ROLES = [
-  { value: "CUSTOMER", title: "I need a service", icon: UserRound },
-  { value: "PROVIDER", title: "I offer services", icon: Briefcase },
+  { value: "CUSTOMER", title: "I need a service", text: "Get offers from verified pros near you", icon: Wrench },
+  { value: "PROVIDER", title: "I offer services", text: "Run your business and get new customers", icon: Store },
 ];
+
+// Simple guidance only; the server enforces the real rule (8+ characters).
+function strength(pw) {
+  if (!pw) return null;
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (pw.length >= 12) score += 1;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+  if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (pw.length < 8) return { label: "Too short", bars: 1, cls: "bg-red-500" };
+  return score >= 4 ? { label: "Strong", bars: 4, cls: "bg-teal" } : score >= 3 ? { label: "Good", bars: 3, cls: "bg-brand-600" } : { label: "Fair", bars: 2, cls: "bg-accent" };
+}
 
 function validateLocally(form) {
   const e = {};
@@ -57,12 +70,14 @@ export default function RegisterPage() {
     }
   }
 
+  const pw = strength(form.password);
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+      <h1 className="text-3xl font-extrabold">Create your account</h1>
+      <p className="mt-2 text-ink-secondary">It takes less than a minute. Free for customers.</p>
 
-      <div role="radiogroup" aria-label="Account type" className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-        {ROLES.map(({ value, title, icon: Icon }) => {
+      <div role="radiogroup" aria-label="Account type" className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {ROLES.map(({ value, title, text, icon: Icon }) => {
           const selected = role === value;
           return (
             <button
@@ -71,21 +86,32 @@ export default function RegisterPage() {
               role="radio"
               aria-checked={selected}
               onClick={() => setRole(value)}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition-colors ${selected ? "bg-white text-brand-700 shadow-sm" : "text-ink-secondary hover:text-ink"}`}
+              className={`relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all sm:flex-col ${selected ? "border-brand-600 bg-brand-50/60 shadow-brand/20" : "border-line bg-white hover:border-brand-200"}`}
             >
-              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span className="truncate">{title}</span>
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${selected ? "bg-brand-600 text-white" : "bg-slate-100 text-ink-secondary"}`}>
+                <Icon aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-ink">{title}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-ink-secondary">{text}</span>
+              </span>
+              {selected && (
+                <span className="absolute top-3 right-3 grid h-5 w-5 place-items-center rounded-full bg-brand-600 text-white">
+                  <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
         <Alert type="error">{formError}</Alert>
-        <TextField label="Full name" name="fullName" autoComplete="name" value={form.fullName} onChange={update("fullName")} error={errors.fullName} />
+        <TextField label="Full name" name="fullName" icon={UserRound} autoComplete="name" placeholder="e.g. Ali Khan" value={form.fullName} onChange={update("fullName")} error={errors.fullName} />
         <TextField
           label="Email or phone number"
           name="contact"
+          icon={AtSign}
           autoComplete="username"
           inputMode="email"
           placeholder="you@example.com or 03001234567"
@@ -93,32 +119,38 @@ export default function RegisterPage() {
           onChange={update("contact")}
           error={errors.contact}
         />
-        <div className="relative">
+        <div>
           <TextField
             label="Password"
             name="password"
+            icon={LockKeyhole}
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            hint="At least 8 characters"
+            placeholder="At least 8 characters"
             value={form.password}
             onChange={update("password")}
             error={errors.password}
+            trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute top-7 right-1 grid h-11 w-11 place-items-center text-ink-muted hover:text-ink"
-          >
-            {showPassword ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
-          </button>
+          {pw && !errors.password && (
+            <div className="mt-2 flex items-center gap-3" aria-live="polite">
+              <div className="flex flex-1 gap-1">
+                {[1, 2, 3, 4].map((i) => (
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= pw.bars ? pw.cls : "bg-slate-200"}`} />
+                ))}
+              </div>
+              <span className="text-xs font-medium text-ink-secondary">{pw.label}</span>
+            </div>
+          )}
         </div>
-        <Button type="submit" fullWidth loading={submitting}>
-          {submitting ? "Creating account…" : "Create account"}
+        <Button type="submit" fullWidth loading={submitting} className="min-h-12 text-base">
+          {submitting ? "Creating account…" : role === "PROVIDER" ? "Create business account" : "Create account"}
+          {!submitting && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
         </Button>
+        {role === "PROVIDER" && <p className="text-center text-xs text-ink-muted">Next you will add your business details and verification documents.</p>}
       </form>
 
-      <p className="mt-6 text-center text-sm text-ink-secondary">
+      <p className="mt-7 text-center text-sm text-ink-secondary">
         Already have an account?{" "}
         <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
           Log in

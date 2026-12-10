@@ -1,6 +1,5 @@
 // Firebase Cloud Messaging (browser). Only public web-app config is used here.
-import { initializeApp } from "firebase/app";
-import { deleteToken, getMessaging, getToken, isSupported } from "firebase/messaging";
+// The Firebase SDK is large, so it is loaded only when push is actually used.
 import { registerDeviceToken, unregisterDeviceToken } from "./notification.service.js";
 
 const config = {
@@ -20,8 +19,10 @@ function messaging() {
   if (!messagingPromise) {
     messagingPromise = (async () => {
       if (!config.apiKey || !config.projectId || !config.messagingSenderId || !config.appId || !vapidKey) return null;
-      if (!("serviceWorker" in navigator) || !("Notification" in window) || !(await isSupported())) return null;
-      return getMessaging(initializeApp(config));
+      if (!("serviceWorker" in navigator) || !("Notification" in window)) return null;
+      const [{ initializeApp }, fcm] = await Promise.all([import("firebase/app"), import("firebase/messaging")]);
+      if (!(await fcm.isSupported())) return null;
+      return { m: fcm.getMessaging(initializeApp(config)), fcm };
     })().catch(() => null);
   }
   return messagingPromise;
@@ -32,10 +33,10 @@ export async function pushSupport() {
   return Notification.permission; // "default" | "granted" | "denied"
 }
 
-async function currentToken(m) {
+async function currentToken({ m, fcm }) {
   const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
   await navigator.serviceWorker.ready;
-  return getToken(m, { vapidKey, serviceWorkerRegistration: registration });
+  return fcm.getToken(m, { vapidKey, serviceWorkerRegistration: registration });
 }
 
 // Ask only after the user taps "Enable" (never on page load).
@@ -50,8 +51,9 @@ export async function enablePush() {
 
 // Called after login/app start when permission was already granted: refreshes and re-links the token.
 export async function syncPushToken() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return; // skip loading the SDK
   const m = await messaging();
-  if (!m || Notification.permission !== "granted") return;
+  if (!m) return;
   const token = await currentToken(m);
   if (!token) return;
   await registerDeviceToken(token);
@@ -62,7 +64,8 @@ export async function syncPushToken() {
 export async function disablePushForThisDevice() {
   const token = localStorage.getItem(TOKEN_KEY);
   localStorage.removeItem(TOKEN_KEY);
-  if (token) await unregisterDeviceToken(token).catch(() => {});
+  if (!token) return;
+  await unregisterDeviceToken(token).catch(() => {});
   const m = await messaging();
-  if (m && token) await deleteToken(m).catch(() => {});
+  if (m) await m.fcm.deleteToken(m.m).catch(() => {});
 }

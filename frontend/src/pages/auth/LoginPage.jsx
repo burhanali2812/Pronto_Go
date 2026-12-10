@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { ArrowRight, HardHat, LockKeyhole, UserRound } from "lucide-react";
 import Button from "../../components/ui/Button.jsx";
+import PasswordToggle from "../../components/PasswordToggle.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import Alert from "../../components/ui/Alert.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -15,6 +17,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -41,14 +44,15 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Log in</h1>
-      <p className="mt-1 text-ink-secondary">Welcome back to ProntoGo.</p>
+      <h1 className="text-3xl font-extrabold">Welcome back</h1>
+      <p className="mt-2 text-ink-secondary">Log in to request services, send offers or see your jobs.</p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <Alert type="error">{formError}</Alert>
         <TextField
           label="Email or phone number"
           name="identifier"
+          icon={UserRound}
           autoComplete="username"
           inputMode="email"
           placeholder="you@example.com or 03001234567"
@@ -59,24 +63,34 @@ export default function LoginPage() {
         <TextField
           label="Password"
           name="password"
-          type="password"
+          icon={LockKeyhole}
+          type={showPassword ? "text" : "password"}
           autoComplete="current-password"
+          placeholder="Your password"
           value={form.password}
           onChange={update("password")}
           error={errors.password}
+          trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
         />
-        <Button type="submit" fullWidth loading={submitting}>
+        <Button type="submit" fullWidth loading={submitting} className="min-h-12 text-base">
           {submitting ? "Logging in…" : "Log in"}
+          {!submitting && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-ink-secondary">
-        New to ProntoGo?{" "}
-        <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">
-          Create an account
-        </Link>
+      <div className="my-7 flex items-center gap-3 text-xs font-medium tracking-wide text-ink-muted uppercase">
+        <span className="h-px flex-1 bg-line" /> New to ProntoGo? <span className="h-px flex-1 bg-line" />
+      </div>
+      <Link to="/register" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-white font-semibold text-ink shadow-sm hover:border-brand-200 hover:bg-page">
+        Create a free account
+      </Link>
+
+      <p className="mt-6 flex items-start gap-3 rounded-xl bg-accent-50 p-3.5 text-sm text-amber-900 ring-1 ring-amber-200/70">
+        <HardHat aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+        <span>
+          <span className="font-semibold">Workers:</span> log in with the phone number and password your provider gave you.
+        </span>
       </p>
-      <p className="mt-2 text-center text-sm text-ink-muted">Workers: use the login details your provider gave you.</p>
     </>
   );
 }

@@ -124,7 +124,7 @@ export default function BusinessStep({ provider, onSaved }) {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggleCategory(c.id)}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-slate-300"}`}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
                 >
                   <CategoryIcon name={c.icon} className="h-4 w-4" />
                   {c.name}

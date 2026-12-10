@@ -109,7 +109,15 @@ _Last updated: 2026-12-10_
   - Frontend: customer "Shops" nav — Nearby/Favorites tabs, location from "My location" or saved addresses, search, distance chips, category filter, shop cards with heart; shop page with call/map buttons, services and products, "Request a service" link. Provider "Shop" nav — About editor, catalog manager with photos, hide/show, delete confirmation, "not visible until verified" notice.
 
 ## In Progress
-- Waiting for approval to commit Phase 12.
+- Phase 13 redesign to match the reference prototypes (not committed yet):
+  - Theme: provider prototype palette by default (blue #2563eb, slate ink); customer prototype palette (navy #172b4d, mint #34c796, pastel tones) scoped with `theme-customer` on customer screens, landing and sign-in. 8–12 px corners, soft shadows.
+  - App shell: desktop sidebar (customer: dark navy with mint marker; provider/worker/admin: white, grouped links), top bar with page title, bell, avatar; phones/tablets: top bar + bottom nav (customer has a raised "New" request button).
+  - Customer home and provider dashboard rebuilt in the prototype layouts with real data only. Status badges, Card/Button/TextField, headings restyled.
+  - Second pass (checked with headless-Chrome screenshots at 1440×900 and 390×844): admin dashboard rebuilt (live status counts, review list), worker home polished, sign-in/sign-up frame with top bar + footer, top bar greeting, Urdu list previews aligned, phone layouts for customer tiles/search and provider shortcuts.
+  - Third pass (every screen): shared `PageHeader`, `EmptyState`, `Segmented` components; consistent left-aligned widths with a sticky side column on detail pages (request, incoming request, provider job, worker, shop, admin provider); list cards for requests/jobs/incoming/notifications; tabs unified as segmented controls; shops toolbar + card grid; profile identity card; notification icons per type; admin providers table on desktop / cards on phones; setup step cards; new-request step rail; 404 page. Checked by screenshots at 1440×900 and 390×844.
+  - Fourth pass (look and speed): pages load on demand (`pages/lazyPages.js`, `utils/lazyPage.js`) with idle/hover preloading; Firebase SDK loaded only when push is used — main JS 907 kB → 497 kB. Skeleton loaders (`PageSkeleton`, `ListSkeleton`). Styled sidebar (gradient active item, icon tiles, decorative background, per-role shortcut card), glass top bar with page icon and role shortcut, animated bell, background graphics behind every page, page/list entrance animations, hover lift, illustrated empty states, bottom nav indicator and raised "New" button. Animations respect reduced-motion.
+  - Database moved to Supabase Mumbai (ap-south-1), all rows copied and row counts verified.
+  - Backend: Prisma retries "can't reach database" errors; `.env` DB URLs have `connect_timeout=30` (+ `pool_timeout=30`), password `@` URL-encoded.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending

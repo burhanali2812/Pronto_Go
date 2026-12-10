@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Clock, MapPin, Mic } from "lucide-react";
+import { useNavigate, useParams } from "react-router";
+import { Clock, MapPin, Mic } from "lucide-react";
 import { getIncomingRequest } from "../../../services/provider.service.js";
 import { apiFileUrl, getErrorMessage } from "../../../services/api.js";
 import { useSocketEvent } from "../../../hooks/useSocketEvent.js";
@@ -12,6 +12,7 @@ import LanguageToggle, { pickDescription } from "../../../components/LanguageTog
 import WindowCountdown from "../../../components/WindowCountdown.jsx";
 import RespondPanel from "./RespondPanel.jsx";
 import JobSummaryCard from "../../../components/JobSummaryCard.jsx";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
 
 export default function IncomingRequestDetailPage() {
   const { id } = useParams();
@@ -57,74 +58,88 @@ export default function IncomingRequestDetailPage() {
   const isUrdu = language === "URDU" && r.descriptions.urdu;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <Link to="/provider/requests" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-secondary hover:text-ink">
-        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Incoming requests
-      </Link>
+    <div className="max-w-6xl">
+      <PageHeader
+        back={{ to: "/provider/requests", label: "Incoming requests" }}
+        icon={() => <CategoryIcon name={r.category.icon} className="h-6 w-6" />}
+        title={r.service?.name ?? r.category.name}
+        subtitle={r.category.name}
+        actions={<WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />}
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
-          <CategoryIcon name={r.category.icon} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{r.service?.name ?? r.category.name}</h1>
-          <p className="text-sm text-ink-secondary">{r.category.name}</p>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
+          {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="provider" />}
+
+          {!r.job && r.offer && ["REJECTED", "CLOSED"].includes(r.offer.status) && (
+            <Alert type="info">{r.offer.status === "REJECTED" ? "The customer rejected your offer." : "The customer chose another offer."}</Alert>
+          )}
+
+          {!r.job && !r.isOpen && r.offer?.status !== "PENDING" && !["REJECTED", "CLOSED"].includes(r.offer?.status) && (
+            <Alert type="info">{r.skipped ? "You skipped this request." : "This request is no longer open for responses."}</Alert>
+          )}
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">Customer’s problem</h2>
+              <LanguageToggle value={language} onChange={setLanguage} />
+            </div>
+            <p dir="auto" lang={isUrdu ? "ur" : undefined} className={`mt-3 whitespace-pre-line ${isUrdu ? "text-lg leading-loose" : "text-sm leading-relaxed"}`}>
+              {pickDescription(r.descriptions, language)}
+            </p>
+            {r.usedVoice && (
+              <p className="mt-2 flex items-center gap-1 text-xs text-ink-muted">
+                <Mic aria-hidden="true" className="h-3.5 w-3.5" /> Described by voice
+              </p>
+            )}
+            {r.images.length > 0 && (
+              <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {r.images.map((img) => (
+                  <li key={img.id}>
+                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-page">
+                      <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="text-sm font-bold">Job details</h2>
+            <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="flex gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-page text-ink-muted ring-1 ring-line">
+                  <MapPin aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <dt className="text-[11px] font-medium text-ink-muted">Distance</dt>
+                  <dd className="text-sm font-medium">
+                    About {r.distanceKm} km from your shop{r.city ? ` · ${r.city}` : ""}
+                  </dd>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-page text-ink-muted ring-1 ring-line">
+                  <Clock aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <dt className="text-[11px] font-medium text-ink-muted">Customer wants it</dt>
+                  <dd className="text-sm font-medium">
+                    {r.preferredTime === "ASAP" ? "As soon as possible" : new Date(r.preferredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                  </dd>
+                </div>
+              </div>
+            </dl>
+          </Card>
         </div>
-        <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
+
+        {!r.job && (
+          <aside className="xl:sticky xl:top-24">
+            <RespondPanel request={r} onChange={handleChange} onSkipped={() => navigate("/provider/requests", { replace: true })} />
+          </aside>
+        )}
       </div>
-
-      {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="provider" />}
-
-      {!r.job && r.offer && ["REJECTED", "CLOSED"].includes(r.offer.status) && (
-        <Alert type="info">{r.offer.status === "REJECTED" ? "The customer rejected your offer." : "The customer chose another offer."}</Alert>
-      )}
-
-      {!r.job && !r.isOpen && r.offer?.status !== "PENDING" && !["REJECTED", "CLOSED"].includes(r.offer?.status) && (
-        <Alert type="info">{r.skipped ? "You skipped this request." : "This request is no longer open for responses."}</Alert>
-      )}
-
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Problem</h2>
-          <LanguageToggle value={language} onChange={setLanguage} />
-        </div>
-        <p dir="auto" lang={isUrdu ? "ur" : undefined} className={`mt-3 whitespace-pre-line ${isUrdu ? "text-lg leading-loose" : "text-sm"}`}>
-          {pickDescription(r.descriptions, language)}
-        </p>
-        {r.usedVoice && (
-          <p className="mt-2 flex items-center gap-1 text-xs text-ink-muted">
-            <Mic aria-hidden="true" className="h-3.5 w-3.5" /> Described by voice
-          </p>
-        )}
-        {r.images.length > 0 && (
-          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {r.images.map((img) => (
-              <li key={img.id}>
-                <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-slate-100">
-                  <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card>
-        <ul className="space-y-3 text-sm">
-          <li className="flex gap-3">
-            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>
-              About {r.distanceKm} km from your shop{r.city ? ` · ${r.city}` : ""}
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>{r.preferredTime === "ASAP" ? "As soon as possible" : new Date(r.preferredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
-          </li>
-        </ul>
-      </Card>
-
-      {!r.job && <RespondPanel request={r} onChange={handleChange} onSkipped={() => navigate("/provider/requests", { replace: true })} />}
     </div>
   );
 }
