@@ -1,55 +1,37 @@
-import { useEffect, useState } from "react";
+import { Link, Navigate } from "react-router";
 import Logo from "../components/Logo.jsx";
-import { api } from "../services/api.js";
-
-const STATUS_STYLES = {
-  checking: "bg-slate-100 text-ink-secondary",
-  online: "bg-emerald-50 text-teal",
-  offline: "bg-red-50 text-red-700",
-};
-
-const STATUS_LABELS = {
-  checking: "Checking server…",
-  online: "Server online",
-  offline: "Server unreachable",
-};
+import FullPageLoader from "../components/FullPageLoader.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { homeForRole } from "../utils/roles.js";
 
 export default function HomePage() {
-  const [status, setStatus] = useState("checking");
-
-  useEffect(() => {
-    let active = true;
-    api
-      .get("/health")
-      .then(() => active && setStatus("online"))
-      .catch(() => active && setStatus("offline"));
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { status, user } = useAuth();
+  if (status === "loading") return <FullPageLoader />;
+  if (status === "authenticated") return <Navigate to={homeForRole(user.role)} replace />;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-6 sm:px-6 lg:py-10">
+    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 py-6 sm:px-6 lg:py-10">
       <header className="flex items-center justify-between gap-4">
         <Logo />
-        <span
-          role="status"
-          className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLES[status]}`}
-        >
-          {STATUS_LABELS[status]}
-        </span>
+        <Link to="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-ink-secondary hover:bg-slate-100 hover:text-ink">
+          Log in
+        </Link>
       </header>
 
-      <section className="flex flex-1 flex-col justify-center py-12">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Local services, on your terms.
-        </h1>
-        <p className="mt-3 max-w-prose text-base text-ink-secondary">
-          Describe your problem, receive offers from verified nearby providers, and choose the one
-          that suits you.
+      <main className="flex flex-1 flex-col justify-center py-12">
+        <h1 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">Local services, on your terms.</h1>
+        <p className="mt-4 max-w-prose text-base text-ink-secondary sm:text-lg">
+          Describe your problem, receive offers from verified nearby providers, and choose the one that suits you.
         </p>
-        <p className="mt-8 text-sm text-ink-muted">Application setup in progress.</p>
-      </section>
-    </main>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link to="/register" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-600 px-6 text-sm font-semibold text-white hover:bg-brand-700">
+            Get started
+          </Link>
+          <Link to="/register?as=provider" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-white px-6 text-sm font-semibold hover:bg-slate-50">
+            Register your business
+          </Link>
+        </div>
+      </main>
+    </div>
   );
 }

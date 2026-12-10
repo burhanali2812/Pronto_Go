@@ -1,8 +1,59 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Outlet } from "react-router";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import ProtectedRoute, { GuestOnlyRoute } from "./components/ProtectedRoute.jsx";
+import AppShell from "./layouts/AppShell.jsx";
+import AuthLayout from "./layouts/AuthLayout.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import LoginPage from "./pages/auth/LoginPage.jsx";
+import RegisterPage from "./pages/auth/RegisterPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import CustomerHomePage from "./pages/customer/CustomerHomePage.jsx";
+import ProviderHomePage from "./pages/provider/ProviderHomePage.jsx";
+import WorkerHomePage from "./pages/worker/WorkerHomePage.jsx";
+import AdminHomePage from "./pages/admin/AdminHomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
+function Root() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
 export const router = createBrowserRouter([
-  { path: "/", element: <HomePage /> },
-  { path: "*", element: <NotFoundPage /> },
+  {
+    element: <Root />,
+    children: [
+      { path: "/", element: <HomePage /> },
+      {
+        element: <GuestOnlyRoute />,
+        children: [
+          {
+            element: <AuthLayout />,
+            children: [
+              { path: "/login", element: <LoginPage /> },
+              { path: "/register", element: <RegisterPage /> },
+            ],
+          },
+        ],
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              { path: "/profile", element: <ProfilePage /> },
+              { element: <ProtectedRoute roles={["CUSTOMER"]} />, children: [{ path: "/app", element: <CustomerHomePage /> }] },
+              { element: <ProtectedRoute roles={["PROVIDER"]} />, children: [{ path: "/provider", element: <ProviderHomePage /> }] },
+              { element: <ProtectedRoute roles={["WORKER"]} />, children: [{ path: "/worker", element: <WorkerHomePage /> }] },
+              { element: <ProtectedRoute roles={["ADMIN"]} />, children: [{ path: "/admin", element: <AdminHomePage /> }] },
+            ],
+          },
+        ],
+      },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
 ]);

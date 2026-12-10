@@ -16,6 +16,12 @@ export function errorHandler(err, _req, res, _next) {
     message = "Invalid JSON body";
   }
 
+  // Unique constraint race (e.g. two registrations with the same email at once)
+  if (err.code === "P2002") {
+    statusCode = 409;
+    message = "This record already exists";
+  }
+
   if (statusCode >= 500) console.error(err);
 
   const body = { success: false, message };

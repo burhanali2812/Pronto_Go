@@ -15,7 +15,7 @@ _Last updated: 2026-12-10_
   - Backend scaffolded: Node 24 / Express 5.3, layered folders per CLAUDE.md §4, Zod-validated env loader (shared root `.env`), Prisma client singleton, helmet, CORS, rate limit, JSON 404 + centralised error handler, reusable `validate()` middleware, `httpError()` + `sendSuccess()` helpers, health endpoints.
   - Prisma 6.19.3 configured for Supabase (`DATABASE_URL` + `directUrl`). No models yet.
   - Frontend scaffolded: Vite 8, React 19.3 (JavaScript), React Router 8, Axios, Tailwind 4 with ProntoGo brand tokens, self-hosted Inter (`@fontsource-variable/inter`), PG logo + favicon, mobile-first Home + 404 pages, `/api` dev proxy.
-  - `.env.example` created.
+  - `.env.example` created (updated in Phase 3 with JWT and seed admin variables).
 
 - Phase 2 (part 2) — database schema v1 (Phases 2–4 scope), approved by user:
   - Tables: users, addresses, service_categories, services, provider_profiles, provider_categories, verification_documents, workers, worker_skills.
@@ -23,8 +23,15 @@ _Last updated: 2026-12-10_
   - RLS enabled on `_prisma_migrations` via `prisma/sql/supabase-post-migrate.sql` (`npm run db:post-migrate`; cannot be a migration because the shadow DB lacks that table). Run once on any new database after migrating. Verified: RLS on 10/10 public tables.
   - Idempotent seed `prisma/seed.js` (`npm run db:seed`): 18 categories, 22 problem types (5 categories), dev admin from `SEED_ADMIN_*` env vars (never overwrites an existing account).
 
+- Phase 2 (part 3) — category read API: `GET /api/categories` (public; active categories + problem types) via repository → service → controller.
+- Phase 3 — Authentication and profiles (backend + frontend):
+  - Backend: register customer / register provider (user + provider profile in one write), login by email or phone, logout, `GET /api/auth/me` (with provider/worker profile), `PATCH /api/users/me`, `POST /api/users/me/password`, customer addresses CRUD (`/api/addresses`, ownership-checked, one default, max 10), provider business profile (`GET/PATCH /api/providers/me`).
+  - Security: bcrypt (12 rounds) with dummy-hash timing equalisation, HS256 JWT (≥32-char secret enforced at startup), httpOnly SameSite=Lax cookie (`pg_token`, Secure in production) + Bearer header for API clients, user reloaded from DB on every request (suspension/role changes apply immediately; token role ignored), `authorize(...roles)` middleware, Zod `.strict()` bodies (clients cannot send `role`/`verificationStatus`), auth rate limiter (20 / 15 min), Prisma P2002 → 409, generic login error message.
+  - Workers and admins do not self-register (workers created by provider in Phase 4; admin seeded).
+  - Frontend: AuthContext (session from `/auth/me`), Login, Register (customer/provider choice), role-based route guards, role homes (`/app`, `/provider`, `/worker`, `/admin`), shared Profile page (personal details, provider business details, change password), AppShell with desktop header nav + mobile bottom nav (only links to existing screens), UI primitives (Button, TextField, Alert, Card, Spinner), CategoryIcon (lucide).
+
 ## In Progress
-- Phase 2 (part 3) — repositories/services/controllers for categories, then Phase 3 authentication.
+- Nothing in progress. Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
 - Phase 2 — Database and architecture (scaffold `backend/` + `frontend/`, Prisma, Supabase).
@@ -114,14 +121,27 @@ _Last updated: 2026-12-10_
 - DB verification after migration: 18 categories / 22 services / 1 user; RLS enabled on 9/9 app tables; inserting a user without email/phone rejected by `users_email_or_phone_check`.
 - Seed re-run: idempotent (no duplicates, admin left unchanged).
 - Backend tests re-run after migration: 4/4 passed.
+- Phase 3 backend suite (`npm test`, real Supabase DB, test users auto-deleted): 44/44 passed — registration (customer/provider, bcrypt hash stored, cookie flags, email lower-casing, phone normalisation, duplicate 409, unknown fields rejected, email-or-phone required), login (email, phone, same 401 for wrong password/unknown user, suspended 403), JWT (missing, tampered, wrong key, expired, alg=none all 401; DB role overrides forged token role), cookie session, logout, profile update + duplicate email 409, password change, addresses (default handling, delete promotes default, cross-customer access 404, validation, provider 403), provider profile (update, cannot self-verify, customer 403), categories (18, ordered, problem types), phone normaliser unit tests.
+- Frontend `npm run build`: succeeded.
+- Manual smoke test through Vite proxy (temporary JWT secret): register → cookie → `/me` → categories → logout → `/me` 401. SPA routes return 200. Smoke user deleted afterwards.
+- NOT done: browser/viewport testing of the new screens (no browser automation run yet).
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
 - Dribbble reference inaccessible to automated fetch.
 - Only 5 of 18 categories have problem types; remaining 13 need lists (admin category management in a later phase).
+- `JWT_SECRET` in `.env` is 14 characters; backend will not start until it is replaced with ≥32 random characters.
+- Password change does not invalidate other existing sessions (would need a token version / password-changed-at column).
+- No "forgot password" flow yet (needs email/SMS provider).
+- Address management has an API but no UI yet; UI comes with the Leaflet map picker (Phase 5 location selection).
+- Backend tests are slow (~2 min) because they hit the remote Supabase database.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` rejected by Supabase Data API; check value when configuring Supabase Storage (Phase 5).
 
 ## Exact Next Task
-- Phase 2, steps 6–9 → Phase 3: category read API (`GET /api/categories`) via repository → service → controller, then authentication (register/login, JWT, bcrypt, role middleware) with tests.
-- Relevant files: `backend/src/{repositories,services,controllers,routes,validators,middleware}/`.
-- Required action: user approval to proceed; `JWT_SECRET` must be added to `.env` before auth work.
+- Phase 4 — Provider verification and worker management:
+  1. Provider verification document upload to private Supabase Storage (needs Supabase service role key + bucket) and submission (NOT_SUBMITTED/REJECTED → PENDING).
+  2. Admin review: list pending providers, view documents via signed URLs, approve/reject with reason.
+  3. Provider categories, base location + coverage radius.
+  4. Worker CRUD (provider creates worker login), worker skills, availability, provider online/offline toggle.
+- Relevant files: new `backend/src/services/storage/supabase-storage.service.js`, provider/admin/worker routes, frontend provider + admin pages.
+- Required action: user approval; `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env` (backend only) for document storage.
