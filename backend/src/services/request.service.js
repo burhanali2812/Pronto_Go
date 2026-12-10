@@ -11,12 +11,16 @@ import {
   findCustomerRequest,
   findImageById,
   findOrphanImages,
+  findStaleSubmittedRequests,
   listCustomerRequests,
 } from "../repositories/request.repository.js";
 import { countAddressesByUser } from "../repositories/address.repository.js";
 import { MAX_ADDRESSES } from "./address.service.js";
 import { deleteStoredImage, fetchPrivateImage, storePrivateImage } from "./storage/storage.service.js";
 import { isVoiceEnabled } from "./speech/speech.service.js";
+import { buildDescriptionVersions } from "./language/description.service.js";
+import { broadcastRound, closeDueBroadcasts, stopBroadcasting } from "./matching/broadcast.service.js";
+import { findCurrentBroadcast, getActivityCounts, isRecipient } from "../repositories/broadcast.repository.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -33,10 +37,30 @@ export function toRequest(r) {
     location: { addressLine: r.addressLine, city: r.city, latitude: r.latitude, longitude: r.longitude },
     radiusKm: r.radiusKm,
     responseWindowMinutes: r.responseWindowMinutes,
+    round: r.currentRound,
+    searchEndsAt: r.searchEndsAt,
     preferredTime: r.preferredTime,
     preferredAt: r.preferredAt,
     images: r.images.map((i) => ({ id: i.id, url: imageUrl(i.id), width: i.width, height: i.height })),
     createdAt: r.createdAt,
+  };
+}
+
+const largerRadiusOptions = (radiusKm) => O.radiusOptionsKm.filter((km) => km > radiusKm);
+
+// Live activity shown to the customer (CLAUDE.md §10.4). Counts come only from persisted records.
+// `known` lets callers that just broadcast skip re-reading counts they already have.
+async function withActivity(r, known) {
+  const [counts, current] = known
+    ? [{ notified: known.notified, viewed: known.viewed }, { providersNotified: known.currentRoundNotified }]
+    : await Promise.all([getActivityCounts(r.id), r.currentRound > 0 ? findCurrentBroadcast(r.id, r.currentRound) : null]);
+  const currentRoundNotified = current?.providersNotified ?? 0;
+  const expandOptionsKm = largerRadiusOptions(r.radiusKm);
+  const canExpand =
+    expandOptionsKm.length > 0 && (r.status === "NO_RESPONSE" || (r.status === "SEARCHING" && currentRoundNotified === 0));
+  return {
+    ...toRequest(r),
+    activity: { providersNotified: counts.notified, providersViewed: counts.viewed, currentRoundNotified, canExpand, expandOptionsKm },
   };
 }
 
@@ -80,10 +104,11 @@ export async function removePendingImage(userId, imageId) {
   await deleteStoredImage(image);
 }
 
-// Customer who uploaded it, or admin. Providers get access with broadcast authorization (Phase 7).
+// Customer who uploaded it, admin, or a provider the request was broadcast to.
 export async function getRequestImageFile(imageId, user) {
   const image = await findImageById(imageId);
-  const allowed = image && (user.role === "ADMIN" || image.uploadedById === user.id);
+  let allowed = image && (user.role === "ADMIN" || image.uploadedById === user.id);
+  if (image && !allowed && user.role === "PROVIDER" && image.requestId) allowed = await isRecipient(user.id, image.requestId);
   if (!allowed) throw httpError(404, "Photo not found");
   return fetchPrivateImage(image);
 }
@@ -101,17 +126,25 @@ export async function cleanupOrphanImages() {
 // ---- requests ----
 
 export async function createRequest(customerId, input) {
-  if (!(await findActiveCategory(input.categoryId))) throw httpError(400, "This service is not available", [{ field: "categoryId", message: "Choose a service" }]);
-  if (input.serviceId && !(await findActiveServiceInCategory(input.serviceId, input.categoryId))) {
+  const { saveAsLabel, ...location } = input.location;
+  // Independent checks and the description conversion run in parallel (remote DB latency).
+  const [category, service, openCount, addressCount, versions] = await Promise.all([
+    findActiveCategory(input.categoryId),
+    input.serviceId ? findActiveServiceInCategory(input.serviceId, input.categoryId) : null,
+    countOpenRequests(customerId),
+    saveAsLabel ? countAddressesByUser(customerId) : 0,
+    buildDescriptionVersions(input.description),
+  ]);
+  if (!category) throw httpError(400, "This service is not available", [{ field: "categoryId", message: "Choose a service" }]);
+  if (input.serviceId && !service) {
     throw httpError(400, "Choose a problem type from this service", [{ field: "serviceId", message: "Invalid problem type" }]);
   }
-  if ((await countOpenRequests(customerId)) >= O.maxOpenRequests) {
+  if (openCount >= O.maxOpenRequests) {
     throw httpError(409, `You already have ${O.maxOpenRequests} open requests. Cancel one or wait for it to finish.`);
   }
 
-  const { saveAsLabel, ...location } = input.location;
   let address = null;
-  if (saveAsLabel && (await countAddressesByUser(customerId)) < MAX_ADDRESSES) {
+  if (saveAsLabel && addressCount < MAX_ADDRESSES) {
     address = { label: saveAsLabel, addressLine: location.addressLine, city: location.city, latitude: location.latitude, longitude: location.longitude };
   }
 
@@ -120,6 +153,7 @@ export async function createRequest(customerId, input) {
     categoryId: input.categoryId,
     serviceId: input.serviceId ?? null,
     description: input.description,
+    ...versions,
     usedVoice: input.usedVoice,
     ...location,
     radiusKm: input.radiusKm,
@@ -129,14 +163,56 @@ export async function createRequest(customerId, input) {
     status: "SUBMITTED",
   };
 
+  let created;
   try {
-    return toRequest(await createRequestWithImages(data, input.imageIds, address));
+    created = await createRequestWithImages(data, input.imageIds, address);
   } catch (error) {
     if (error.code === "IMAGE_NOT_AVAILABLE") {
       throw httpError(400, "One of your photos is no longer available. Please add it again.", [{ field: "imageIds", message: "Photo not available" }]);
     }
     throw error;
   }
+
+  // The request is saved even if broadcasting fails; the server timer retries SUBMITTED requests.
+  let broadcast = null;
+  try {
+    broadcast = await broadcastRound(created, { radiusKm: created.radiusKm, allowedStatuses: ["SUBMITTED"] });
+  } catch (error) {
+    console.error(`Broadcast failed for request ${created.id}:`, error.message);
+  }
+  if (!broadcast) return withActivity(created, { notified: 0, viewed: 0, currentRoundNotified: 0 });
+  const searching = { ...created, status: "SEARCHING", currentRound: broadcast.round, radiusKm: broadcast.radiusKm, searchEndsAt: broadcast.endsAt };
+  const n = broadcast.providersNotified;
+  return withActivity(searching, { notified: n, viewed: 0, currentRoundNotified: n });
+}
+
+// Radius expansion (CLAUDE.md §10.5): same request, new round, new window, only new providers.
+export async function expandMyRequest(customerId, id, radiusKm) {
+  await closeDueBroadcasts({ requestId: id });
+  const request = await findCustomerRequest(id, customerId);
+  if (!request) throw httpError(404, "Request not found");
+  const { activity } = await withActivity(request);
+  if (!activity.canExpand) throw httpError(409, "The search area can't be widened right now");
+  if (!activity.expandOptionsKm.includes(radiusKm)) {
+    throw httpError(400, "Choose a larger search area", [{ field: "radiusKm", message: `Choose one of ${activity.expandOptionsKm.join(", ")} km` }]);
+  }
+  if (request.status === "NO_RESPONSE" && (await countOpenRequests(customerId)) >= O.maxOpenRequests) {
+    throw httpError(409, `You already have ${O.maxOpenRequests} open requests. Cancel one first.`);
+  }
+  const broadcast = await broadcastRound(request, { radiusKm, allowedStatuses: ["NO_RESPONSE", "SEARCHING"] });
+  if (!broadcast) throw httpError(409, "This request changed. Please refresh and try again.");
+  return getMyRequest(customerId, id);
+}
+
+// Server timer: retry first broadcasts that failed when the request was submitted.
+export async function retryStaleSubmittedRequests() {
+  const stale = await findStaleSubmittedRequests(new Date(Date.now() - 30000));
+  for (const request of stale) {
+    await broadcastRound(request, { radiusKm: request.radiusKm, allowedStatuses: ["SUBMITTED"] }).catch((error) =>
+      console.error(`Broadcast retry failed for request ${request.id}:`, error.message),
+    );
+  }
+  return stale.length;
 }
 
 export async function listMyRequests(customerId) {
@@ -144,13 +220,16 @@ export async function listMyRequests(customerId) {
 }
 
 export async function getMyRequest(customerId, id) {
+  await closeDueBroadcasts({ requestId: id });
   const request = await findCustomerRequest(id, customerId);
   if (!request) throw httpError(404, "Request not found");
-  return toRequest(request);
+  return withActivity(request);
 }
 
 export async function cancelMyRequest(customerId, id) {
-  await getMyRequest(customerId, id);
+  const request = await findCustomerRequest(id, customerId);
+  if (!request) throw httpError(404, "Request not found");
   if (!(await cancelCustomerRequest(id, customerId))) throw httpError(409, "This request can no longer be cancelled");
+  await stopBroadcasting(id, customerId);
   return getMyRequest(customerId, id);
 }

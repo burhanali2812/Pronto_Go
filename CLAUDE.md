@@ -1067,6 +1067,13 @@ Support:
 
 Common English technical terms must be preserved where possible.
 
+### Description language (decision 2026-12-10)
+
+- Customers may speak English, Urdu or a mix. Voice input is written into the description in **Urdu script only** (English speech is translated into Urdu).
+- Typed descriptions are saved exactly as written.
+- On submit, an Urdu-script version and a Roman Urdu version of every description are generated (Groq LLM) and stored alongside the original.
+- **Providers choose** whether they read descriptions in Urdu or Roman Urdu (saved provider setting, switchable on each request). If conversion fails, the original text is shown.
+
 Example:
 
 "AC chal raha hai lekin cooling nahi kar raha."
@@ -1091,7 +1098,7 @@ Expected workflow:
 4. Record audio.
 5. Send audio securely to the backend speech service.
 6. Transcribe speech.
-7. Convert Urdu-script output to Roman Urdu when required.
+7. Rewrite the transcription in Urdu script (decision 2026-12-10; replaces Roman Urdu output).
 8. Display the transcription in an editable description field.
 9. Customer reviews and corrects it.
 10. Customer confirms the description.
@@ -1101,9 +1108,9 @@ Example spoken input:
 
 "AC on hai lekin cooling nahi kar raha aur ajeeb awaaz aa rahi hai."
 
-Expected editable Roman Urdu transcription:
+Expected editable Urdu-script transcription (decision 2026-12-10):
 
-"AC on hai lekin cooling nahi kar raha aur ajeeb awaaz aa rahi hai."
+"اے سی آن ہے لیکن کولنگ نہیں کر رہا اور عجیب آواز آ رہی ہے۔"
 
 ### Speech recognition requirements
 
@@ -1113,7 +1120,7 @@ Expected editable Roman Urdu transcription:
 - Do not silently change the customer's meaning.
 - Do not assume browser-native English speech recognition supports Urdu accurately.
 - Inspect suitable Urdu-capable speech-to-text providers, such as Whisper-based services.
-- If speech recognition produces Urdu script, use a separate transliteration step to convert it to Roman Urdu.
+- If speech recognition produces English, Roman Urdu or Hindi script, use a separate step to rewrite it in Urdu script. Roman Urdu versions for providers are generated at submit.
 - Keep the speech provider configurable.
 - Keep API secrets on the backend.
 
@@ -1925,6 +1932,8 @@ Do not overwrite existing working code.
 
 ## Phase 6 — Matching and broadcasting
 
+(Decision 2026-12-10: also includes Socket.IO setup for request events, and Urdu / Roman Urdu description versions with the provider language setting.)
+
 1. Geographic matching.
 2. Category filtering.
 3. Provider eligibility.
@@ -1985,6 +1994,8 @@ Keep the worker interface simple and mobile-friendly.
 7. Authorization rules.
 
 ## Phase 11 — Realtime and Firebase notifications
+
+(Decision 2026-12-10: Socket.IO server setup, cookie/JWT socket authentication, user/provider rooms and request events were built early in Phase 6.)
 
 1. Socket.IO server setup.
 2. Socket JWT authentication.

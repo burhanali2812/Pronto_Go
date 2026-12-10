@@ -5,7 +5,7 @@ import { validate } from "../middleware/validate.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { singleImage } from "../middleware/upload.js";
 import { uploadLimiter } from "../middleware/rateLimiters.js";
-import { documentTypeParam, submitVerificationSchema, updateProviderBusinessSchema } from "../validators/provider.validators.js";
+import { documentTypeParam, preferencesSchema, submitVerificationSchema, updateProviderBusinessSchema } from "../validators/provider.validators.js";
 import { availabilitySchema, createWorkerSchema, onlineSchema, updateWorkerSchema } from "../validators/worker.validators.js";
 import { uuidParam } from "../validators/common.js";
 
@@ -17,6 +17,11 @@ router.patch("/me", validate(updateProviderBusinessSchema), providers.updateMe);
 router.post("/me/documents/:type", uploadLimiter, validate(documentTypeParam, "params"), singleImage, providers.uploadDocument);
 router.post("/me/verification", uploadLimiter, validate(submitVerificationSchema), providers.submitVerification);
 router.patch("/me/online", validate(onlineSchema), providers.setOnline);
+router.patch("/me/preferences", validate(preferencesSchema), providers.updatePreferences);
+
+// Incoming broadcast requests (respond/skip in Phase 7)
+router.get("/me/requests", providers.listIncomingRequests);
+router.get("/me/requests/:id", validate(uuidParam, "params"), providers.getIncomingRequest);
 
 // Worker management (always scoped to the signed-in provider)
 const workerId = validate(uuidParam, "params");

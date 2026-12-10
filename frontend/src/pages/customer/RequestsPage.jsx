@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { listRequests } from "../../services/request.service.js";
+import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import { getErrorMessage } from "../../services/api.js";
 import Alert from "../../components/ui/Alert.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -24,6 +25,10 @@ export default function RequestsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Keep statuses fresh without the loading spinner.
+  const refreshQuietly = useCallback(() => listRequests().then((items) => setState({ status: "ready", items, error: "" })).catch(() => {}), []);
+  useSocketEvent("request:updated", refreshQuietly, { onReconnect: refreshQuietly });
 
   return (
     <div className="space-y-5">
@@ -67,7 +72,7 @@ export default function RequestsPage() {
                     <p className="truncate font-semibold">{r.service?.name ?? r.category.name}</p>
                     <RequestStatusBadge status={r.status} />
                   </div>
-                  <p className="mt-0.5 truncate text-sm text-ink-secondary">{r.description}</p>
+                  <p dir="auto" className="mt-0.5 truncate text-sm text-ink-secondary">{r.description}</p>
                   <p className="mt-0.5 text-xs text-ink-muted">{new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />

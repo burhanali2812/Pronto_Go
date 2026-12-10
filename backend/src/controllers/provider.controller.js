@@ -1,4 +1,5 @@
 import * as providerService from "../services/provider.service.js";
+import * as providerRequests from "../services/providerRequest.service.js";
 import { sendSuccess } from "../utils/response.js";
 
 export async function getMe(req, res, next) {
@@ -37,6 +38,30 @@ export async function submitVerification(req, res, next) {
 export async function setOnline(req, res, next) {
   try {
     sendSuccess(res, await providerService.setMyOnlineStatus(req.user.id, req.body.isOnline));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updatePreferences(req, res, next) {
+  try {
+    sendSuccess(res, await providerRequests.updateMyPreferences(req.user.id, req.body));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listIncomingRequests(req, res, next) {
+  try {
+    sendSuccess(res, await providerRequests.listIncomingRequests(req.user.id));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getIncomingRequest(req, res, next) {
+  try {
+    sendSuccess(res, { request: await providerRequests.getIncomingRequest(req.user.id, req.params.id) });
   } catch (error) {
     next(error);
   }

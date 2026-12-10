@@ -63,6 +63,7 @@ export function toProviderProfile(profile) {
     longitude: profile.longitude,
     coverageRadiusKm: profile.coverageRadiusKm,
     isOnline: profile.isOnline,
+    descriptionLanguage: profile.descriptionLanguage,
     categories: (profile.categories ?? []).map((pc) => pc.category),
     verificationStatus: profile.verificationStatus,
     verificationNote: profile.verificationNote,

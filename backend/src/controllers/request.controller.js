@@ -1,5 +1,5 @@
 import * as requestService from "../services/request.service.js";
-import { transcribeToRomanUrdu } from "../services/speech/speech.service.js";
+import { transcribeToUrdu } from "../services/speech/speech.service.js";
 import { sendSuccess } from "../utils/response.js";
 
 const handle = (fn, status = 200) => async (req, res, next) => {
@@ -19,10 +19,11 @@ export const deleteImage = handle(async (req) => {
 export const create = handle(async (req) => ({ request: await requestService.createRequest(req.user.id, req.body) }), 201);
 export const list = handle(async (req) => ({ requests: await requestService.listMyRequests(req.user.id) }));
 export const get = handle(async (req) => ({ request: await requestService.getMyRequest(req.user.id, req.params.id) }));
+export const expand = handle(async (req) => ({ request: await requestService.expandMyRequest(req.user.id, req.params.id, req.body.radiusKm) }));
 export const cancel = handle(async (req) => ({ request: await requestService.cancelMyRequest(req.user.id, req.params.id) }));
 
 export const transcribe = handle(async (req) =>
-  transcribeToRomanUrdu(req.file.buffer, { mimeType: req.file.mimetype, filename: req.file.originalname || "voice.webm" }),
+  transcribeToUrdu(req.file.buffer, { mimeType: req.file.mimetype, filename: req.file.originalname || "voice.webm" }),
 );
 
 export async function imageFile(req, res, next) {

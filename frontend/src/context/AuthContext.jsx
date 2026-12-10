@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as authApi from "../services/auth.service.js";
+import { connectSocket, disconnectSocket } from "../services/socket.js";
 
 const AuthContext = createContext(null);
 
@@ -24,6 +25,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // Live updates while signed in. Reconnect after login so the socket uses the new session cookie.
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (!userId) return undefined;
+    connectSocket();
+    return () => disconnectSocket();
+  }, [userId]);
 
   const login = useCallback(
     async (credentials) => {

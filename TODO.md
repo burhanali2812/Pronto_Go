@@ -57,12 +57,24 @@ _Last updated: 2026-12-10_
   - List, detail and cancel (SUBMITTED/SEARCHING only), scoped to the customer.
   - Frontend: 3-step request wizard (Problem → Location → Review) with voice recorder, photo picker, saved-address chips + map picker, radius/response/time chips; My requests list; request detail with photos and cancel; "Requests" nav item; home category tiles start a request.
 
+- Phase 6 — matching and broadcasting (+ Socket.IO and description languages, decisions 2026-12-10):
+  - Matching (`broadcast.repository.findEligibleProviders`, one SQL query): provider APPROVED, online, account ACTIVE, offers the category, has an active AVAILABLE worker (account ACTIVE) skilled in the category, Haversine distance ≤ customer radius AND ≤ provider coverage radius (bounding-box pre-filter), not already notified. Nearest first, max 200.
+  - Broadcast rounds (`request_broadcasts`) and recipients (`request_recipients`, UNIQUE(request, provider) → never notified twice). Round start is one transaction with a conditional update on `current_round` + status, so double submit / double expand cannot create two rounds.
+  - Submit → round 1 immediately; request status SEARCHING with `search_ends_at`. If broadcasting fails the request stays SUBMITTED and the server timer retries it after 30 s.
+  - Response window: server timer every 5 s closes ended rounds → NO_RESPONSE (also checked lazily before reads). Providers get `request:closed`.
+  - Radius expansion `POST /api/requests/:id/expand` (larger option only; when NO_RESPONSE, or SEARCHING with nobody notified in the current round): same request ID, new round + window, only newly eligible providers, respects the 3-open-request limit.
+  - Cancel closes open rounds and removes the request from providers' lists.
+  - Activity for the customer: providers notified, providers viewed (recorded when a provider opens the request), current round, search area, countdown; counts only from stored records.
+  - Socket.IO 4.8: authenticated with the same httpOnly cookie (or `auth.token`), user reloaded from DB, rooms `user:<id>` and `provider:<id>`; clients only listen. Events: `request:new`, `request:closed` (providers), `request:updated` (customer). Notifications are sent after the response path and never fail a request.
+  - Description languages: voice → Groq Whisper (auto language) → Urdu script (gpt-oss-120b rewrite; English translated). On submit, Urdu + Roman Urdu versions generated in parallel with validation and stored with the original; on failure the original is shown. Provider setting `description_language` (default Roman Urdu) via `PATCH /api/providers/me/preferences`.
+  - Provider: `GET /api/providers/me/requests` (open windows only) and `/:id` (marks viewed); city + approximate distance only, never the exact address; problem photos visible to notified providers.
+  - Frontend: socket client (connects while signed in, Vite proxies `/socket.io`), customer live activity panel with countdown and "search a wider area", live request list, Urdu text direction (`dir="auto"`) in description fields; provider "Requests" nav, incoming list (New badge, countdown, distance, live add/remove) and detail (photos, language switch), language toggle saved as the provider's preference.
+
 ## In Progress
-- Nothing in progress. Phase 5 complete pending commit.
+- Nothing in progress. Phase 6 complete pending commit.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
-- Phase 6 — Matching and broadcasting.
 - Phase 7 — Provider request and offer management.
 - Phase 8 — Customer offers and acceptance.
 - Phase 9 — Job and worker workflow.
@@ -112,7 +124,9 @@ _Last updated: 2026-12-10_
 - Design: CLAUDE.md brand colours + Inter font.
 - Git repository initialised in `prontogo/`.
 - Single shared `.env` at `prontogo/` root (backend loads `../.env`; Vite `envDir: ".."`).
-- Speech-to-text: Groq (Whisper large-v3 + Llama 3.3 70B for Roman Urdu transliteration).
+- Speech-to-text: Groq (Whisper large-v3). Text model `openai/gpt-oss-120b` (Llama 3.3 70B is no longer offered by Groq).
+- Voice is written in Urdu script only; providers choose Urdu or Roman Urdu descriptions (2026-12-10).
+- Socket.IO introduced in Phase 6 instead of Phase 11 (2026-12-10).
 - Prisma pinned to 6.19.3 (latest stable 6.x; npm `latest` tag pointed to an 8.0 release candidate).
 
 ## Open Decisions (need user input)
@@ -129,6 +143,7 @@ _Last updated: 2026-12-10_
 - Migration `20261210040819_init` (see Completed). Indexes: users(role); addresses(user_id); service_categories(is_active, sort_order); provider_profiles(verification_status, is_online), (latitude, longitude); provider_categories(category_id); verification_documents(provider_id); workers(provider_id, is_active, status); worker_skills(category_id).
 - Seed data: 18 categories, 22 services, 1 admin user.
 - Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
+- Migration `20261210120000_broadcasting_and_description_languages`: enum `DescriptionLanguage`; provider_profiles.description_language (default ROMAN_URDU); service_requests + description_urdu, description_roman, current_round, search_ends_at; tables request_broadcasts (UNIQUE(request_id, round); CHECKs round ≥ 1, radius 1–50, window 5–30, ends_at > started_at; index (ended_at, ends_at)) and request_recipients (UNIQUE(request_id, provider_id); CHECK distance ≥ 0; indexes (provider_id, notified_at), (broadcast_id)); RLS on both. Applied with `migrate deploy`.
 - Migration `20261210055352_service_requests`: enums `RequestStatus`, `PreferredTime`; tables `service_requests` (CHECKs: radius 1–50, response window 5–30, preferred_at present only when SCHEDULED; indexes (customer_id, created_at), (status, created_at), (category_id, status), (latitude, longitude)) and `request_images` (nullable request_id until attached, uploaded_by_id, Cloudinary columns with UNIQUE public_id, sort_order; indexes (uploaded_by_id, request_id), (request_id, created_at)); RLS enabled on both.
 
 ## Integrations
@@ -137,8 +152,8 @@ _Last updated: 2026-12-10_
 - OCR: Tesseract.js 7 local with bundled English data (`@tesseract.js-data/eng`, best_int).
 - Maps (frontend): Leaflet + OpenStreetMap tiles; Nominatim reverse geocoding on pin placement only (rate-limited client-side to ≤1 req/s).
 - Firebase FCM: not configured.
-- Socket.IO: not configured.
-- Speech-to-text: Groq API (optional `GROQ_API_KEY`); not yet tested with a real key.
+- Speech-to-text / language: Groq API, tested with the real key (English speech → Urdu; Urdu/Roman/English text → both versions, ~1 s each).
+- Socket.IO 4.8 (server + client).
 
 ## Tests Executed
 - Backend `npm test` (vitest + supertest): 4/4 passed — health OK, unknown route 404 JSON, malformed JSON 400, security headers.
@@ -160,9 +175,18 @@ _Last updated: 2026-12-10_
 - NOT done: OCR accuracy on real phone photos of real CNICs/bills (only generated images tested); browser/viewport testing of setup wizard, map picker and admin pages.
 - Phase 5: request suite 20/20 (photo upload/validation/limits, pending-photo delete and ownership, photo file access rules, create request validation incl. radius/window/schedule bounds, 3-open limit 409, image attach and reuse refused, save-as address, list/detail scoping, cancel rules, voice disabled 503, transcription with mocked Groq incl. Urdu→Roman Urdu and fallbacks). Full backend suite: 114/114 passed (8 files, ~15 min). Frontend build passes.
 - NOT done: real Groq call; browser/viewport testing of the request wizard.
+- Phase 6: broadcast suite 12/12 (eligibility filters: unapproved, offline, busy/no worker, wrong skill, other category, outside provider coverage, suspended; distance; both description versions stored; provider list hides exact address; photo access for recipients only; view recorded once; language preference; no expansion while providers deciding; window end → NO_RESPONSE; expansion notifies only new providers with same request ID; cancel stops broadcast; expansion when nobody nearby; two simultaneous expansions → one 200 / one 409; conversion failure keeps request; stale SUBMITTED retry). Request suite updated for Urdu voice: 20/20.
+- Live smoke (real server, real Groq, socket.io-client): bad token rejected; cookie and token socket auth; provider receives `request:new`; customer receives `request:updated`; provider view counted live; 5 s timer closes the window → provider `request:closed`, status NO_RESPONSE. Test data deleted.
+- Real Groq: generated English speech → "میرا اے سی ٹھنڈک نہیں دے رہا اور فین سے تیز شور آ رہا ہے۔"; forcing language "ur" garbled English, so auto-detect is used.
+- NOT done: browser test of the socket connection through the Vite proxy and of the new screens.
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
+- Remote DB latency from this machine is ~1.1 s per query (Supabase pooler in ap-northeast-2), so submitting a request takes ~9 s here (was 17 s before parallelising). Host the backend in the same region as the database for production.
+- Urdu speech not tested with a real Urdu recording (only generated English speech). Whisper may mis-detect Urdu as Hindi (handled by the Urdu rewrite) or Arabic/Persian (passed through unchanged).
+- Sockets stay connected if an account is suspended mid-session (they only receive events; REST calls are refused). Disconnect on suspension can be added in Phase 11.
+- Frontend `npm audit` flags `ws` under `socket.io-client`; that code path is only used in Node, not in browsers. Backend `ws` is a fixed version.
+- `npm run db:migrate` runs `prisma migrate dev`, which asks for a reset because of the checksum of the earlier failed `service_requests` attempt. Use `prisma migrate deploy` (as done for all migrations).
 - Dribbble reference inaccessible to automated fetch.
 - Only 5 of 18 categories have problem types; remaining 13 need lists (admin category management in a later phase).
 - `JWT_SECRET` in `.env` is 14 characters; backend will not start until it is replaced with ≥32 random characters.
@@ -175,12 +199,12 @@ _Last updated: 2026-12-10_
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
 - Removing a service from the business does not remove matching worker skills (eligibility will use the intersection).
+- Offers do not exist yet (Phase 7–8), so every round ends as NO_RESPONSE.
 - Saved addresses can be created from the request wizard ("save as"), but there is no separate address management screen yet.
-- Voice transcription not tested with a real Groq key; Urdu → Roman Urdu quality depends on the LLM and is unverified.
 - Recording on iOS Safari produces mp4/aac; accepted by the API but untested on a real device.
 - Backend tests are slow (~2 min) because they hit the remote Supabase database.
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Commit Phase 5 (user approval). Then Phase 6 — matching and broadcasting (eligible providers by category, coverage radius, online, approved, available worker; response window expiry → NO_RESPONSE).
-- Required action: user adds `GROQ_API_KEY` to test voice; user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.
+- Commit Phase 6 (user approval). Then Phase 7 — provider request and offer management (respond/skip, worker selection and reservation, price, arrival time, offer submission/withdrawal, reservation expiry).
+- Required action: user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.

@@ -44,3 +44,9 @@ export const createRequestSchema = z
     }
     if (new Set(d.imageIds).size !== d.imageIds.length) ctx.addIssue({ code: "custom", path: ["imageIds"], message: "Duplicate photo" });
   });
+
+export const expandRequestSchema = z
+  .object({
+    radiusKm: z.number().int().refine((v) => O.radiusOptionsKm.includes(v), "Choose a valid search area"),
+  })
+  .strict();

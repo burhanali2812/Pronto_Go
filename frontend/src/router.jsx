@@ -14,6 +14,8 @@ import RequestDetailPage from "./pages/customer/RequestDetailPage.jsx";
 import ProviderHomePage from "./pages/provider/ProviderHomePage.jsx";
 import ProviderSetupPage from "./pages/provider/setup/ProviderSetupPage.jsx";
 import WorkersPage from "./pages/provider/workers/WorkersPage.jsx";
+import IncomingRequestsPage from "./pages/provider/requests/IncomingRequestsPage.jsx";
+import IncomingRequestDetailPage from "./pages/provider/requests/IncomingRequestDetailPage.jsx";
 import AddWorkerPage from "./pages/provider/workers/AddWorkerPage.jsx";
 import WorkerDetailPage from "./pages/provider/workers/WorkerDetailPage.jsx";
 import WorkerHomePage from "./pages/worker/WorkerHomePage.jsx";
@@ -68,6 +70,8 @@ export const router = createBrowserRouter([
                 children: [
                   { path: "/provider", element: <ProviderHomePage /> },
                   { path: "/provider/setup", element: <ProviderSetupPage /> },
+                  { path: "/provider/requests", element: <IncomingRequestsPage /> },
+                  { path: "/provider/requests/:id", element: <IncomingRequestDetailPage /> },
                   { path: "/provider/workers", element: <WorkersPage /> },
                   { path: "/provider/workers/new", element: <AddWorkerPage /> },
                   { path: "/provider/workers/:id", element: <WorkerDetailPage /> },

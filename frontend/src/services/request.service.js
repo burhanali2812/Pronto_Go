@@ -22,7 +22,9 @@ export function transcribeVoice(blob) {
   return api.post("/speech/transcribe", form, { timeout: 60000 }).then((r) => r.data.data);
 }
 
-export const createRequest = (body) => api.post("/requests", body).then((r) => r.data.data.request);
+// Submitting also converts the description and finds providers, so allow longer than the default.
+export const createRequest = (body) => api.post("/requests", body, { timeout: 45000 }).then((r) => r.data.data.request);
 export const listRequests = () => api.get("/requests").then((r) => r.data.data.requests);
 export const getRequest = (id) => api.get(`/requests/${id}`).then((r) => r.data.data.request);
+export const expandRequest = (id, radiusKm) => api.post(`/requests/${id}/expand`, { radiusKm }, { timeout: 45000 }).then((r) => r.data.data.request);
 export const cancelRequest = (id) => api.post(`/requests/${id}/cancel`).then((r) => r.data.data.request);

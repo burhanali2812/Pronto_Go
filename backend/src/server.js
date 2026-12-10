@@ -3,10 +3,13 @@ import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { createApp } from "./app.js";
 import { shutdownOcr } from "./services/ocr/ocr.service.js";
-import { cleanupOrphanImages } from "./services/request.service.js";
+import { cleanupOrphanImages, retryStaleSubmittedRequests } from "./services/request.service.js";
+import { closeDueBroadcasts } from "./services/matching/broadcast.service.js";
+import { initSocket } from "./sockets/index.js";
 
 const app = createApp();
 const server = http.createServer(app);
+const io = initSocket(server);
 
 server.listen(env.PORT, () => {
   console.log(`ProntoGo API listening on http://localhost:${env.PORT}`);
@@ -20,9 +23,26 @@ setInterval(() => {
     .catch((error) => console.error("Orphan photo cleanup failed:", error.message));
 }, ORPHAN_CLEANUP_MS).unref();
 
+// Close provider response windows that have ended, and retry failed first broadcasts.
+const BROADCAST_SWEEP_MS = 5000;
+let sweeping = false;
+setInterval(async () => {
+  if (sweeping) return;
+  sweeping = true;
+  try {
+    await closeDueBroadcasts();
+    await retryStaleSubmittedRequests();
+  } catch (error) {
+    console.error("Broadcast sweep failed:", error.message);
+  } finally {
+    sweeping = false;
+  }
+}, BROADCAST_SWEEP_MS).unref();
+
 async function shutdown(signal) {
   console.log(`${signal} received, shutting down...`);
-  server.close(async () => {
+  // io.close() disconnects sockets and closes the HTTP server.
+  io.close(async () => {
     await Promise.allSettled([prisma.$disconnect(), shutdownOcr()]);
     process.exit(0);
   });

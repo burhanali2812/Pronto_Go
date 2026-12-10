@@ -50,6 +50,11 @@ enum RequestStatus {
   CANCELLED
 }
 
+enum DescriptionLanguage {
+  URDU // Urdu script
+  ROMAN_URDU // Urdu in English letters
+}
+
 enum PreferredTime {
   ASAP
   SCHEDULED
@@ -150,34 +155,37 @@ model Service {
 
 // Business account. Coverage = base location + radius (used by geographic matching).
 model ProviderProfile {
-  id                 String             @id @default(uuid()) @db.Uuid
-  userId             String             @unique @map("user_id") @db.Uuid
-  businessName       String?            @map("business_name") @db.VarChar(120) // set during profile setup
-  description        String?            @db.VarChar(1000)
-  businessPhone      String?            @map("business_phone") @db.VarChar(20)
-  addressLine        String?            @map("address_line") @db.VarChar(255)
-  city               String?            @db.VarChar(80)
-  latitude           Float?
-  longitude          Float?
-  coverageRadiusKm   Int                @default(10) @map("coverage_radius_km")
-  isOnline           Boolean            @default(false) @map("is_online")
-  verificationStatus VerificationStatus @default(NOT_SUBMITTED) @map("verification_status")
-  verificationNote   String?            @map("verification_note") @db.VarChar(500) // rejection / review reason shown to provider
-  cnicNumber         String?            @unique @map("cnic_number") @db.Char(13) // 13 digits, no dashes; one provider per CNIC
-  cnicName           String?            @map("cnic_name") @db.VarChar(120) // name as printed on CNIC (entered by provider)
-  verificationChecks Json?              @map("verification_checks") // OCR comparison results (name, CNIC number, address)
-  autoApproved       Boolean            @default(false) @map("auto_approved")
-  submittedAt        DateTime?          @map("submitted_at")
-  verifiedAt         DateTime?          @map("verified_at")
-  verifiedById       String?            @map("verified_by_id") @db.Uuid
-  createdAt          DateTime           @default(now()) @map("created_at")
-  updatedAt          DateTime           @updatedAt @map("updated_at")
+  id                  String              @id @default(uuid()) @db.Uuid
+  userId              String              @unique @map("user_id") @db.Uuid
+  businessName        String?             @map("business_name") @db.VarChar(120) // set during profile setup
+  description         String?             @db.VarChar(1000)
+  businessPhone       String?             @map("business_phone") @db.VarChar(20)
+  addressLine         String?             @map("address_line") @db.VarChar(255)
+  city                String?             @db.VarChar(80)
+  latitude            Float?
+  longitude           Float?
+  coverageRadiusKm    Int                 @default(10) @map("coverage_radius_km")
+  isOnline            Boolean             @default(false) @map("is_online")
+  verificationStatus  VerificationStatus  @default(NOT_SUBMITTED) @map("verification_status")
+  verificationNote    String?             @map("verification_note") @db.VarChar(500) // rejection / review reason shown to provider
+  cnicNumber          String?             @unique @map("cnic_number") @db.Char(13) // 13 digits, no dashes; one provider per CNIC
+  cnicName            String?             @map("cnic_name") @db.VarChar(120) // name as printed on CNIC (entered by provider)
+  verificationChecks  Json?               @map("verification_checks") // OCR comparison results (name, CNIC number, address)
+  autoApproved        Boolean             @default(false) @map("auto_approved")
+  submittedAt         DateTime?           @map("submitted_at")
+  verifiedAt          DateTime?           @map("verified_at")
+  verifiedById        String?             @map("verified_by_id") @db.Uuid
+  // Which version of request descriptions the provider reads (provider choice).
+  descriptionLanguage DescriptionLanguage @default(ROMAN_URDU) @map("description_language")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
 
-  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  verifiedBy User?                  @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
-  categories ProviderCategory[]
-  workers    Worker[]
-  documents  VerificationDocument[]
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy        User?                  @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  categories        ProviderCategory[]
+  workers           Worker[]
+  documents         VerificationDocument[]
+  requestRecipients RequestRecipient[]
 
   // Matching pre-filter: approved + online, then bounding box on lat/lng.
   @@index([verificationStatus, isOnline])
@@ -270,24 +278,30 @@ model ServiceRequest {
   customerId            String        @map("customer_id") @db.Uuid
   categoryId            String        @map("category_id") @db.Uuid
   serviceId             String?       @map("service_id") @db.Uuid // problem type; null = "Other"
-  description           String        @db.VarChar(2000)
+  description           String        @db.VarChar(2000) // as the customer wrote it
+  descriptionUrdu       String?       @map("description_urdu") @db.VarChar(4000) // generated at submit; null if conversion failed
+  descriptionRoman      String?       @map("description_roman") @db.VarChar(4000)
   usedVoice             Boolean       @default(false) @map("used_voice")
   addressLine           String        @map("address_line") @db.VarChar(255)
   city                  String?       @db.VarChar(80)
   latitude              Float
   longitude             Float
-  radiusKm              Int           @map("radius_km")
+  radiusKm              Int           @map("radius_km") // current search radius (grows with expansion)
   responseWindowMinutes Int           @map("response_window_minutes")
   preferredTime         PreferredTime @default(ASAP) @map("preferred_time")
   preferredAt           DateTime?     @map("preferred_at")
   status                RequestStatus @default(SUBMITTED)
+  currentRound          Int           @default(0) @map("current_round")
+  searchEndsAt          DateTime?     @map("search_ends_at") // end of the current response window
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
 
-  customer User            @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  service  Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
-  images   RequestImage[]
+  customer   User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  category   ServiceCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  service    Service?           @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  images     RequestImage[]
+  broadcasts RequestBroadcast[]
+  recipients RequestRecipient[]
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -318,4 +332,45 @@ model RequestImage {
   @@index([uploadedById, requestId])
   @@index([requestId, createdAt])
   @@map("request_images")
+}
+
+// One search round of a request. Radius expansion creates a new round with a new response window.
+model RequestBroadcast {
+  id                    String    @id @default(uuid()) @db.Uuid
+  requestId             String    @map("request_id") @db.Uuid
+  round                 Int
+  radiusKm              Int       @map("radius_km")
+  responseWindowMinutes Int       @map("response_window_minutes")
+  providersNotified     Int       @default(0) @map("providers_notified")
+  startedAt             DateTime  @default(now()) @map("started_at")
+  endsAt                DateTime  @map("ends_at")
+  endedAt               DateTime? @map("ended_at") // set when the window is closed
+
+  request    ServiceRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  recipients RequestRecipient[]
+
+  @@unique([requestId, round])
+  @@index([endedAt, endsAt]) // response-window sweeper
+  @@map("request_broadcasts")
+}
+
+// A provider that received a request. UNIQUE(request, provider) prevents duplicate notifications
+// across rounds.
+model RequestRecipient {
+  id          String    @id @default(uuid()) @db.Uuid
+  requestId   String    @map("request_id") @db.Uuid
+  broadcastId String    @map("broadcast_id") @db.Uuid
+  providerId  String    @map("provider_id") @db.Uuid
+  distanceKm  Float     @map("distance_km")
+  notifiedAt  DateTime  @default(now()) @map("notified_at")
+  viewedAt    DateTime? @map("viewed_at")
+
+  request   ServiceRequest   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  broadcast RequestBroadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  provider  ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, providerId])
+  @@index([providerId, notifiedAt])
+  @@index([broadcastId])
+  @@map("request_recipients")
 }

@@ -57,9 +57,13 @@ export function findCustomerRequest(id, customerId) {
 export async function cancelCustomerRequest(id, customerId) {
   const result = await prisma.serviceRequest.updateMany({
     where: { id, customerId, status: { in: ["SUBMITTED", "SEARCHING"] } },
-    data: { status: "CANCELLED" },
+    data: { status: "CANCELLED", searchEndsAt: null },
   });
   return result.count === 1;
+}
+
+export function findStaleSubmittedRequests(olderThan, take = 20) {
+  return prisma.serviceRequest.findMany({ where: { status: "SUBMITTED", createdAt: { lt: olderThan } }, take });
 }
 
 // ---- images ----

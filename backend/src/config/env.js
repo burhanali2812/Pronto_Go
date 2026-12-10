@@ -22,7 +22,7 @@ const envSchema = z.object({
   // Voice input (optional: when GROQ_API_KEY is missing, voice is disabled and customers type instead)
   GROQ_API_KEY: z.string().min(1).optional(),
   GROQ_STT_MODEL: z.string().default("whisper-large-v3"),
-  GROQ_LLM_MODEL: z.string().default("llama-3.3-70b-versatile"),
+  GROQ_LLM_MODEL: z.string().default("openai/gpt-oss-120b"),
 });
 
 const parsed = envSchema.safeParse(process.env);

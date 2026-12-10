@@ -50,3 +50,9 @@ export const submitVerificationSchema = z
       }),
   })
   .strict();
+
+export const preferencesSchema = z
+  .object({
+    descriptionLanguage: z.enum(["URDU", "ROMAN_URDU"], { error: "Choose Urdu or Roman Urdu" }),
+  })
+  .strict();

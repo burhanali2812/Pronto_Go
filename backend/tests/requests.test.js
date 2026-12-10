@@ -14,20 +14,21 @@ vi.mock("../src/services/storage/storage.service.js", () => ({
   fetchPrivateImage: vi.fn(async () => ({ contentType: "image/jpeg", buffer: Buffer.from("img") })),
 }));
 
-const groq = { configured: true, transcript: "", roman: "", failTranscribe: false };
+const groq = { configured: true, transcript: "", urdu: "", failTranscribe: false };
 vi.mock("../src/services/speech/groq.service.js", () => ({
   isConfigured: () => groq.configured,
   transcribeAudio: vi.fn(async () => {
     if (groq.failTranscribe) throw new Error("upstream down");
     return groq.transcript;
   }),
-  transliterateToRomanUrdu: vi.fn(async () => groq.roman),
+  rewriteInUrduScript: vi.fn(async () => groq.urdu),
+  describeInUrduAndRoman: vi.fn(async () => ({ urdu: "کچن سنک کے نیچے پائپ سے پانی لیک ہو رہا ہے", roman: "Kitchen sink ke neeche pipe se paani leak ho raha hai" })),
 }));
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
 const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
-const { needsTransliteration } = await import("../src/services/speech/speech.service.js");
+const { isUrduScriptOnly } = await import("../src/services/speech/speech.service.js");
 const { cleanupOrphanImages } = await import("../src/services/request.service.js");
 
 const app = createApp();
@@ -132,7 +133,7 @@ describe("creating requests", () => {
     const res = await createRequest(customer, { imageIds: [b, a], usedVoice: true });
     expect(res.status).toBe(201);
     const r = res.body.data.request;
-    expect(r.status).toBe("SUBMITTED");
+    expect(r.status).toBe("SEARCHING"); // broadcast immediately (no providers in this test area)
     expect(r.service.name).toBe("Leaking pipe");
     expect(r.images.map((i) => i.id)).toEqual([b, a]);
     expect(r.location.addressLine).toBe(LOCATION.addressLine);
@@ -148,7 +149,7 @@ describe("creating requests", () => {
     const theirs = (await uploadImage(other)).body.data.image.id;
     const res = await createRequest(customer, { imageIds: [theirs] });
     expect(res.status).toBe(400);
-    expect(await prisma.serviceRequest.count({ where: { customer: { email: { contains: "rcust" } }, status: "SUBMITTED" } })).toBe(0);
+    expect(await prisma.serviceRequest.count({ where: { customer: { email: { contains: "rcust" } }, status: { in: ["SUBMITTED", "SEARCHING"] } } })).toBe(0);
   });
 
   it("enforces the response window, radius and photo limits", async () => {
@@ -220,36 +221,38 @@ describe("voice transcription", () => {
   const send = (token = customer) =>
     request(app).post("/api/speech/transcribe").set(auth(token)).attach("audio", audio, { filename: "v.webm", contentType: "audio/webm" });
 
-  it("detects Urdu/Hindi script that needs transliteration", () => {
-    expect(needsTransliteration("اے سی ٹھنڈا نہیں کر رہا")).toBe(true);
-    expect(needsTransliteration("एसी ठंडा नहीं")).toBe(true);
-    expect(needsTransliteration("AC cooling nahi kar raha")).toBe(false);
+  it("detects text that is Urdu script only", () => {
+    expect(isUrduScriptOnly("اے سی ٹھنڈا نہیں کر رہا")).toBe(true);
+    expect(isUrduScriptOnly("एसी ठंडा नहीं")).toBe(false);
+    expect(isUrduScriptOnly("AC cooling nahi kar raha")).toBe(false);
+    expect(isUrduScriptOnly("اے سی AC")).toBe(false);
   });
 
-  it("converts Urdu script to Roman Urdu and never submits a request", async () => {
+  it("returns Urdu speech as-is and never submits a request", async () => {
     groq.transcript = "اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا";
-    groq.roman = "AC chal raha hai lekin cooling nahi kar raha";
     const before = await prisma.serviceRequest.count();
     const res = await send();
     expect(res.status).toBe(200);
-    expect(res.body.data.text).toBe("AC chal raha hai lekin cooling nahi kar raha");
-    expect(res.body.data.transliterated).toBe(true);
+    expect(res.body.data.text).toBe("اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا");
+    expect(res.body.data.converted).toBe(false);
     expect(await prisma.serviceRequest.count()).toBe(before);
   });
 
-  it("returns Roman text as-is without transliterating", async () => {
-    groq.transcript = "AC on hai lekin awaaz aa rahi hai";
+  it("rewrites English or Hindi-script speech in Urdu script", async () => {
+    groq.transcript = "My AC is not cooling";
+    groq.urdu = "میرا اے سی ٹھنڈک نہیں دے رہا";
     const res = await send();
-    expect(res.body.data.text).toBe("AC on hai lekin awaaz aa rahi hai");
-    expect(res.body.data.transliterated).toBe(false);
+    expect(res.body.data.text).toBe("میرا اے سی ٹھنڈک نہیں دے رہا");
+    expect(res.body.data.converted).toBe(true);
   });
 
-  it("keeps the original if transliteration returns non-Latin text", async () => {
-    groq.transcript = "پانی لیک ہو رہا ہے";
-    groq.roman = "پانی لیک";
+  it("keeps the original if the rewrite is not Urdu script", async () => {
+    groq.transcript = "Paani leak ho raha hai";
+    groq.urdu = "Paani leak";
     const res = await send();
     expect(res.status).toBe(200);
-    expect(res.body.data.text).toBe("پانی لیک ہو رہا ہے");
+    expect(res.body.data.text).toBe("Paani leak ho raha hai");
+    expect(res.body.data.converted).toBe(false);
   });
 
   it("handles empty speech, upstream failure, missing config and bad files", async () => {

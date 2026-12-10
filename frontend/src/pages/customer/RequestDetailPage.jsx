@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ArrowLeft, Clock, MapPin, Radar, Timer } from "lucide-react";
-import { cancelRequest, getRequest } from "../../services/request.service.js";
+import { cancelRequest, expandRequest, getRequest } from "../../services/request.service.js";
+import { useSocketEvent } from "../../hooks/useSocketEvent.js";
+import RequestActivity from "../../components/RequestActivity.jsx";
 import { apiFileUrl, getErrorMessage } from "../../services/api.js";
 import Card from "../../components/ui/Card.jsx";
 import Alert from "../../components/ui/Alert.jsx";
@@ -28,6 +30,17 @@ export default function RequestDetailPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Live activity: reload when the server says this request changed (or after a reconnect).
+  useSocketEvent("request:updated", (payload) => payload?.requestId === id && load(), { onReconnect: load });
+
+  async function handleExpand(radiusKm) {
+    try {
+      setState({ status: "ready", request: await expandRequest(id, radiusKm), error: "" });
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  }
 
   async function handleCancel() {
     if (!window.confirm("Cancel this request?")) return;
@@ -60,9 +73,9 @@ export default function RequestDetailPage() {
         <ArrowLeft aria-hidden="true" className="h-4 w-4" /> My requests
       </Link>
 
-      {location.state?.justCreated && r.status === "SUBMITTED" && (
+      {location.state?.justCreated && (
         <Alert type="success" title="Request sent">
-          Your request is saved. Finding nearby providers is being added in the next update.
+          We are sending your request to available providers near you.
         </Alert>
       )}
 
@@ -77,9 +90,11 @@ export default function RequestDetailPage() {
         <RequestStatusBadge status={r.status} />
       </div>
 
+      <RequestActivity key={`${r.round}-${r.status}`} request={r} onExpand={handleExpand} />
+
       <Card>
         <h2 className="font-semibold">Problem</h2>
-        <p className="mt-2 text-sm whitespace-pre-line">{r.description}</p>
+        <p dir="auto" className="mt-2 text-sm whitespace-pre-line">{r.description}</p>
         {r.images.length > 0 && (
           <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
             {r.images.map((img) => (
@@ -101,7 +116,7 @@ export default function RequestDetailPage() {
           </li>
           <li className="flex gap-3">
             <Radar aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-            <span>Providers within {r.radiusKm} km</span>
+            <span>Search area {r.radiusKm} km</span>
           </li>
           <li className="flex gap-3">
             <Timer aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />

@@ -57,15 +57,16 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
           as="textarea"
           rows={4}
           label="Describe the problem"
-          placeholder="e.g. AC chal raha hai lekin cooling nahi kar raha"
-          hint="Write in English, Urdu or Roman Urdu."
+          dir="auto"
+          placeholder="e.g. اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا"
+          hint="Write in Urdu, Roman Urdu or English, or use your voice."
           maxLength={options.descriptionMax}
           value={draft.description}
           onChange={(e) => set({ description: e.target.value, voiceNotice: false })}
           error={errors.description}
         />
         {draft.voiceNotice && (
-          <Alert type="info">We turned your voice into text. Please read it and correct anything that is wrong.</Alert>
+          <Alert type="info">We wrote your voice in Urdu. Please read it and correct anything that is wrong.</Alert>
         )}
         {options.voiceEnabled ? (
           <VoiceRecorder onTranscript={addTranscript} />

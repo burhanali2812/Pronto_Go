@@ -35,7 +35,9 @@ export default function ReviewStep({ draft, categories, goTo }) {
           </span>
         </Row>
         <Row label="Problem type" onEdit={() => goTo(0)}>{service?.name ?? "Something else"}</Row>
-        <Row label="Description" onEdit={() => goTo(0)}>{draft.description}</Row>
+        <Row label="Description" onEdit={() => goTo(0)}>
+          <span dir="auto" className="block whitespace-pre-line">{draft.description}</span>
+        </Row>
         <Row label="Photos" onEdit={() => goTo(0)}>
           {photos.length === 0 ? (
             "No photos"

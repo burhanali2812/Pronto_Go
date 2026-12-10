@@ -1,18 +1,25 @@
-// Voice → editable Roman Urdu text. Audio is processed in memory and never stored.
-import { isConfigured, transcribeAudio, transliterateToRomanUrdu } from "./groq.service.js";
+// Voice → editable Urdu-script text (decision 2026-12-10: customers may speak English or Urdu;
+// the description is written in Urdu script). Audio is processed in memory and never stored.
+import { isConfigured, rewriteInUrduScript, transcribeAudio } from "./groq.service.js";
 import { httpError } from "../../utils/httpError.js";
 
-const NON_LATIN_SCRIPT = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿ऀ-ॿ]/;
+const URDU_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN_OR_DEVANAGARI = /[A-Za-z\u0900-\u097F]/;
 
 export function isVoiceEnabled() {
   return isConfigured();
 }
 
-export function needsTransliteration(text) {
-  return NON_LATIN_SCRIPT.test(text);
+export function hasUrduScript(text) {
+  return URDU_SCRIPT.test(text);
 }
 
-export async function transcribeToRomanUrdu(buffer, { mimeType, filename }) {
+// Text is "pure" Urdu script when it has Urdu letters and no Latin/Devanagari letters.
+export function isUrduScriptOnly(text) {
+  return hasUrduScript(text) && !LATIN_OR_DEVANAGARI.test(text);
+}
+
+export async function transcribeToUrdu(buffer, { mimeType, filename }) {
   if (!isConfigured()) throw httpError(503, "Voice input is not available right now. Please type your problem instead.");
 
   let original;
@@ -27,15 +34,15 @@ export async function transcribeToRomanUrdu(buffer, { mimeType, filename }) {
     throw httpError(422, "We could not hear anything. Please speak a little louder and try again.");
   }
 
-  if (!needsTransliteration(original)) return { text: original, originalText: original, transliterated: false };
+  if (isUrduScriptOnly(original)) return { text: original, originalText: original, converted: false };
 
   try {
-    const roman = await transliterateToRomanUrdu(original);
-    if (!roman || needsTransliteration(roman)) throw new Error("Transliteration returned non-Latin text");
-    return { text: roman, originalText: original, transliterated: true };
+    const urdu = await rewriteInUrduScript(original);
+    if (!urdu || !isUrduScriptOnly(urdu)) throw new Error("Rewrite did not return Urdu script");
+    return { text: urdu, originalText: original, converted: true };
   } catch (error) {
-    console.error("Transliteration failed:", error.message);
+    console.error("Urdu rewrite failed:", error.message);
     // Still give the customer something they can edit rather than losing their words.
-    return { text: original, originalText: original, transliterated: false };
+    return { text: original, originalText: original, converted: false };
   }
 }

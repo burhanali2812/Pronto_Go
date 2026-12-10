@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { ArrowLeft, Clock, MapPin, Mic } from "lucide-react";
+import { getIncomingRequest } from "../../../services/provider.service.js";
+import { apiFileUrl, getErrorMessage } from "../../../services/api.js";
+import { useSocketEvent } from "../../../hooks/useSocketEvent.js";
+import Card from "../../../components/ui/Card.jsx";
+import Alert from "../../../components/ui/Alert.jsx";
+import Spinner from "../../../components/ui/Spinner.jsx";
+import CategoryIcon from "../../../components/CategoryIcon.jsx";
+import LanguageToggle, { pickDescription } from "../../../components/LanguageToggle.jsx";
+import WindowCountdown from "../../../components/WindowCountdown.jsx";
+
+export default function IncomingRequestDetailPage() {
+  const { id } = useParams();
+  const [state, setState] = useState({ status: "loading", request: null, error: "" });
+  const [language, setLanguage] = useState(null); // per-request switch; starts at the saved preference
+
+  const load = useCallback(async () => {
+    try {
+      const request = await getIncomingRequest(id);
+      setState({ status: "ready", request, error: "" });
+      setLanguage((l) => l ?? request.language);
+    } catch (error) {
+      setState({ status: "error", request: null, error: getErrorMessage(error) });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useSocketEvent("request:closed", (payload) => payload?.requestId === id && load());
+
+  if (state.status === "loading") {
+    return (
+      <div className="py-12 text-center text-brand-600">
+        <Spinner label="Loading request…" />
+      </div>
+    );
+  }
+  if (state.status === "error") return <Alert type="error">{state.error}</Alert>;
+
+  const r = state.request;
+  const isUrdu = language === "URDU" && r.descriptions.urdu;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Link to="/provider/requests" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-secondary hover:text-ink">
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Incoming requests
+      </Link>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
+          <CategoryIcon name={r.category.icon} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{r.service?.name ?? r.category.name}</h1>
+          <p className="text-sm text-ink-secondary">{r.category.name}</p>
+        </div>
+        <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
+      </div>
+
+      {!r.isOpen && <Alert type="info">This request is no longer open for responses.</Alert>}
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Problem</h2>
+          <LanguageToggle value={language} onChange={setLanguage} />
+        </div>
+        <p dir="auto" lang={isUrdu ? "ur" : undefined} className={`mt-3 whitespace-pre-line ${isUrdu ? "text-lg leading-loose" : "text-sm"}`}>
+          {pickDescription(r.descriptions, language)}
+        </p>
+        {r.usedVoice && (
+          <p className="mt-2 flex items-center gap-1 text-xs text-ink-muted">
+            <Mic aria-hidden="true" className="h-3.5 w-3.5" /> Described by voice
+          </p>
+        )}
+        {r.images.length > 0 && (
+          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {r.images.map((img) => (
+              <li key={img.id}>
+                <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-slate-100">
+                  <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <ul className="space-y-3 text-sm">
+          <li className="flex gap-3">
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>
+              About {r.distanceKm} km from your shop{r.city ? ` · ${r.city}` : ""}
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>{r.preferredTime === "ASAP" ? "As soon as possible" : new Date(r.preferredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+          </li>
+        </ul>
+      </Card>
+
+      {r.isOpen && <Alert type="info">Sending an offer with a worker and price is coming in the next update.</Alert>}
+    </div>
+  );
+}

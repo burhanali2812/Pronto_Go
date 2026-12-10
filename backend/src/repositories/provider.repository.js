@@ -94,3 +94,7 @@ export async function setProviderOnline(userId, isOnline) {
   });
   return result.count === 1;
 }
+
+export function setDescriptionLanguage(userId, descriptionLanguage) {
+  return prisma.providerProfile.update({ where: { userId }, data: { descriptionLanguage } });
+}

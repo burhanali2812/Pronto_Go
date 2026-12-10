@@ -4,7 +4,7 @@ import { validate } from "../middleware/validate.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { singleImage } from "../middleware/upload.js";
 import { uploadLimiter } from "../middleware/rateLimiters.js";
-import { createRequestSchema } from "../validators/request.validators.js";
+import { createRequestSchema, expandRequestSchema } from "../validators/request.validators.js";
 import { uuidParam } from "../validators/common.js";
 
 const router = Router();
@@ -12,7 +12,7 @@ const id = validate(uuidParam, "params");
 
 router.use(authenticate);
 
-// Image file: uploader or admin (provider access added with broadcasts).
+// Image file: uploader, admin, or a provider the request was broadcast to.
 router.get("/images/:id/file", id, requests.imageFile);
 
 router.use(authorize("CUSTOMER"));
@@ -22,6 +22,7 @@ router.delete("/images/:id", id, requests.deleteImage);
 router.get("/", requests.list);
 router.post("/", validate(createRequestSchema), requests.create);
 router.get("/:id", id, requests.get);
+router.post("/:id/expand", id, validate(expandRequestSchema), requests.expand);
 router.post("/:id/cancel", id, requests.cancel);
 
 export default router;
