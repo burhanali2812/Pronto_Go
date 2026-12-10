@@ -50,6 +50,22 @@ enum RequestStatus {
   CANCELLED
 }
 
+enum ReservationStatus {
+  PREPARING // provider is filling in the offer; expires after the preparation timeout
+  OFFERED // held by a pending offer until its 59-second decision deadline
+  RELEASED // worker freed (see releaseReason)
+  CONVERTED // offer accepted; worker assigned to the job (Phase 8)
+}
+
+enum OfferStatus {
+  PENDING // waiting for the customer (59-second decision timer)
+  ACCEPTED // Phase 8
+  REJECTED // Phase 8
+  EXPIRED // decision deadline passed
+  WITHDRAWN // provider withdrew before acceptance
+  CLOSED // request cancelled or another offer won
+}
+
 enum DescriptionLanguage {
   URDU // Urdu script
   ROMAN_URDU // Urdu in English letters
@@ -186,6 +202,8 @@ model ProviderProfile {
   workers           Worker[]
   documents         VerificationDocument[]
   requestRecipients RequestRecipient[]
+  reservations      WorkerReservation[]
+  offers            ProviderOffer[]
 
   // Matching pre-filter: approved + online, then bounding box on lat/lng.
   @@index([verificationStatus, isOnline])
@@ -247,9 +265,11 @@ model Worker {
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
-  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  skills   WorkerSkill[]
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     ProviderProfile     @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  skills       WorkerSkill[]
+  reservations WorkerReservation[]
+  offers       ProviderOffer[]
 
   // "Does this provider have an available worker?" lookup.
   @@index([providerId, isActive, status])
@@ -296,12 +316,14 @@ model ServiceRequest {
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
 
-  customer   User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  category   ServiceCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  service    Service?           @relation(fields: [serviceId], references: [id], onDelete: SetNull)
-  images     RequestImage[]
-  broadcasts RequestBroadcast[]
-  recipients RequestRecipient[]
+  customer     User                @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  category     ServiceCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  service      Service?            @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  images       RequestImage[]
+  broadcasts   RequestBroadcast[]
+  recipients   RequestRecipient[]
+  reservations WorkerReservation[]
+  offers       ProviderOffer[]
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -364,6 +386,7 @@ model RequestRecipient {
   distanceKm  Float     @map("distance_km")
   notifiedAt  DateTime  @default(now()) @map("notified_at")
   viewedAt    DateTime? @map("viewed_at")
+  skippedAt   DateTime? @map("skipped_at") // provider chose not to respond
 
   request   ServiceRequest   @relation(fields: [requestId], references: [id], onDelete: Cascade)
   broadcast RequestBroadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
@@ -373,4 +396,58 @@ model RequestRecipient {
   @@index([providerId, notifiedAt])
   @@index([broadcastId])
   @@map("request_recipients")
+}
+
+// A worker held for one request. Partial unique indexes (migration) allow only one active
+// (PREPARING/OFFERED) reservation per worker and per provider+request.
+model WorkerReservation {
+  id            String            @id @default(uuid()) @db.Uuid
+  workerId      String            @map("worker_id") @db.Uuid
+  providerId    String            @map("provider_id") @db.Uuid
+  requestId     String            @map("request_id") @db.Uuid
+  status        ReservationStatus @default(PREPARING)
+  expiresAt     DateTime          @map("expires_at")
+  releasedAt    DateTime?         @map("released_at")
+  releaseReason String?           @map("release_reason") @db.VarChar(30) // EXPIRED, OFFER_EXPIRED, OFFER_WITHDRAWN, CANCELLED_BY_PROVIDER, REQUEST_CLOSED
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  worker   Worker          @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  request  ServiceRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  offer    ProviderOffer?
+
+  @@index([status, expiresAt]) // expiry sweeper
+  @@index([requestId, status])
+  @@index([workerId, status])
+  @@map("worker_reservations")
+}
+
+// A provider's offer for a request. Every offer has its own 59-second customer decision deadline
+// (expiresAt), set by the server. One PENDING offer per provider per request (partial unique index).
+model ProviderOffer {
+  id              String      @id @default(uuid()) @db.Uuid
+  requestId       String      @map("request_id") @db.Uuid
+  providerId      String      @map("provider_id") @db.Uuid
+  workerId        String      @map("worker_id") @db.Uuid
+  reservationId   String      @unique @map("reservation_id") @db.Uuid
+  priceAmount     Int         @map("price_amount") // estimated price in PKR (before inspection)
+  arrivalMinutes  Int?        @map("arrival_minutes") // null = at the customer's preferred time
+  atPreferredTime Boolean     @default(false) @map("at_preferred_time")
+  note            String?     @db.VarChar(300)
+  status          OfferStatus @default(PENDING)
+  expiresAt       DateTime    @map("expires_at")
+  closedAt        DateTime?   @map("closed_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  request     ServiceRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider    ProviderProfile   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  worker      Worker            @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  reservation WorkerReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([status, expiresAt]) // expiry sweeper
+  @@index([requestId, status])
+  @@index([providerId, createdAt])
+  @@map("provider_offers")
 }

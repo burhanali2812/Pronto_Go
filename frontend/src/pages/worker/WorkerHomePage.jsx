@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Briefcase, Coffee, Wrench } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import { setMyAvailability } from "../../services/worker.service.js";
 import { getErrorMessage } from "../../services/api.js";
 import Alert from "../../components/ui/Alert.jsx";
 
 // Deliberately simple: large text, one big button, no menus.
 export default function WorkerHomePage() {
-  const { user, worker, setSession } = useAuth();
+  const { user, worker, setSession, refresh } = useAuth();
+  // Provider held or released this worker for an offer.
+  useSocketEvent("worker:reserved", refresh, { onReconnect: refresh });
+  useSocketEvent("worker:released", refresh);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const status = worker?.status ?? "OFFLINE";
@@ -37,8 +41,10 @@ export default function WorkerHomePage() {
       {onJob ? (
         <section className="rounded-2xl border-2 border-brand-100 bg-brand-50 p-6 text-center">
           <Wrench aria-hidden="true" className="mx-auto h-12 w-12 text-brand-600" />
-          <h2 className="mt-3 text-xl font-semibold">You have a job</h2>
-          <p className="mt-2 text-base text-ink-secondary">Job details will appear here.</p>
+          <h2 className="mt-3 text-xl font-semibold">{status === "RESERVED" ? "You are reserved for an offer" : "You have a job"}</h2>
+          <p className="mt-2 text-base text-ink-secondary">
+            {status === "RESERVED" ? "Your provider sent an offer with your name. Wait for the customer's answer." : "Job details will appear here."}
+          </p>
         </section>
       ) : (
         <section className={`rounded-2xl border-2 p-6 text-center ${available ? "border-emerald-200 bg-emerald-50" : "border-line bg-white"}`}>

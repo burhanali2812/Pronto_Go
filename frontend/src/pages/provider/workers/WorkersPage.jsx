@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ChevronRight, Phone, UserPlus, Users } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.jsx";
+import { useSocketEvent } from "../../../hooks/useSocketEvent.js";
 import { listWorkers } from "../../../services/worker.service.js";
 import { getErrorMessage } from "../../../services/api.js";
 import Alert from "../../../components/ui/Alert.jsx";
@@ -26,6 +27,11 @@ export default function WorkersPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Worker statuses change when they are held for offers or released.
+  const refreshQuietly = useCallback(() => listWorkers().then((workers) => setState({ status: "ready", workers, error: "" })).catch(() => {}), []);
+  useSocketEvent("worker:reserved", refreshQuietly, { onReconnect: refreshQuietly });
+  useSocketEvent("worker:released", refreshQuietly);
 
   const active = state.workers.filter((w) => w.isActive);
   const available = active.filter((w) => w.status === "AVAILABLE").length;

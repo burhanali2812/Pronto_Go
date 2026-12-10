@@ -5,6 +5,7 @@ import { createApp } from "./app.js";
 import { shutdownOcr } from "./services/ocr/ocr.service.js";
 import { cleanupOrphanImages, retryStaleSubmittedRequests } from "./services/request.service.js";
 import { closeDueBroadcasts } from "./services/matching/broadcast.service.js";
+import { expireDueOffersAndReservations } from "./services/offer.service.js";
 import { initSocket } from "./sockets/index.js";
 
 const app = createApp();
@@ -23,13 +24,14 @@ setInterval(() => {
     .catch((error) => console.error("Orphan photo cleanup failed:", error.message));
 }, ORPHAN_CLEANUP_MS).unref();
 
-// Close provider response windows that have ended, and retry failed first broadcasts.
+// Expire offers (59 s) and worker holds, close ended response windows, retry failed first broadcasts.
 const BROADCAST_SWEEP_MS = 5000;
 let sweeping = false;
 setInterval(async () => {
   if (sweeping) return;
   sweeping = true;
   try {
+    await expireDueOffersAndReservations();
     await closeDueBroadcasts();
     await retryStaleSubmittedRequests();
   } catch (error) {

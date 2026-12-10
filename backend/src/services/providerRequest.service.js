@@ -1,6 +1,8 @@
 // Provider view of broadcast requests. Respond/skip/offers come in Phase 7.
 import { findProviderByUserId, setDescriptionLanguage } from "../repositories/provider.repository.js";
 import { findRecipient, findRequestOwner, listOpenRequestsForProvider, markViewed } from "../repositories/broadcast.repository.js";
+import { findActiveReservation, findLatestOffer } from "../repositories/offer.repository.js";
+import { getOfferOptions } from "./offer.service.js";
 import { descriptionFor } from "./language/description.service.js";
 import { notifyCustomer } from "./matching/broadcast.service.js";
 import { httpError } from "../utils/httpError.js";
@@ -10,7 +12,8 @@ const imageUrl = (id) => `/api/requests/images/${id}/file`;
 // Providers see the city and approximate distance only, never the exact address (before acceptance).
 export function toProviderRequest(rec, language, now = new Date()) {
   const r = rec.request;
-  const isOpen = r.status === "SEARCHING" && !rec.broadcast.endedAt && rec.broadcast.endsAt > now;
+  const isOpen = r.status === "SEARCHING" && !rec.broadcast.endedAt && rec.broadcast.endsAt > now && !rec.skippedAt;
+  const pendingOffer = r.offers?.[0] ?? null;
   return {
     requestId: r.id,
     category: r.category,
@@ -28,6 +31,8 @@ export function toProviderRequest(rec, language, now = new Date()) {
     viewed: Boolean(rec.viewedAt),
     windowEndsAt: rec.broadcast.endsAt,
     isOpen,
+    skipped: Boolean(rec.skippedAt),
+    pendingOffer: pendingOffer && { id: pendingOffer.id, expiresAt: pendingOffer.expiresAt },
     createdAt: r.createdAt,
   };
 }
@@ -54,7 +59,26 @@ export async function getIncomingRequest(userId, requestId) {
     const owner = await findRequestOwner(requestId);
     if (owner) notifyCustomer(owner.customerId, requestId).catch(() => {});
   }
-  return toProviderRequest(rec, provider.descriptionLanguage);
+  const [reservation, latestOffer] = await Promise.all([findActiveReservation(provider.id, requestId), findLatestOffer(provider.id, requestId)]);
+  const card = toProviderRequest(rec, provider.descriptionLanguage);
+  return {
+    ...card,
+    reservation: reservation && { id: reservation.id, status: reservation.status, expiresAt: reservation.expiresAt, worker: { id: reservation.worker.id, fullName: reservation.worker.user.fullName } },
+    offer: latestOffer && {
+      id: latestOffer.id,
+      status: latestOffer.status,
+      priceAmount: latestOffer.priceAmount,
+      arrivalMinutes: latestOffer.arrivalMinutes,
+      atPreferredTime: latestOffer.atPreferredTime,
+      note: latestOffer.note,
+      expiresAt: latestOffer.expiresAt,
+      createdAt: latestOffer.createdAt,
+      worker: { id: latestOffer.worker.id, fullName: latestOffer.worker.user.fullName },
+    },
+    // A new offer needs an open window, no pending offer and no hold yet (one active offer at a time).
+    canRespond: card.isOpen && !card.pendingOffer && !reservation && provider.verificationStatus === "APPROVED",
+    offerOptions: getOfferOptions(),
+  };
 }
 
 export async function updateMyPreferences(userId, { descriptionLanguage }) {

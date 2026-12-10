@@ -70,12 +70,20 @@ _Last updated: 2026-12-10_
   - Provider: `GET /api/providers/me/requests` (open windows only) and `/:id` (marks viewed); city + approximate distance only, never the exact address; problem photos visible to notified providers.
   - Frontend: socket client (connects while signed in, Vite proxies `/socket.io`), customer live activity panel with countdown and "search a wider area", live request list, Urdu text direction (`dir="auto"`) in description fields; provider "Requests" nav, incoming list (New badge, countdown, distance, live add/remove) and detail (photos, language switch), language toggle saved as the provider's preference.
 
+- Phase 7 — provider request and offer management:
+  - Respond flow: choose an available worker skilled in the category → reservation (worker AVAILABLE → RESERVED, PREPARING hold for 3 min) → price (Rs 100–1,000,000, whole rupees), arrival (quick choices 15/30/45/60/90/120 min or typed 5–240 min; "at the customer's time" for scheduled requests), optional note → offer (PENDING, own 59-second customer deadline set by the server; hold becomes OFFERED until the deadline).
+  - No offer without a valid PREPARING hold (conditional update in the offer transaction). One active reservation per worker and per provider+request, one PENDING offer per provider+request (partial unique indexes + conditional updates; P2002 races → 409).
+  - Withdraw (before the deadline) → WITHDRAWN, worker freed; the provider may send a new offer while the window is open (one active at a time). Change worker = cancel the hold. Skip → removed from the list (not allowed with a pending offer; frees a hold).
+  - Server timer (5 s): offers past their deadline → EXPIRED; unused holds past 3 min → RELEASED (EXPIRED); workers freed. Window end releases PREPARING holds; submitted offers keep their timers; the request stays SEARCHING until no offer is pending, then NO_RESPONSE. Cancel closes pending offers (CLOSED) and frees all held workers.
+  - Only APPROVED providers can respond; only while their own round is open.
+  - Socket events: `worker:reserved` / `worker:released` (provider + worker), `offer:submitted` / `offer:withdrawn` / `offer:expired` (customer; expired also to provider), plus `request:updated` activity with offers received/pending.
+  - Frontend: provider request page respond panel (worker picker, hold countdown, price, arrival chips + "Other", note, send; pending offer card with 59 s countdown and withdraw; skip; "send a new one" after expiry/withdrawal), "Offer sent" badge in the list, live worker statuses on the Workers page, worker home "You are reserved for an offer"; customer activity shows offers received.
+
 ## In Progress
-- Nothing in progress. Phase 6 complete pending commit.
+- Nothing in progress. Phase 7 complete pending commit.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
-- Phase 7 — Provider request and offer management.
 - Phase 8 — Customer offers and acceptance.
 - Phase 9 — Job and worker workflow.
 - Phase 10 — Variable pricing.
@@ -127,6 +135,7 @@ _Last updated: 2026-12-10_
 - Speech-to-text: Groq (Whisper large-v3). Text model `openai/gpt-oss-120b` (Llama 3.3 70B is no longer offered by Groq).
 - Voice is written in Urdu script only; providers choose Urdu or Roman Urdu descriptions (2026-12-10).
 - Socket.IO introduced in Phase 6 instead of Phase 11 (2026-12-10).
+- Offers (2026-12-10): worker hold while preparing an offer = 3 minutes; one active offer per provider per request, a new one allowed after expiry/withdrawal while the window is open; customer sees a live "offers received" count in Phase 7 (offer cards and acceptance in Phase 8); arrival = quick choices or typed minutes.
 - Prisma pinned to 6.19.3 (latest stable 6.x; npm `latest` tag pointed to an 8.0 release candidate).
 
 ## Open Decisions (need user input)
@@ -143,6 +152,7 @@ _Last updated: 2026-12-10_
 - Migration `20261210040819_init` (see Completed). Indexes: users(role); addresses(user_id); service_categories(is_active, sort_order); provider_profiles(verification_status, is_online), (latitude, longitude); provider_categories(category_id); verification_documents(provider_id); workers(provider_id, is_active, status); worker_skills(category_id).
 - Seed data: 18 categories, 22 services, 1 admin user.
 - Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
+- Migration `20261210150000_offers_and_worker_reservations`: enums `ReservationStatus` (PREPARING, OFFERED, RELEASED, CONVERTED) and `OfferStatus` (PENDING, ACCEPTED, REJECTED, EXPIRED, WITHDRAWN, CLOSED); tables worker_reservations and provider_offers (reservation_id UNIQUE); request_recipients.skipped_at. Partial unique indexes: one active reservation per worker, one per provider+request, one PENDING offer per provider+request. CHECKs: price 100–1,000,000; arrival 5–240 min unless at_preferred_time; released_at set exactly when RELEASED. RLS on both. Worker FKs are onDelete Restrict (history kept).
 - Migration `20261210120000_broadcasting_and_description_languages`: enum `DescriptionLanguage`; provider_profiles.description_language (default ROMAN_URDU); service_requests + description_urdu, description_roman, current_round, search_ends_at; tables request_broadcasts (UNIQUE(request_id, round); CHECKs round ≥ 1, radius 1–50, window 5–30, ends_at > started_at; index (ended_at, ends_at)) and request_recipients (UNIQUE(request_id, provider_id); CHECK distance ≥ 0; indexes (provider_id, notified_at), (broadcast_id)); RLS on both. Applied with `migrate deploy`.
 - Migration `20261210055352_service_requests`: enums `RequestStatus`, `PreferredTime`; tables `service_requests` (CHECKs: radius 1–50, response window 5–30, preferred_at present only when SCHEDULED; indexes (customer_id, created_at), (status, created_at), (category_id, status), (latitude, longitude)) and `request_images` (nullable request_id until attached, uploaded_by_id, Cloudinary columns with UNIQUE public_id, sort_order; indexes (uploaded_by_id, request_id), (request_id, created_at)); RLS enabled on both.
 
@@ -179,6 +189,8 @@ _Last updated: 2026-12-10_
 - Live smoke (real server, real Groq, socket.io-client): bad token rejected; cookie and token socket auth; provider receives `request:new`; customer receives `request:updated`; provider view counted live; 5 s timer closes the window → provider `request:closed`, status NO_RESPONSE. Test data deleted.
 - Real Groq: generated English speech → "میرا اے سی ٹھنڈک نہیں دے رہا اور فین سے تیز شور آ رہا ہے۔"; forcing language "ur" garbled English, so auto-detect is used.
 - NOT done: browser test of the socket connection through the Vite proxy and of the new screens.
+- Phase 7: offers suite 12/12 (worker list by skill/availability; no offer without hold; one hold per provider+request; other provider's / wrong-skill worker refused; 3-minute hold; offer validation incl. whole rupees, arrival range, preferred-time only for scheduled; 59 s deadline; customer offers count; duplicate offer 409; withdraw frees worker + new offer allowed; offer expiry frees worker; hold expiry; window end with pending offer keeps SEARCHING then NO_RESPONSE after expiry and releases unsent holds; skip rules; cancel closes offers and frees workers; simultaneous holds on one worker → one 201 / one 409; reserved worker cannot be deactivated; customers/unverified providers 403). First run hit a database connection drop ("Server has closed the connection"); rerun 12/12.
+- Live smoke with real server + socket.io-client: worker and provider receive `worker:reserved`; customer receives `offer:submitted` and sees offersReceived 1; server timer expires the offer → customer `offer:expired`, worker `worker:released`, worker AVAILABLE.
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
@@ -199,12 +211,14 @@ _Last updated: 2026-12-10_
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
 - Removing a service from the business does not remove matching worker skills (eligibility will use the intersection).
-- Offers do not exist yet (Phase 7–8), so every round ends as NO_RESPONSE.
+- Customers cannot accept or reject offers yet (Phase 8); every offer currently expires after 59 s.
+- Timers are enforced by a 5 s server sweep, so an offer or hold may show as pending up to ~5 s after its deadline. Phase 8 acceptance must check the deadline itself (backend-authoritative).
+- Prisma interactive transactions now allow up to 20 s (default 5 s was exceeded with ~1 s per query to the remote DB; commit 9965646).
 - Saved addresses can be created from the request wizard ("save as"), but there is no separate address management screen yet.
 - Recording on iOS Safari produces mp4/aac; accepted by the API but untested on a real device.
 - Backend tests are slow (~2 min) because they hit the remote Supabase database.
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Commit Phase 6 (user approval). Then Phase 7 — provider request and offer management (respond/skip, worker selection and reservation, price, arrival time, offer submission/withdrawal, reservation expiry).
+- Commit Phase 7 (user approval). Then Phase 8 — customer offers and acceptance (offer cards with 59 s countdown, accept with concurrency-safe single winner + exactly one job, reject, competing offers closed and reservations released).
 - Required action: user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.

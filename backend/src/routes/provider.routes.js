@@ -8,6 +8,7 @@ import { uploadLimiter } from "../middleware/rateLimiters.js";
 import { documentTypeParam, preferencesSchema, submitVerificationSchema, updateProviderBusinessSchema } from "../validators/provider.validators.js";
 import { availabilitySchema, createWorkerSchema, onlineSchema, updateWorkerSchema } from "../validators/worker.validators.js";
 import { uuidParam } from "../validators/common.js";
+import { reserveWorkerSchema, submitOfferSchema } from "../validators/offer.validators.js";
 
 const router = Router();
 
@@ -22,6 +23,15 @@ router.patch("/me/preferences", validate(preferencesSchema), providers.updatePre
 // Incoming broadcast requests (respond/skip in Phase 7)
 router.get("/me/requests", providers.listIncomingRequests);
 router.get("/me/requests/:id", validate(uuidParam, "params"), providers.getIncomingRequest);
+
+// Responding: reserve a worker → send offer (59-second customer timer) → withdraw; or skip.
+const requestId = validate(uuidParam, "params");
+router.get("/me/requests/:id/workers", requestId, providers.listRequestWorkers);
+router.post("/me/requests/:id/reservation", requestId, validate(reserveWorkerSchema), providers.reserveWorker);
+router.delete("/me/requests/:id/reservation", requestId, providers.cancelReservation);
+router.post("/me/requests/:id/offer", requestId, validate(submitOfferSchema), providers.submitOffer);
+router.post("/me/requests/:id/offer/withdraw", requestId, providers.withdrawOffer);
+router.post("/me/requests/:id/skip", requestId, providers.skipRequest);
 
 // Worker management (always scoped to the signed-in provider)
 const workerId = validate(uuidParam, "params");

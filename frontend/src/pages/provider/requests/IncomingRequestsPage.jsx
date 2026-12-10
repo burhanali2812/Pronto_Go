@@ -34,9 +34,9 @@ export default function IncomingRequestsPage() {
 
   const reloadQuietly = useCallback(() => load({ quiet: true }), [load]);
   useSocketEvent("request:new", reloadQuietly, { onReconnect: reloadQuietly });
-  useSocketEvent("request:closed", (payload) =>
-    setState((s) => ({ ...s, requests: s.requests.filter((r) => r.requestId !== payload?.requestId) })),
-  );
+  // Closed requests leave the list unless this provider still has a pending offer on them.
+  useSocketEvent("request:closed", reloadQuietly);
+  useSocketEvent("offer:expired", reloadQuietly);
 
   async function changeLanguage(language) {
     const previous = state.language;
@@ -106,7 +106,11 @@ export default function IncomingRequestsPage() {
                       {r.service?.name ?? r.category.name}
                       {!r.viewed && <span className="ml-2 rounded-full bg-brand-600 px-2 py-0.5 align-middle text-xs font-medium text-white">New</span>}
                     </p>
-                    <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
+                    {r.pendingOffer ? (
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-teal">Offer sent</span>
+                    ) : (
+                      <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
+                    )}
                   </div>
                   <p dir="auto" className="mt-1 line-clamp-2 text-sm text-ink-secondary">
                     {pickDescription(r.descriptions, state.language)}

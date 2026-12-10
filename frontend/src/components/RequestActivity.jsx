@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, Radar, Send } from "lucide-react";
+import { Eye, HandCoins, Radar, Send } from "lucide-react";
 import Card from "./ui/Card.jsx";
 import Button from "./ui/Button.jsx";
 import Alert from "./ui/Alert.jsx";
@@ -53,9 +53,10 @@ export default function RequestActivity({ request, onExpand }) {
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat icon={Send} value={activity.providersNotified} label="Providers notified" />
         <Stat icon={Eye} value={activity.providersViewed} label="Viewed your request" />
+        <Stat icon={HandCoins} value={activity.offersReceived} label="Offers received" />
         <Stat icon={Radar} value={`${radiusKm} km`} label="Search area" />
       </div>
 
@@ -63,7 +64,11 @@ export default function RequestActivity({ request, onExpand }) {
         <p className="mt-3 text-sm text-ink-secondary">No available provider was found within {radiusKm} km right now.</p>
       )}
       {status === "SEARCHING" && !nobodyNearby && (
-        <p className="mt-3 text-sm text-ink-secondary">Providers can respond until the timer ends. Offers will appear here.</p>
+        <p className="mt-3 text-sm text-ink-secondary">
+          {activity.offersPending > 0
+            ? `${activity.offersPending} offer${activity.offersPending > 1 ? "s are" : " is"} waiting. Choosing an offer is coming in the next update.`
+            : "Providers can respond until the timer ends."}
+        </p>
       )}
 
       {activity.canExpand && (

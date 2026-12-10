@@ -21,6 +21,7 @@ import { isVoiceEnabled } from "./speech/speech.service.js";
 import { buildDescriptionVersions } from "./language/description.service.js";
 import { broadcastRound, closeDueBroadcasts, stopBroadcasting } from "./matching/broadcast.service.js";
 import { findCurrentBroadcast, getActivityCounts, isRecipient } from "../repositories/broadcast.repository.js";
+import { countOffers } from "../repositories/offer.repository.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -51,16 +52,24 @@ const largerRadiusOptions = (radiusKm) => O.radiusOptionsKm.filter((km) => km > 
 // Live activity shown to the customer (CLAUDE.md §10.4). Counts come only from persisted records.
 // `known` lets callers that just broadcast skip re-reading counts they already have.
 async function withActivity(r, known) {
-  const [counts, current] = known
-    ? [{ notified: known.notified, viewed: known.viewed }, { providersNotified: known.currentRoundNotified }]
-    : await Promise.all([getActivityCounts(r.id), r.currentRound > 0 ? findCurrentBroadcast(r.id, r.currentRound) : null]);
+  const [counts, current, offers] = known
+    ? [{ notified: known.notified, viewed: known.viewed }, { providersNotified: known.currentRoundNotified }, { received: 0, pending: 0 }]
+    : await Promise.all([getActivityCounts(r.id), r.currentRound > 0 ? findCurrentBroadcast(r.id, r.currentRound) : null, countOffers(r.id)]);
   const currentRoundNotified = current?.providersNotified ?? 0;
   const expandOptionsKm = largerRadiusOptions(r.radiusKm);
   const canExpand =
     expandOptionsKm.length > 0 && (r.status === "NO_RESPONSE" || (r.status === "SEARCHING" && currentRoundNotified === 0));
   return {
     ...toRequest(r),
-    activity: { providersNotified: counts.notified, providersViewed: counts.viewed, currentRoundNotified, canExpand, expandOptionsKm },
+    activity: {
+      providersNotified: counts.notified,
+      providersViewed: counts.viewed,
+      offersReceived: offers.received,
+      offersPending: offers.pending,
+      currentRoundNotified,
+      canExpand,
+      expandOptionsKm,
+    },
   };
 }
 

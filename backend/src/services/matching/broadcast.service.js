@@ -8,7 +8,9 @@ import {
   listRecipientProviderIds,
   startRound,
 } from "../../repositories/broadcast.repository.js";
+import { closeOffersForRequest } from "../../repositories/offer.repository.js";
 import { emitToProviders, emitToUser } from "../../sockets/emitter.js";
+import { announceReleased } from "../offerEvents.js";
 
 export const EVENTS = {
   requestNew: "request:new", // to providers: a new request is available
@@ -56,6 +58,8 @@ export async function closeDueBroadcasts({ requestId } = {}) {
   const due = await findDueBroadcasts(new Date(), 100, requestId);
   for (const broadcast of due) {
     if (!(await closeBroadcast(broadcast))) continue;
+    // No new offers after the window: free workers held for offers that were never sent.
+    announceReleased(await closeOffersForRequest(broadcast.requestId, { includeOffers: false }));
     emitToProviders(await listRecipientProviderIds(broadcast.requestId), EVENTS.requestClosed, { requestId: broadcast.requestId });
     await notifyCustomer(broadcast.request.customerId, broadcast.requestId);
   }
@@ -65,6 +69,7 @@ export async function closeDueBroadcasts({ requestId } = {}) {
 // Used when the customer cancels.
 export async function stopBroadcasting(requestId, customerId) {
   await closeOpenBroadcasts(requestId);
+  announceReleased(await closeOffersForRequest(requestId, { includeOffers: true }));
   listRecipientProviderIds(requestId)
     .then((ids) => emitToProviders(ids, EVENTS.requestClosed, { requestId }))
     .catch((error) => console.error("Provider notification failed:", error.message));

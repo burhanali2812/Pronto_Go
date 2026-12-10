@@ -75,15 +75,16 @@ export function findDueBroadcasts(now = new Date(), take = 100, requestId) {
   });
 }
 
-// Ends one round. Moves the request to NO_RESPONSE only if this is still its current round and it
-// is still searching (offers arrive in Phase 8 and will change this rule).
+// Ends one round. If this is still the current round: with no pending offers the request moves to
+// NO_RESPONSE; with pending offers it keeps SEARCHING until they are decided or expire.
 export function closeBroadcast(broadcast, now = new Date()) {
   return prisma.$transaction(async (tx) => {
     const ended = await tx.requestBroadcast.updateMany({ where: { id: broadcast.id, endedAt: null }, data: { endedAt: now } });
     if (ended.count !== 1) return false;
+    const pending = await tx.providerOffer.count({ where: { requestId: broadcast.requestId, status: "PENDING" } });
     await tx.serviceRequest.updateMany({
       where: { id: broadcast.requestId, currentRound: broadcast.round, status: "SEARCHING" },
-      data: { status: "NO_RESPONSE", searchEndsAt: null },
+      data: pending ? { searchEndsAt: null } : { status: "NO_RESPONSE", searchEndsAt: null },
     });
     return true;
   });
@@ -98,11 +99,12 @@ export function listRecipientProviderIds(requestId) {
 }
 
 export async function getActivityCounts(requestId) {
-  const [notified, viewed] = await Promise.all([
+  const [notified, viewed, offers] = await Promise.all([
     prisma.requestRecipient.count({ where: { requestId } }),
     prisma.requestRecipient.count({ where: { requestId, viewedAt: { not: null } } }),
+    prisma.providerOffer.count({ where: { requestId } }),
   ]);
-  return { notified, viewed };
+  return { notified, viewed, offers };
 }
 
 export function findCurrentBroadcast(requestId, round) {
@@ -111,11 +113,13 @@ export function findCurrentBroadcast(requestId, round) {
 
 // ---- provider side ----
 
-const providerRequestSelect = {
+// The provider's own pending offer is included so lists can show "Offer sent".
+const providerRequestSelect = (providerId) => ({
   id: true,
   distanceKm: true,
   notifiedAt: true,
   viewedAt: true,
+  skippedAt: true,
   broadcast: { select: { round: true, endsAt: true, endedAt: true } },
   request: {
     select: {
@@ -130,25 +134,34 @@ const providerRequestSelect = {
       preferredTime: true,
       preferredAt: true,
       createdAt: true,
+      categoryId: true,
       category: { select: { id: true, name: true, slug: true, icon: true } },
       service: { select: { id: true, name: true } },
       images: { orderBy: { sortOrder: "asc" }, select: { id: true, width: true, height: true } },
+      offers: { where: { providerId, status: "PENDING" }, select: { id: true, expiresAt: true }, take: 1 },
     },
   },
-};
+});
 
-// Requests whose response window is still open for this provider.
+// Requests still open for this provider (window open, not skipped), plus any with its pending offer.
 export function listOpenRequestsForProvider(providerId, now = new Date()) {
   return prisma.requestRecipient.findMany({
-    where: { providerId, request: { status: "SEARCHING" }, broadcast: { endedAt: null, endsAt: { gt: now } } },
+    where: {
+      providerId,
+      request: { status: "SEARCHING" },
+      OR: [
+        { skippedAt: null, broadcast: { endedAt: null, endsAt: { gt: now } } },
+        { request: { offers: { some: { providerId, status: "PENDING" } } } },
+      ],
+    },
     orderBy: { notifiedAt: "desc" },
     take: 50,
-    select: providerRequestSelect,
+    select: providerRequestSelect(providerId),
   });
 }
 
 export function findRecipient(providerId, requestId) {
-  return prisma.requestRecipient.findUnique({ where: { requestId_providerId: { requestId, providerId } }, select: providerRequestSelect });
+  return prisma.requestRecipient.findUnique({ where: { requestId_providerId: { requestId, providerId } }, select: providerRequestSelect(providerId) });
 }
 
 export async function markViewed(providerId, requestId, now = new Date()) {

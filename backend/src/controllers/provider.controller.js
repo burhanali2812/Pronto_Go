@@ -1,5 +1,6 @@
 import * as providerService from "../services/provider.service.js";
 import * as providerRequests from "../services/providerRequest.service.js";
+import * as offers from "../services/offer.service.js";
 import { sendSuccess } from "../utils/response.js";
 
 export async function getMe(req, res, next) {
@@ -66,3 +67,30 @@ export async function getIncomingRequest(req, res, next) {
     next(error);
   }
 }
+
+const handle = (fn, status = 200) => async (req, res, next) => {
+  try {
+    sendSuccess(res, await fn(req), status);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listRequestWorkers = handle(async (req) => ({ workers: await offers.listWorkersForRequest(req.user.id, req.params.id) }));
+export const reserveWorker = handle(async (req) => ({ reservation: await offers.reserveWorkerForRequest(req.user.id, req.params.id, req.body.workerId) }), 201);
+export const cancelReservation = handle(async (req) => {
+  await offers.cancelReservationForRequest(req.user.id, req.params.id);
+  return null;
+});
+export const submitOffer = handle(async (req) => {
+  await offers.submitOfferForRequest(req.user.id, req.params.id, req.body);
+  return { request: await providerRequests.getIncomingRequest(req.user.id, req.params.id) };
+}, 201);
+export const withdrawOffer = handle(async (req) => {
+  await offers.withdrawOfferForRequest(req.user.id, req.params.id);
+  return { request: await providerRequests.getIncomingRequest(req.user.id, req.params.id) };
+});
+export const skipRequest = handle(async (req) => {
+  await offers.skipRequestForProvider(req.user.id, req.params.id);
+  return null;
+});

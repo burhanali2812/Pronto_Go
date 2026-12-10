@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Clock, MapPin, Mic } from "lucide-react";
 import { getIncomingRequest } from "../../../services/provider.service.js";
 import { apiFileUrl, getErrorMessage } from "../../../services/api.js";
@@ -10,9 +10,11 @@ import Spinner from "../../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import LanguageToggle, { pickDescription } from "../../../components/LanguageToggle.jsx";
 import WindowCountdown from "../../../components/WindowCountdown.jsx";
+import RespondPanel from "./RespondPanel.jsx";
 
 export default function IncomingRequestDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [state, setState] = useState({ status: "loading", request: null, error: "" });
   const [language, setLanguage] = useState(null); // per-request switch; starts at the saved preference
 
@@ -30,7 +32,13 @@ export default function IncomingRequestDetailPage() {
     load();
   }, [load]);
 
-  useSocketEvent("request:closed", (payload) => payload?.requestId === id && load());
+  // Window closed, offer expired, or a worker hold ended: reload the authoritative state.
+  const reloadIfMine = (payload) => payload?.requestId === id && load();
+  useSocketEvent("request:closed", reloadIfMine, { onReconnect: load });
+  useSocketEvent("offer:expired", reloadIfMine);
+  useSocketEvent("worker:released", reloadIfMine);
+
+  const handleChange = (request) => (request ? setState({ status: "ready", request, error: "" }) : load());
 
   if (state.status === "loading") {
     return (
@@ -61,7 +69,9 @@ export default function IncomingRequestDetailPage() {
         <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
       </div>
 
-      {!r.isOpen && <Alert type="info">This request is no longer open for responses.</Alert>}
+      {!r.isOpen && r.offer?.status !== "PENDING" && (
+        <Alert type="info">{r.skipped ? "You skipped this request." : "This request is no longer open for responses."}</Alert>
+      )}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -104,7 +114,7 @@ export default function IncomingRequestDetailPage() {
         </ul>
       </Card>
 
-      {r.isOpen && <Alert type="info">Sending an offer with a worker and price is coming in the next update.</Alert>}
+      <RespondPanel request={r} onChange={handleChange} onSkipped={() => navigate("/provider/requests", { replace: true })} />
     </div>
   );
 }
