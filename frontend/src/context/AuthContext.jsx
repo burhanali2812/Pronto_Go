@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as authApi from "../services/auth.service.js";
 import { connectSocket, disconnectSocket } from "../services/socket.js";
+import { disablePushForThisDevice, syncPushToken } from "../services/firebase.js";
 
 const AuthContext = createContext(null);
 
@@ -31,6 +32,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!userId) return undefined;
     connectSocket();
+    syncPushToken().catch(() => {}); // refresh this browser's push token if alerts are already allowed
     return () => disconnectSocket();
   }, [userId]);
 
@@ -52,6 +54,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
+      await disablePushForThisDevice(); // while still signed in
       await authApi.logout();
     } finally {
       setSession(null);

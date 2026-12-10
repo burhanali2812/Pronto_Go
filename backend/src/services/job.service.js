@@ -22,6 +22,7 @@ import { findProviderByUserId } from "../repositories/provider.repository.js";
 import { deleteStoredImage, fetchPrivateImage, storePrivateImage } from "./storage/storage.service.js";
 import { descriptionFor } from "./language/description.service.js";
 import { emitToProviders, emitToUser } from "../sockets/emitter.js";
+import { notifyJobStep } from "./notifications/notification.service.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -198,7 +199,21 @@ async function step(userId, jobId, run) {
     throw translate(error);
   }
   announce(jobId);
-  return getWorkerJob(userId, jobId);
+  return notifiedView(userId, jobId);
+}
+
+// Which saved/push notification a worker step produces, from the job's new state.
+function stepNotice(job) {
+  if (job.status === "ASSIGNED") return "CONFIRMED";
+  if (job.status === "INSPECTION_ONLY") return job.paidAt ? "FEE_PAID" : null;
+  return job.status; // ON_THE_WAY, INSPECTION, PRICE_APPROVAL_PENDING, IN_PROGRESS, COMPLETED, PAID
+}
+
+async function notifiedView(userId, jobId) {
+  const view = await getWorkerJob(userId, jobId);
+  const notice = stepNotice(view);
+  if (notice) notifyJobStep(notice, jobId);
+  return view;
 }
 
 export const confirmJob = (userId, jobId) => step(userId, jobId, (w) => confirmAssignment({ jobId, workerId: w.id, actorUserId: userId }));
@@ -235,7 +250,7 @@ export async function reportInspection(userId, jobId, input) {
     throw translate(error);
   }
   announce(jobId, input.action === "REVISE" ? JOB_EVENTS.priceRevised : JOB_EVENTS.statusUpdated);
-  return getWorkerJob(userId, jobId);
+  return notifiedView(userId, jobId);
 }
 
 export async function addCompletionPhoto(userId, jobId, buffer) {
@@ -286,6 +301,7 @@ export async function decideRevisedPrice(customerId, requestId, approve) {
     throw translate(error);
   }
   announce(job.id, approve ? JOB_EVENTS.priceApproved : JOB_EVENTS.priceRejected);
+  notifyJobStep(approve ? "PRICE_APPROVED" : "PRICE_REJECTED", job.id);
 }
 
 // ---- provider (view only) ----

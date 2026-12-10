@@ -133,6 +133,8 @@ model User {
 
   priceRevisions PriceRevision[]
   jobPhotos      JobPhoto[]
+  notifications  Notification[]
+  deviceTokens   DeviceToken[]
 
   @@index([role])
   @@map("users")
@@ -586,4 +588,41 @@ model JobPhoto {
 
   @@index([jobId, createdAt])
   @@map("job_photos")
+}
+
+// In-app notification history (CLAUDE.md §16.3). Saved before any Socket.IO / FCM delivery.
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  type       String    @db.VarChar(40)
+  title      String    @db.VarChar(120)
+  body       String    @db.VarChar(300)
+  link       String?   @db.VarChar(200) // app route opened on click
+  entityType String?   @map("entity_type") @db.VarChar(20)
+  entityId   String?   @map("entity_id") @db.Uuid
+  readAt     DateTime? @map("read_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// FCM registration tokens; a user can have several browsers/devices.
+model DeviceToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  token      String   @unique @db.VarChar(512)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  isActive   Boolean  @default(true) @map("is_active")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+  @@map("device_tokens")
 }

@@ -96,12 +96,18 @@ _Last updated: 2026-12-10_
   - Socket events: `job:assigned` (worker, on acceptance), `job:status_updated` (customer, provider, worker on every step), `price:revised`, `price:approved`, `price:rejected`.
   - Frontend: offer form price-type chips + inspection fee; offer cards and pending offer show the price type and fee; worker home lists active jobs; worker job page with one big step at a time (confirm, on the way, arrived, findings chips + note, start work / new price, photos with camera, work finished, cash received) plus call/map buttons and problem photos; worker past jobs; customer request page shows price approval card (old vs new price, reason, findings, fee if declined), provider/worker card with job status, price summary, findings, completion photos and timeline; provider Jobs nav, list (active/past) and detail.
 
+- Phase 11 — notifications:
+  - Tables `notifications` (history, read state, relative link) and `device_tokens` (FCM tokens, several per user, active flag). Every notification is saved first, then sent live over Socket.IO (`notification:created`), then pushed through FCM (firebase-admin, data-only). Delivery errors are logged and never fail the action; tokens FCM reports as dead are deactivated.
+  - Events: providers — new request (only newly notified providers per round), offer accepted / declined / expired / customer chose another offer, every job step, price decisions; customers — new offer, offer expired, provider assigned, every job step (confirmed, on the way, arrived, work started, new price to approve, finished, payment); workers — new job, price approved (start work) / declined (collect fee only); admins — provider verification needs manual review.
+  - REST: `GET /api/notifications` (paged, unread count), `POST /:id/read`, `POST /read-all`, `POST|DELETE /devices` (token always linked to the signed-in user).
+  - Frontend: bell with unread badge in the header (mobile and desktop), notifications page (read/unread, mark all read, older pages, click opens the related screen), opt-in card that explains the benefit before the browser permission prompt (denied/unsupported handled), push token refreshed after login and removed on logout, service worker `firebase-messaging-sw.js` (no SDK/CDN, no secrets) shows alerts only when no ProntoGo tab is visible (avoids duplicates) and opens the linked page on click.
+  - Verified: Firebase Admin credentials authenticate (FCM reached; fake token reported dead). Real browser push to a device: NOT yet verified.
+
 ## In Progress
-- Phase 11 — notifications (in progress).
+- Waiting for approval to commit Phase 11 and start Phase 12.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
-- Phase 11 — Realtime (Socket.IO) and Firebase notifications.
 - Phase 12 — Shop Discovery.
 - Phase 13 — Responsive UI and final audit.
 - Phase 14 — Documentation and delivery.
@@ -170,6 +176,7 @@ _Last updated: 2026-12-10_
 - Seed data: 18 categories, 22 services, 1 admin user.
 - Migration `20261210044206_provider_verification_cloudinary_ocr`: `DocumentType` → (CNIC_FRONT, UTILITY_BILL); provider_profiles: business_name nullable, + cnic_number CHAR(13) UNIQUE with digits CHECK, cnic_name, verification_checks JSONB, auto_approved; verification_documents: Supabase columns replaced by Cloudinary columns (public_id UNIQUE, version, format, resource_type, delivery_type, bytes, width, height) + ocr_text, ocr_confidence, updated_at; UNIQUE(provider_id, type). Applied via `migrate diff` + `migrate deploy` (Prisma's interactive warning prompt is unavailable here; tables were empty).
 - Migration `20261210180000_jobs`: enum `JobStatus` (ASSIGNED, ON_THE_WAY, INSPECTION, PRICE_APPROVAL_PENDING, IN_PROGRESS, COMPLETED, PAID, CANCELLED, DISPUTED); tables jobs (UNIQUE request_id, UNIQUE offer_id, estimated_price CHECK > 0, FKs Restrict to keep history; indexes customer+created, provider+status, worker+status) and job_status_history (from/to status, changed_by, note); RLS on both.
+- Migration `20261210240000_notifications_and_device_tokens`: notifications (indexes user+created, user+read; CHECK relative link) and device_tokens (UNIQUE token, index user+active, CHECK not blank); cascade on user delete; RLS on both.
 - Migration `20261210210000_job_workflow_and_pricing`: enums `OfferPriceType` (FIXED, ESTIMATE), `PriceRevisionStatus` (PENDING, APPROVED, REJECTED); `JobStatus` + INSPECTION_ONLY; provider_offers + price_type, inspection_fee; jobs + price_type, inspection_fee, agreed_price (backfilled from estimated_price, then NOT NULL), inspection_findings TEXT[], inspection_note, confirmed_at, completed_at, paid_at, amount_paid; tables price_revisions (one PENDING per job via partial unique index; amount 100–1,000,000) and job_photos (Cloudinary columns, UNIQUE public_id); CHECKs on inspection fee per price type, agreed price, amount paid; RLS on new tables.
 - Migration `20261210150000_offers_and_worker_reservations`: enums `ReservationStatus` (PREPARING, OFFERED, RELEASED, CONVERTED) and `OfferStatus` (PENDING, ACCEPTED, REJECTED, EXPIRED, WITHDRAWN, CLOSED); tables worker_reservations and provider_offers (reservation_id UNIQUE); request_recipients.skipped_at. Partial unique indexes: one active reservation per worker, one per provider+request, one PENDING offer per provider+request. CHECKs: price 100–1,000,000; arrival 5–240 min unless at_preferred_time; released_at set exactly when RELEASED. RLS on both. Worker FKs are onDelete Restrict (history kept).
 - Migration `20261210120000_broadcasting_and_description_languages`: enum `DescriptionLanguage`; provider_profiles.description_language (default ROMAN_URDU); service_requests + description_urdu, description_roman, current_round, search_ends_at; tables request_broadcasts (UNIQUE(request_id, round); CHECKs round ≥ 1, radius 1–50, window 5–30, ends_at > started_at; index (ended_at, ends_at)) and request_recipients (UNIQUE(request_id, provider_id); CHECK distance ≥ 0; indexes (provider_id, notified_at), (broadcast_id)); RLS on both. Applied with `migrate deploy`.
@@ -180,7 +187,7 @@ _Last updated: 2026-12-10_
 - Cloudinary: configured; private `authenticated` uploads, signed server-side fetch, delete. Verified with real upload.
 - OCR: Tesseract.js 7 local with bundled English data (`@tesseract.js-data/eng`, best_int).
 - Maps (frontend): Leaflet + OpenStreetMap tiles; Nominatim reverse geocoding on pin placement only (rate-limited client-side to ≤1 req/s).
-- Firebase FCM: not configured.
+- Firebase FCM: configured (project credentials in `.env`); firebase-admin 14 (backend), firebase 13 (frontend).
 - Speech-to-text / language: Groq API, tested with the real key (English speech → Urdu; Urdu/Roman/English text → both versions, ~1 s each).
 - Socket.IO 4.8 (server + client).
 
@@ -228,7 +235,8 @@ _Last updated: 2026-12-10_
 - No "forgot password" flow yet (needs email/SMS provider).
 - OCR accuracy on real phone photos is unverified; Tesseract is weaker than cloud OCR, so expect more PENDING (admin review) cases. Auto-approval risk (edited photos) accepted by user; mitigated by strict matching, CNIC uniqueness, stored evidence and admin revoke.
 - Urdu-only utility bills will not match (English OCR data only).
-- Admin is not notified of new PENDING submissions yet (notifications are Phase 11).
+- `.env.firebase-backup` (git-ignored) holds the originally pasted Firebase blocks incl. the private key — delete it once push is confirmed working.
+- Notification preferences (mute types) are not built; every job step is pushed (user decision).
 - Document URLs use the API origin; if frontend and API are deployed on different sites, cookie (SameSite=Lax) will not be sent with <img> requests — deploy same-site or revisit.
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
@@ -243,5 +251,5 @@ _Last updated: 2026-12-10_
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Phase 11 — remaining realtime work and Firebase notifications (needs Firebase project credentials).
+- Phase 12 — Shop Discovery (after approval). Old note: Phase 11 — remaining realtime work and Firebase notifications (needs Firebase project credentials).
 - Required action: user must replace `JWT_SECRET` (≥32 chars) to run the app; browser/viewport testing still needs approval for a tool such as Playwright.

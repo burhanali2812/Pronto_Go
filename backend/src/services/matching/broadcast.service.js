@@ -1,4 +1,5 @@
 // Matching and broadcasting (CLAUDE.md §10.3–10.5).
+import { notifyProvidersOfRequest } from "../notifications/notification.service.js";
 import {
   closeBroadcast,
   closeOpenBroadcasts,
@@ -49,6 +50,7 @@ export async function broadcastRound(request, { radiusKm, allowedStatuses }) {
   if (!result) return null;
 
   emitToProviders(result.providerIds, EVENTS.requestNew, { requestId: request.id });
+  notifyProvidersOfRequest(result.providerIds, request.id); // saved + push; only newly notified providers
   notifyCustomerInBackground(request.customerId, request.id);
   return result.broadcast;
 }

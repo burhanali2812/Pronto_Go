@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/auth/LoginPage.jsx";
 import RegisterPage from "./pages/auth/RegisterPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
+import NotificationsPage from "./pages/NotificationsPage.jsx";
 import CustomerHomePage from "./pages/customer/CustomerHomePage.jsx";
 import NewRequestPage from "./pages/customer/request/NewRequestPage.jsx";
 import RequestsPage from "./pages/customer/RequestsPage.jsx";
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
             element: <AppShell />,
             children: [
               { path: "/profile", element: <ProfilePage /> },
+              { path: "/notifications", element: <NotificationsPage /> },
               {
                 element: <ProtectedRoute roles={["CUSTOMER"]} />,
                 children: [

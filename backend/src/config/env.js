@@ -23,6 +23,10 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().min(1).optional(),
   GROQ_STT_MODEL: z.string().default("whisper-large-v3"),
   GROQ_LLM_MODEL: z.string().default("openai/gpt-oss-120b"),
+  // Push notifications (optional: without these, in-app notifications still work)
+  FIREBASE_PROJECT_ID: z.string().min(1).optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().min(1).optional(),
+  FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

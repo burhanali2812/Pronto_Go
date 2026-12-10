@@ -1,4 +1,5 @@
 // Provider responses to broadcast requests: worker reservation, offer, withdrawal, skip, expiry.
+import { notifyCustomerOfOffer, notifyOfferExpired } from "./notifications/notification.service.js";
 import { OFFER_OPTIONS as O } from "../config/offerOptions.js";
 import { findProviderByUserId } from "../repositories/provider.repository.js";
 import { findRecipient } from "../repositories/broadcast.repository.js";
@@ -126,6 +127,7 @@ export async function submitOfferForRequest(userId, requestId, input) {
     throw translate(error);
   }
   offerEventToCustomer(requestId, OFFER_EVENTS.submitted, offer.id);
+  notifyCustomerOfOffer(offer.id);
   return offer;
 }
 
@@ -169,6 +171,7 @@ export async function expireDueOffersAndReservations() {
     announceReleased([released]);
     emitToProviders([offer.providerId], OFFER_EVENTS.expired, { requestId: offer.requestId, offerId: offer.id });
     offerEventToCustomer(offer.requestId, OFFER_EVENTS.expired, offer.id);
+    notifyOfferExpired(offer.id);
     await settleAndNotify(offer.requestId);
   }
   for (const reservation of await findDueReservations()) {

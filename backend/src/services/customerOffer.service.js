@@ -1,4 +1,5 @@
 // Customer side of offers: compare, accept (exactly one job), reject (CLAUDE.md §10.8–10.10).
+import { notifyOfferAccepted, notifyOfferRejected } from "./notifications/notification.service.js";
 import { JOB_EVENTS } from "./job.service.js";
 import {
   OfferError,
@@ -65,6 +66,7 @@ export async function acceptCustomerOffer(customerId, requestId, offerId) {
     announceReleased(result.released);
     emitToProviders(await findRecipientProviderIds(requestId), REQUEST_EVENTS.requestClosed, { requestId });
     notifyCustomer(customerId, requestId).catch(() => {});
+    notifyOfferAccepted(offerId, result.job.id, result.closedOffers.map((c) => c.providerId));
   } catch (error) {
     console.error("Acceptance notifications failed:", error.message);
   }
@@ -79,6 +81,7 @@ export async function rejectCustomerOffer(customerId, requestId, offerId) {
     throw translate(error);
   }
   emitToProviders([result.providerId], DECISION_EVENTS.rejected, { requestId, offerId });
+  notifyOfferRejected(offerId);
   announceReleased([result.reservation]);
   await settleRequestIfIdle(requestId).catch(() => {});
   notifyCustomer(customerId, requestId).catch(() => {});

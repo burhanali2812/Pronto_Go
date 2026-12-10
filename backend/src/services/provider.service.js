@@ -1,3 +1,4 @@
+import { notifyAdminsOfVerification } from "./notifications/notification.service.js";
 import {
   setProviderOnline,
   findDocument,
@@ -125,6 +126,7 @@ export async function submitMyVerification(userId, { cnicName, cnicNumber }) {
 
   const ok = await transitionVerification(profile.id, ["NOT_SUBMITTED", "REJECTED", "PENDING"], data);
   if (!ok) throw httpError(409, "Your verification status changed. Please refresh and try again.");
+  if (!allMatch) notifyAdminsOfVerification(profile.id);
 
   return toProviderProfile(await loadOwnProfile(userId));
 }

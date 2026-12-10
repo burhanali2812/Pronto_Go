@@ -11,6 +11,8 @@ import {
   Users,
 } from "lucide-react";
 import Logo from "../components/Logo.jsx";
+import NotificationBell from "../components/NotificationBell.jsx";
+import { NotificationsProvider } from "../context/NotificationsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { homeForRole } from "../utils/roles.js";
 
@@ -61,6 +63,7 @@ export default function AppShell() {
     `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium ${isActive ? "text-brand-600" : "text-ink-muted"}`;
 
   return (
+    <NotificationsProvider>
       <div className="min-h-dvh pb-16 md:pb-0">
         <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -85,6 +88,7 @@ export default function AppShell() {
             </nav>
 
             <div className="flex min-w-0 items-center gap-2">
+              <NotificationBell />
               <div className="hidden min-w-0 text-right sm:block">
                 <p className="truncate text-sm font-semibold">
                   {user.fullName}
@@ -122,5 +126,6 @@ export default function AppShell() {
           ))}
         </nav>
       </div>
+    </NotificationsProvider>
   );
 }
