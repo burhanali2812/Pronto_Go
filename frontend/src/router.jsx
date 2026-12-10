@@ -10,6 +10,9 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import CustomerHomePage from "./pages/customer/CustomerHomePage.jsx";
 import ProviderHomePage from "./pages/provider/ProviderHomePage.jsx";
 import ProviderSetupPage from "./pages/provider/setup/ProviderSetupPage.jsx";
+import WorkersPage from "./pages/provider/workers/WorkersPage.jsx";
+import AddWorkerPage from "./pages/provider/workers/AddWorkerPage.jsx";
+import WorkerDetailPage from "./pages/provider/workers/WorkerDetailPage.jsx";
 import WorkerHomePage from "./pages/worker/WorkerHomePage.jsx";
 import AdminHomePage from "./pages/admin/AdminHomePage.jsx";
 import AdminProvidersPage from "./pages/admin/AdminProvidersPage.jsx";
@@ -54,6 +57,9 @@ export const router = createBrowserRouter([
                 children: [
                   { path: "/provider", element: <ProviderHomePage /> },
                   { path: "/provider/setup", element: <ProviderSetupPage /> },
+                  { path: "/provider/workers", element: <WorkersPage /> },
+                  { path: "/provider/workers/new", element: <AddWorkerPage /> },
+                  { path: "/provider/workers/:id", element: <WorkerDetailPage /> },
                 ],
               },
               { element: <ProtectedRoute roles={["WORKER"]} />, children: [{ path: "/worker", element: <WorkerHomePage /> }] },

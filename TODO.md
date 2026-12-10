@@ -40,8 +40,17 @@ _Last updated: 2026-12-10_
   - Frontend: 3-field Register, provider setup wizard (Business step with Leaflet/OSM map picker, "use my current location", Nominatim reverse geocoding to prefill address; Verification step with photo upload + progress + preview, CNIC auto-format), result screen with check results, provider home setup progress card, admin home queue count, admin provider list (status tabs, pagination) and detail page (documents, OCR text, checks, approve/reject/revoke).
   - CLAUDE.md updated: §3 storage, §5 sign-up/setup, §11 storage, §18 OCR, Phase 5 list, env list, final delivery list.
 
+- Phase 4 (part 2) — provider online/offline and worker management:
+  - Provider online toggle `PATCH /api/providers/me/online` — only APPROVED providers can go online; offline always allowed; response includes available-worker count. Rejected/revoked providers are forced offline.
+  - Worker management (all scoped to the signed-in provider; other providers get 404): list, create, detail, edit (name, phone, skills, experience), availability (AVAILABLE/OFFLINE only), deactivate (blocks login via user SUSPENDED + keeps history), reactivate, reset password.
+  - Worker accounts: role WORKER, login by phone, one-time temporary password (4 letters + 4 digits, no look-alikes, crypto random) shown once to the provider; stored only as bcrypt hash. Phone must be unused (409).
+  - Skills must be categories the business offers; provider with no services cannot add workers.
+  - Availability rules: manual changes only between AVAILABLE and OFFLINE and only from those states (conditional update); RESERVED/ASSIGNED/BUSY are reserved for the marketplace workflow; deactivation refused while on a job.
+  - Worker self-service: `PATCH /api/workers/me/availability`.
+  - Frontend: provider "Workers" nav, workers list (status badges, available count, empty state), add-worker form (skill chips from business services) → login-details card with copy, worker detail (availability switch, edit, reset password with confirm, deactivate/reactivate), provider home online switch (disabled until verified, warns when no worker is available), worker home with one large "I am ready for jobs / Go off duty" button and "You have a job" state.
+
 ## In Progress
-- Phase 4 (part 2) not started: provider online/offline toggle, worker management.
+- Nothing in progress. Phase 4 complete pending commit. Full backend suite: 94/94 passed (7 files, ~12 min). Proxy smoke: provider signup → services → add worker → worker login with temp password → worker availability → online refused while unverified (403); new SPA routes 200.
 - Waiting for user to replace `JWT_SECRET` (currently 14 chars; server refuses to start below 32).
 
 ## Pending
@@ -141,6 +150,7 @@ _Last updated: 2026-12-10_
 - Phase 4 part 1 backend suite: 78/78 passed (6 files) — adds documentMatching unit tests (CNIC extraction incl. OCR confusions, name fuzzy match, address match, low-confidence handling) and verification flow tests with mocked Cloudinary + OCR (business validation, fake/tiny image rejection, OCR text hidden from provider, submit prerequisites, auto-approve, name mismatch → PENDING, blurry → UNREADABLE, PENDING reset on address change, duplicate CNIC 409, admin list/detail/approve/reject/revoke, document access: owner/admin 200, other provider 404, customer 403, guest 401). Suite takes ~9 min (remote DB).
 - Real end-to-end smoke (actual Cloudinary + Tesseract, generated CNIC/bill images): uploads 201 (first ~10 s incl. OCR warm-up), all 3 checks MATCH → auto-approved, document proxy 200; direct Cloudinary URLs 404 (public) / 401 (authenticated, unsigned). Test files deleted from Cloudinary and test user deleted.
 - Frontend build passes; proxy smoke: 3-field provider sign-up 201, setup progress returned, SPA routes 200.
+- Phase 4 part 2 worker suite: 16/16 passed — worker creation + login with temp password + hashed storage, skills restricted to business services, phone validation/uniqueness 409, provider without services 400, customer 403, list scoping, cross-provider read/edit/toggle/deactivate/reset 404, skill replacement, worker and provider availability toggles, BUSY rejected, active-job (ASSIGNED) blocks manual changes and deactivation 409, provider blocked from worker endpoint 403, reset password, deactivation blocks login and existing sessions (403) and reactivation restores, online toggle (unverified 403, approved on/off, validation).
 - NOT done: OCR accuracy on real phone photos of real CNICs/bills (only generated images tested); browser/viewport testing of setup wizard, map picker and admin pages.
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
@@ -155,12 +165,12 @@ _Last updated: 2026-12-10_
 - Admin is not notified of new PENDING submissions yet (notifications are Phase 11).
 - Document URLs use the API origin; if frontend and API are deployed on different sites, cookie (SameSite=Lax) will not be sent with <img> requests — deploy same-site or revisit.
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
+- Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
+- Removing a service from the business does not remove matching worker skills (eligibility will use the intersection).
 - Address management has an API but no UI yet; UI comes with the Leaflet map picker (Phase 5 location selection).
 - Backend tests are slow (~2 min) because they hit the remote Supabase database.
 - `NEXT_PUBLIC_SUPABASE_*` variables in `.env` are unused (Supabase Storage dropped); safe to remove.
 
 ## Exact Next Task
-- Phase 4 (part 2): provider online/offline toggle (only APPROVED providers), worker management (provider creates worker login with name + phone + temporary password, worker skills by category, worker availability), simple worker list UI for provider.
-- Then: browser/viewport testing pass of all screens built so far.
-- Relevant files: `backend/src/{repositories,services,controllers,routes}/worker.*`, frontend `pages/provider/workers/`.
-- Required action: user approval; user must replace `JWT_SECRET` (≥32 chars) to run the app.
+- Responsive/browser testing pass of all screens built so far (needs a browser tool such as Playwright — user approval required), then Phase 5 — customer request input: Cloudinary signed uploads for problem images, text description, Urdu-capable speech-to-text + Roman Urdu transliteration (provider choice needed), location selection with saved addresses (reuse LocationPicker), search radius, preferred time, provider response window (5–30 min, default 10), review screen, submission.
+- Required action: user approval; speech-to-text provider decision; user must replace `JWT_SECRET` (≥32 chars) to run the app.

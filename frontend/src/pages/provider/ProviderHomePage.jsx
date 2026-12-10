@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { BadgeCheck, Clock, FileWarning, MapPin, ShieldAlert } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Card from "../../components/ui/Card.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
+import Alert from "../../components/ui/Alert.jsx";
+import { setProviderOnline } from "../../services/worker.service.js";
+import { getErrorMessage } from "../../services/api.js";
 
 const VERIFICATION = {
   NOT_SUBMITTED: { icon: FileWarning, tone: "bg-amber-50 text-amber-700", title: "Not verified yet", text: "Finish setup to start receiving customer requests." },
@@ -38,8 +42,63 @@ function SetupCard({ setup }) {
   );
 }
 
+// "Online" means the business accepts new requests. It is separate from each worker's availability.
+function OnlineCard({ provider, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const approved = provider.verificationStatus === "APPROVED";
+
+  async function toggle() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { provider: updated, availableWorkers } = await setProviderOnline(!provider.isOnline);
+      onChange(updated);
+      if (updated.isOnline && availableWorkers === 0) {
+        setNotice("You are online, but no worker is available. Mark at least one worker as available to send offers.");
+      }
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-semibold">{provider.isOnline ? "You are online" : "You are offline"}</h2>
+          <p className="mt-1 text-sm text-ink-secondary">
+            {!approved
+              ? "You can go online after your business is verified."
+              : provider.isOnline
+                ? "You will receive new customer requests in your area."
+                : "Go online to start receiving customer requests."}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={provider.isOnline}
+          aria-label="Receive customer requests"
+          disabled={busy || (!approved && !provider.isOnline)}
+          onClick={toggle}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${provider.isOnline ? "bg-teal" : "bg-slate-300"}`}
+        >
+          <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${provider.isOnline ? "translate-x-7" : "translate-x-1"}`} />
+        </button>
+      </div>
+      <Alert type="error" className="mt-3">{error}</Alert>
+      <Alert type="info" className="mt-3">{notice}</Alert>
+    </Card>
+  );
+}
+
 export default function ProviderHomePage() {
-  const { user, provider } = useAuth();
+  const { user, provider, setSession } = useAuth();
   const v = VERIFICATION[provider.verificationStatus] ?? VERIFICATION.NOT_SUBMITTED;
   const Icon = v.icon;
   const needsSetup = provider.verificationStatus === "NOT_SUBMITTED" || provider.verificationStatus === "REJECTED";
@@ -52,6 +111,8 @@ export default function ProviderHomePage() {
       </div>
 
       {needsSetup && <SetupCard setup={provider.setup} />}
+
+      <OnlineCard provider={provider} onChange={(updated) => setSession((s) => ({ ...s, provider: updated }))} />
 
       <Card>
         <div className="flex items-start gap-4">

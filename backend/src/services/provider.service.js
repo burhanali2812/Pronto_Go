@@ -1,4 +1,5 @@
 import {
+  setProviderOnline,
   findDocument,
   findProviderByCnic,
   findProviderByUserId,
@@ -7,6 +8,7 @@ import {
   upsertDocument,
 } from "../repositories/provider.repository.js";
 import { countActiveCategoriesByIds } from "../repositories/category.repository.js";
+import { countAvailableWorkers } from "../repositories/worker.repository.js";
 import { deleteStoredImage, storePrivateImage } from "./storage/storage.service.js";
 import { recognizeText } from "./ocr/ocr.service.js";
 import { runVerificationChecks } from "./verification/documentMatching.js";
@@ -125,4 +127,15 @@ export async function submitMyVerification(userId, { cnicName, cnicNumber }) {
   if (!ok) throw httpError(409, "Your verification status changed. Please refresh and try again.");
 
   return toProviderProfile(await loadOwnProfile(userId));
+}
+
+// Online = "my business is open for requests". Separate from each worker's availability.
+export async function setMyOnlineStatus(userId, isOnline) {
+  const profile = await loadOwnProfile(userId);
+  if (isOnline && profile.verificationStatus !== "APPROVED") {
+    throw httpError(403, "Your business must be verified before you can go online");
+  }
+  if (!(await setProviderOnline(userId, isOnline))) throw httpError(409, "Could not change your status. Please refresh.");
+  const availableWorkers = await countAvailableWorkers(profile.id);
+  return { provider: toProviderProfile(await loadOwnProfile(userId)), availableWorkers };
 }

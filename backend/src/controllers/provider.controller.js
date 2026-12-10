@@ -33,3 +33,11 @@ export async function submitVerification(req, res, next) {
     next(error);
   }
 }
+
+export async function setOnline(req, res, next) {
+  try {
+    sendSuccess(res, await providerService.setMyOnlineStatus(req.user.id, req.body.isOnline));
+  } catch (error) {
+    next(error);
+  }
+}

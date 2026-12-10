@@ -14,8 +14,9 @@ export function uniquePhone() {
 }
 
 // Deletes every test user (cascades to profiles and addresses). Phone-only test users use the 0399 range.
+// Workers are removed first because a worker blocks deletion of its provider (onDelete: Restrict).
 export async function cleanupTestUsers() {
-  await prisma.user.deleteMany({
-    where: { OR: [{ email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } }, { phone: { startsWith: "+92399" } }] },
-  });
+  const where = { OR: [{ email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } }, { phone: { startsWith: "+92399" } }] };
+  await prisma.worker.deleteMany({ where: { OR: [{ user: where }, { provider: { user: where } }] } });
+  await prisma.user.deleteMany({ where });
 }

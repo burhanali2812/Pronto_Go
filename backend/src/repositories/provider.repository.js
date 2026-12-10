@@ -85,3 +85,12 @@ export async function listProvidersByStatus(status, { skip, take }) {
   ]);
   return { items, total };
 }
+
+// Only an APPROVED provider can go online; going offline is always allowed.
+export async function setProviderOnline(userId, isOnline) {
+  const result = await prisma.providerProfile.updateMany({
+    where: { userId, ...(isOnline && { verificationStatus: "APPROVED" }) },
+    data: { isOnline },
+  });
+  return result.count === 1;
+}

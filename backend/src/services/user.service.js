@@ -18,6 +18,7 @@ export async function getCurrentUser(userId) {
       ? {
           id: worker.id,
           status: worker.status,
+          isActive: worker.isActive,
           provider: worker.provider,
           skills: worker.skills.map((s) => s.category),
         }

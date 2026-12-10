@@ -1,10 +1,13 @@
 import { Router } from "express";
 import * as providers from "../controllers/provider.controller.js";
+import * as workers from "../controllers/worker.controller.js";
 import { validate } from "../middleware/validate.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { singleImage } from "../middleware/upload.js";
 import { uploadLimiter } from "../middleware/rateLimiters.js";
 import { documentTypeParam, submitVerificationSchema, updateProviderBusinessSchema } from "../validators/provider.validators.js";
+import { availabilitySchema, createWorkerSchema, onlineSchema, updateWorkerSchema } from "../validators/worker.validators.js";
+import { uuidParam } from "../validators/common.js";
 
 const router = Router();
 
@@ -13,5 +16,17 @@ router.get("/me", providers.getMe);
 router.patch("/me", validate(updateProviderBusinessSchema), providers.updateMe);
 router.post("/me/documents/:type", uploadLimiter, validate(documentTypeParam, "params"), singleImage, providers.uploadDocument);
 router.post("/me/verification", uploadLimiter, validate(submitVerificationSchema), providers.submitVerification);
+router.patch("/me/online", validate(onlineSchema), providers.setOnline);
+
+// Worker management (always scoped to the signed-in provider)
+const workerId = validate(uuidParam, "params");
+router.get("/me/workers", workers.list);
+router.post("/me/workers", validate(createWorkerSchema), workers.create);
+router.get("/me/workers/:id", workerId, workers.get);
+router.patch("/me/workers/:id", workerId, validate(updateWorkerSchema), workers.update);
+router.patch("/me/workers/:id/availability", workerId, validate(availabilitySchema), workers.setAvailability);
+router.post("/me/workers/:id/deactivate", workerId, workers.deactivate);
+router.post("/me/workers/:id/reactivate", workerId, workers.reactivate);
+router.post("/me/workers/:id/reset-password", workerId, workers.resetPassword);
 
 export default router;
