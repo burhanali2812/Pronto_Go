@@ -1,5 +1,6 @@
 // ProntoGo database schema (Supabase PostgreSQL).
-// Models are added in Phase 2 after schema review.
+// DRAFT v1 — scope: Phases 2–4 (users, roles, providers, verification, workers, categories, addresses).
+// Marketplace models (requests, offers, jobs, notifications, shops) are added in their own phases.
 
 generator client {
   provider = "prisma-client-js"
@@ -9,4 +10,225 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  PROVIDER
+  WORKER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED // provider registered, documents not yet submitted
+  PENDING // submitted, awaiting admin review
+  APPROVED // may receive eligible requests
+  REJECTED // see verificationNote; provider may resubmit
+}
+
+enum WorkerStatus {
+  AVAILABLE
+  RESERVED
+  ASSIGNED
+  BUSY
+  OFFLINE
+}
+
+enum DocumentType {
+  CNIC_FRONT
+  CNIC_BACK
+  BUSINESS_PROOF
+  OTHER
+}
+
+// ─────────────────────────────── Users ───────────────────────────────
+
+// One account table for all roles. Role is set by the server, never by the client.
+// At least one of email/phone is required (enforced by Zod + DB CHECK constraint in migration).
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+  fullName     String     @map("full_name") @db.VarChar(120)
+  email        String?    @unique @db.VarChar(254) // stored lower-cased
+  phone        String?    @unique @db.VarChar(20) // stored in E.164, e.g. +923001234567
+  passwordHash String     @map("password_hash")
+  lastLoginAt  DateTime?  @map("last_login_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  providerProfile   ProviderProfile?
+  worker            Worker?
+  addresses         Address[]
+  verifiedProviders ProviderProfile[] @relation("VerifiedBy")
+
+  @@index([role])
+  @@map("users")
+}
+
+// Saved customer locations.
+model Address {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  label       String   @db.VarChar(40) // "Home", "Office"
+  addressLine String   @map("address_line") @db.VarChar(255)
+  city        String?  @db.VarChar(80)
+  latitude    Float
+  longitude   Float
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ───────────────────────────── Catalogue ─────────────────────────────
+
+// The 18 shared service categories (seeded).
+model ServiceCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique @db.VarChar(60)
+  name        String   @unique @db.VarChar(80)
+  description String?  @db.VarChar(160)
+  icon        String?  @db.VarChar(40) // lucide icon name, e.g. "wrench"
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  services     Service[]
+  providers    ProviderCategory[]
+  workerSkills WorkerSkill[]
+
+  @@index([isActive, sortOrder])
+  @@map("service_categories")
+}
+
+// Problem types / services within a category, e.g. Plumbing → "Leaking pipe".
+model Service {
+  id         String   @id @default(uuid()) @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  name       String   @db.VarChar(100)
+  isActive   Boolean  @default(true) @map("is_active")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([categoryId, name])
+  @@map("services")
+}
+
+// ───────────────────────────── Providers ─────────────────────────────
+
+// Business account. Coverage = base location + radius (used by geographic matching).
+model ProviderProfile {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @unique @map("user_id") @db.Uuid
+  businessName       String             @map("business_name") @db.VarChar(120)
+  description        String?            @db.VarChar(1000)
+  businessPhone      String?            @map("business_phone") @db.VarChar(20)
+  addressLine        String?            @map("address_line") @db.VarChar(255)
+  city               String?            @db.VarChar(80)
+  latitude           Float?
+  longitude          Float?
+  coverageRadiusKm   Int                @default(10) @map("coverage_radius_km")
+  isOnline           Boolean            @default(false) @map("is_online")
+  verificationStatus VerificationStatus @default(NOT_SUBMITTED) @map("verification_status")
+  verificationNote   String?            @map("verification_note") @db.VarChar(500) // admin rejection reason
+  submittedAt        DateTime?          @map("submitted_at")
+  verifiedAt         DateTime?          @map("verified_at")
+  verifiedById       String?            @map("verified_by_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy User?                  @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  categories ProviderCategory[]
+  workers    Worker[]
+  documents  VerificationDocument[]
+
+  // Matching pre-filter: approved + online, then bounding box on lat/lng.
+  @@index([verificationStatus, isOnline])
+  @@index([latitude, longitude])
+  @@map("provider_profiles")
+}
+
+// Categories a provider offers (many-to-many).
+model ProviderCategory {
+  providerId String   @map("provider_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([providerId, categoryId])
+  @@index([categoryId])
+  @@map("provider_categories")
+}
+
+// Private verification files. Binary lives in a private Supabase Storage bucket; only metadata here.
+model VerificationDocument {
+  id         String       @id @default(uuid()) @db.Uuid
+  providerId String       @map("provider_id") @db.Uuid
+  type       DocumentType
+  bucket     String       @db.VarChar(63)
+  objectPath String       @unique @map("object_path") @db.VarChar(512)
+  mimeType   String       @map("mime_type") @db.VarChar(100)
+  sizeBytes  Int          @map("size_bytes")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@map("verification_documents")
+}
+
+// ────────────────────────────── Workers ──────────────────────────────
+
+// A worker has their own login (role WORKER) and belongs to exactly one provider.
+// Status is the single source of truth for availability; reservation/assignment rows
+// (Phase 7–9) will update it inside transactions.
+model Worker {
+  id              String       @id @default(uuid()) @db.Uuid
+  userId          String       @unique @map("user_id") @db.Uuid
+  providerId      String       @map("provider_id") @db.Uuid
+  status          WorkerStatus @default(OFFLINE)
+  experienceYears Int?         @map("experience_years")
+  isActive        Boolean      @default(true) @map("is_active") // false = removed by provider (history kept)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  skills   WorkerSkill[]
+
+  // "Does this provider have an available worker?" lookup.
+  @@index([providerId, isActive, status])
+  @@map("workers")
+}
+
+// Worker skills by category (many-to-many).
+model WorkerSkill {
+  workerId   String @map("worker_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  worker   Worker          @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([workerId, categoryId])
+  @@index([categoryId])
+  @@map("worker_skills")
 }
