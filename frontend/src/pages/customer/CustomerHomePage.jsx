@@ -155,14 +155,14 @@ export default function CustomerHomePage() {
         </button>
       </form>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <section className="relative flex min-h-[187px] items-center gap-5 overflow-hidden rounded-lg border border-mint-100 bg-mint-50 p-6 sm:p-7">
             <div className="relative z-10 max-w-[420px]">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-mint-700 uppercase">
                 <Sparkles aria-hidden="true" className="h-3 w-3" /> Type or speak · Urdu & English
               </span>
-              <h2 className="mt-2.5 text-[22px] leading-snug font-bold sm:text-2xl">
+              <h2 className="mt-2.5 pr-16 text-[22px] leading-snug font-bold sm:pr-0 sm:text-2xl">
                 Not sure what’s wrong?
                 <br />
                 Just describe it.
@@ -293,7 +293,7 @@ export default function CustomerHomePage() {
           </Link>
         </div>
 
-        <aside className="grid content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
+        <aside className="grid min-w-0 grid-cols-1 content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
           <section className="rounded-lg border border-line bg-white p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-bold">Your active request</h2>

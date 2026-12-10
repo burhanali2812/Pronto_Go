@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://prontogo-api.onrender.com/api/:path*" },
-    { "source": "/socket.io/:path*", "destination": "https://prontogo-api.onrender.com/socket.io/:path*" },
+    { "source": "/socket.io/(.*)", "destination": "https://prontogo-api.onrender.com/socket.io/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
