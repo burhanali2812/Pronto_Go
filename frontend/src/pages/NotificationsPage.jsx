@@ -15,15 +15,15 @@ import { ListSkeleton } from "../components/ui/PageSkeleton.jsx";
 const KINDS = [
   ["JOB_ON_THE_WAY", Navigation, "bg-tone-blue text-brand-600"],
   ["JOB_INSPECTION", Search, "bg-tone-blue text-brand-600"],
-  ["JOB_IN_PROGRESS", Wrench, "bg-tone-lavender text-violet-700"],
+  ["JOB_IN_PROGRESS", Wrench, "bg-tone-lavender text-lilac-ink"],
   ["JOB_COMPLETED", CircleCheckBig, "bg-tone-mint text-mint-700"],
   ["JOB_PAID", Wallet, "bg-tone-mint text-mint-700"],
   ["JOB_FEE_PAID", Wallet, "bg-tone-mint text-mint-700"],
-  ["JOB_PRICE", Receipt, "bg-tone-yellow text-amber-700"],
-  ["JOB", BriefcaseBusiness, "bg-tone-lavender text-violet-700"],
+  ["JOB_PRICE", Receipt, "bg-tone-yellow text-peach-ink"],
+  ["JOB", BriefcaseBusiness, "bg-tone-lavender text-lilac-ink"],
   ["OFFER", HandCoins, "bg-tone-mint text-mint-700"],
   ["REQUEST", Inbox, "bg-tone-blue text-brand-600"],
-  ["PRICE", Receipt, "bg-tone-yellow text-amber-700"],
+  ["PRICE", Receipt, "bg-tone-yellow text-peach-ink"],
   ["VERIFICATION", ShieldCheck, "bg-tone-peach text-orange-700"],
 ];
 function kindOf(type = "") {
@@ -78,7 +78,7 @@ function PushCard() {
   return (
     <Card>
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-tone-lavender text-brand-600">
           <BellRing aria-hidden="true" className="h-5 w-5" />
         </span>
         <div className="min-w-0">
@@ -134,7 +134,7 @@ export default function NotificationsPage() {
       {status === "error" && <Alert type="error">Could not load notifications. Check your connection and refresh.</Alert>}
       {status === "ready" && items.length === 0 && <EmptyState icon={Bell} title="No notifications yet" text="Offers, job updates and price changes will show up here." />}
       {items.length > 0 && (
-        <ul className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
           {items.map((n) => {
             const { Icon, cls } = kindOf(n.type);
             const unread = !n.readAt;

@@ -21,7 +21,7 @@ export default function CredentialsCard({ name, phone, password }) {
   }
 
   return (
-    <div className="rounded-xl border-2 border-brand-100 bg-brand-50 p-4 sm:p-5">
+    <div className="rounded-3xl bg-tone-lavender p-4 sm:p-5">
       <div className="flex items-center gap-2 text-brand-700">
         <KeyRound aria-hidden="true" className="h-5 w-5" />
         <h2 className="font-semibold">Login details for {name}</h2>
@@ -35,7 +35,7 @@ export default function CredentialsCard({ name, phone, password }) {
       <p className="mt-3 text-sm text-ink-secondary">
         Give these details to {name.split(" ")[0]}. This password is shown only once. They can change it after logging in.
       </p>
-      <button type="button" onClick={copy} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-page">
+      <button type="button" onClick={copy} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-line/80 bg-white px-5 text-sm font-semibold transition-colors hover:bg-brand-50 hover:text-brand-700">
         {copied ? <Check aria-hidden="true" className="h-4 w-4 text-teal" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
         {copied ? "Copied" : "Copy details"}
       </button>

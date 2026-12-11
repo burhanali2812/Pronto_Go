@@ -26,7 +26,7 @@ export default function AddWorkerPage() {
         <div className="max-w-2xl space-y-4">
           <CredentialsCard name={created.worker.fullName} phone={created.worker.phone} password={created.temporaryPassword} />
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link to="/provider/workers" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+            <Link to="/provider/workers" className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
               Done
             </Link>
             <button
@@ -35,7 +35,7 @@ export default function AddWorkerPage() {
                 setCreated(null);
                 setFormKey((k) => k + 1);
               }}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-white px-5 text-sm font-semibold hover:bg-page"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-line/80 bg-white px-5 text-sm font-semibold transition-colors hover:bg-brand-50 hover:text-brand-700"
             >
               Add another worker
             </button>
@@ -46,7 +46,7 @@ export default function AddWorkerPage() {
           <Card>
             <WorkerForm key={formKey} categories={provider.categories} submitLabel="Add worker" onSubmit={async (body) => setCreated(await createWorker(body))} />
           </Card>
-          <aside className="rounded-[10px] border border-line bg-white p-5 shadow-card">
+          <aside className="rounded-3xl border border-line/70 bg-white p-5 shadow-card">
             <h2 className="text-sm font-semibold">How worker logins work</h2>
             <ul className="mt-3 space-y-3 text-sm text-ink-secondary">
               <li className="flex gap-2.5">

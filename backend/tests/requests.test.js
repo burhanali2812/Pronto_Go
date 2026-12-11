@@ -14,7 +14,9 @@ vi.mock("../src/services/storage/storage.service.js", () => ({
   fetchPrivateImage: vi.fn(async () => ({ contentType: "image/jpeg", buffer: Buffer.from("img") })),
 }));
 
-const groq = { configured: true, transcript: "", urdu: "", failTranscribe: false };
+// `versions`: what the combined Urdu + Roman Urdu call returns for voice (null = the fixed request text below).
+const groq = { configured: true, transcript: "", urdu: "", failTranscribe: false, versions: null, failVersions: false };
+const REQUEST_VERSIONS = { urdu: "کچن سنک کے نیچے پائپ سے پانی لیک ہو رہا ہے", roman: "Kitchen sink ke neeche pipe se paani leak ho raha hai" };
 vi.mock("../src/services/speech/groq.service.js", () => ({
   isConfigured: () => groq.configured,
   transcribeAudio: vi.fn(async () => {
@@ -22,7 +24,10 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
     return groq.transcript;
   }),
   rewriteInUrduScript: vi.fn(async () => groq.urdu),
-  describeInUrduAndRoman: vi.fn(async () => ({ urdu: "کچن سنک کے نیچے پائپ سے پانی لیک ہو رہا ہے", roman: "Kitchen sink ke neeche pipe se paani leak ho raha hai" })),
+  describeInUrduAndRoman: vi.fn(async () => {
+    if (groq.failVersions) throw new Error("upstream down");
+    return groq.versions ?? REQUEST_VERSIONS;
+  }),
 }));
 
 const { createApp } = await import("../src/app.js");
@@ -228,31 +233,48 @@ describe("voice transcription", () => {
     expect(isUrduScriptOnly("اے سی AC")).toBe(false);
   });
 
-  it("returns Urdu speech as-is and never submits a request", async () => {
+  it("returns Urdu speech as-is with a Roman Urdu copy, and never submits a request", async () => {
     groq.transcript = "اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا";
+    groq.versions = { urdu: "اے سی چل رہا ہے مگر کولنگ نہیں", roman: "AC chal raha hai lekin cooling nahi kar raha" };
     const before = await prisma.serviceRequest.count();
     const res = await send();
     expect(res.status).toBe(200);
-    expect(res.body.data.text).toBe("اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا");
+    expect(res.body.data.text).toBe("اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا"); // the customer's own words are kept
+    expect(res.body.data.roman).toBe("AC chal raha hai lekin cooling nahi kar raha");
     expect(res.body.data.converted).toBe(false);
     expect(await prisma.serviceRequest.count()).toBe(before);
   });
 
-  it("rewrites English or Hindi-script speech in Urdu script", async () => {
+  it("rewrites English or Hindi-script speech in Urdu script and adds Roman Urdu", async () => {
     groq.transcript = "My AC is not cooling";
-    groq.urdu = "میرا اے سی ٹھنڈک نہیں دے رہا";
+    groq.versions = { urdu: "میرا اے سی ٹھنڈک نہیں دے رہا", roman: "Mera AC thandak nahi de raha" };
     const res = await send();
     expect(res.body.data.text).toBe("میرا اے سی ٹھنڈک نہیں دے رہا");
+    expect(res.body.data.roman).toBe("Mera AC thandak nahi de raha");
     expect(res.body.data.converted).toBe(true);
   });
 
-  it("keeps the original if the rewrite is not Urdu script", async () => {
+  it("falls back to Urdu only when the Roman Urdu step fails", async () => {
+    groq.transcript = "My AC is not cooling";
+    groq.failVersions = true;
+    groq.urdu = "میرا اے سی ٹھنڈک نہیں دے رہا";
+    const res = await send();
+    expect(res.body.data.text).toBe("میرا اے سی ٹھنڈک نہیں دے رہا");
+    expect(res.body.data.roman).toBe("");
+    expect(res.body.data.converted).toBe(true);
+    groq.failVersions = false;
+  });
+
+  it("keeps the original if no rewrite is Urdu script", async () => {
     groq.transcript = "Paani leak ho raha hai";
+    groq.versions = { urdu: "Paani leak", roman: "Paani leak" };
     groq.urdu = "Paani leak";
     const res = await send();
     expect(res.status).toBe(200);
     expect(res.body.data.text).toBe("Paani leak ho raha hai");
+    expect(res.body.data.roman).toBe("");
     expect(res.body.data.converted).toBe(false);
+    groq.versions = null;
   });
 
   it("handles empty speech, upstream failure, missing config and bad files", async () => {

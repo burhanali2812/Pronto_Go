@@ -8,7 +8,7 @@ import { useCountdown } from "../hooks/useCountdown.js";
 
 function Stat({ icon: Icon, value, label }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-page p-3">
+    <div className="flex items-center gap-3 rounded-2xl bg-page p-3">
       <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-600" />
       <div>
         <p className="text-lg leading-tight font-bold">{value}</p>
@@ -47,7 +47,7 @@ export default function RequestActivity({ request, onExpand }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{status === "SEARCHING" ? "Finding providers" : "No provider has responded yet"}</h2>
         {countdown && !nobodyNearby && (
-          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-sm font-medium text-amber-700 tabular-nums" aria-label={`${countdown.label} left`}>
+          <span className="rounded-full bg-peach px-2.5 py-0.5 text-sm font-medium text-peach-ink tabular-nums" aria-label={`${countdown.label} left`}>
             {countdown.label} left
           </span>
         )}

@@ -85,7 +85,7 @@ export default function AdminProvidersPage() {
       )}
       {state.status === "ready" && state.data.items.length > 0 && (
         <>
-          <div className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card">
+          <div className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card">
             <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,0.7fr)_minmax(0,1fr)_20px] gap-4 border-b border-line bg-page px-5 py-2.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase md:grid">
               <span>Business</span>
               <span>Owner</span>
@@ -129,7 +129,7 @@ export default function AdminProvidersPage() {
                             <AlertTriangle aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0" /> {failed.join(", ")}
                           </span>
                         ) : p.verificationChecks?.checks ? (
-                          <span className="text-xs font-medium text-emerald-700">All matched</span>
+                          <span className="text-xs font-medium text-teal">All matched</span>
                         ) : (
                           <span className="text-xs text-ink-muted">—</span>
                         )}

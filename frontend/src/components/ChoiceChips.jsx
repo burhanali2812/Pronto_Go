@@ -2,7 +2,7 @@
 export default function ChoiceChips({ label, options, value, onChange, error, hint }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const selected = o.value === value;
@@ -12,7 +12,7 @@ export default function ChoiceChips({ label, options, value, onChange, error, hi
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(o.value)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition-all duration-200 ${selected ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line/80 bg-white text-ink-secondary hover:-translate-y-px hover:border-brand-200 hover:text-ink"}`}
             >
               {o.label}
             </button>

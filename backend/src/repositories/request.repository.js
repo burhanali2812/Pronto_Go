@@ -1,8 +1,10 @@
 import { prisma } from "../config/prisma.js";
+import { servicesSelect } from "../utils/requestServices.js";
 
 const requestInclude = {
   category: { select: { id: true, name: true, slug: true, icon: true } },
   service: { select: { id: true, name: true } },
+  categories: servicesSelect,
   images: { orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, width: true, height: true } },
 };
 

@@ -23,7 +23,7 @@ export default function FavoriteButton({ shopId, favorite, onChange, className =
       disabled={busy}
       aria-pressed={favorite}
       aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
-      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-white disabled:opacity-60 ${className}`}
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line/70 bg-white shadow-card transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 ${className}`}
     >
       <Heart aria-hidden="true" className={`h-5 w-5 ${favorite ? "fill-red-500 text-red-500" : "text-ink-muted"}`} />
     </button>

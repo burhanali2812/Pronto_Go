@@ -25,6 +25,7 @@ import { emitToProviders, emitToUser } from "../sockets/emitter.js";
 import { notifyJobStep } from "./notifications/notification.service.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
+import { serviceList } from "../utils/requestServices.js";
 
 export const JOB_EVENTS = {
   assigned: "job:assigned",
@@ -103,6 +104,7 @@ function baseJob(job) {
     acceptedAt: job.offer.closedAt ?? job.createdAt,
     category: job.request.category,
     service: job.request.service,
+    services: serviceList(job.request),
     preferredTime: job.request.preferredTime,
     preferredAt: job.request.preferredAt,
     pendingRevision: pending,

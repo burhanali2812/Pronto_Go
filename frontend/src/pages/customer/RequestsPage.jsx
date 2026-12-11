@@ -13,6 +13,7 @@ import EmptyState from "../../components/ui/EmptyState.jsx";
 import Segmented from "../../components/ui/Segmented.jsx";
 import { ListSkeleton } from "../../components/ui/PageSkeleton.jsx";
 import { peek } from "../../utils/cache.js";
+import { serviceTitle } from "../../utils/requestServices.js";
 
 const OPEN = ["SUBMITTED", "SEARCHING", "NO_RESPONSE", "ACCEPTED"];
 const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
@@ -55,7 +56,7 @@ export default function RequestsPage() {
         title="My requests"
         subtitle="Follow offers, jobs and price approvals for everything you asked for."
         actions={
-          <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+          <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
             <Plus aria-hidden="true" className="h-4 w-4" /> New request
           </Link>
         }
@@ -93,7 +94,7 @@ export default function RequestsPage() {
           text={state.items.length === 0 ? "Describe a problem and verified providers nearby can send you offers." : "Requests move here as they change status."}
           action={
             state.items.length === 0 && (
-              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
                 <Plus aria-hidden="true" className="h-4 w-4" /> Request a service
               </Link>
             )
@@ -101,16 +102,16 @@ export default function RequestsPage() {
         />
       )}
       {state.status === "ready" && shown.length > 0 && (
-        <ul className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
           {shown.map((r, i) => (
             <li key={r.id} className="border-b border-line last:border-b-0">
               <Link to={`/app/requests/${r.id}`} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[i % TONES.length]}`}>
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-brand-600 ${TONES[i % TONES.length]}`}>
                   <CategoryIcon name={r.category.icon} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-semibold">{r.service?.name ?? r.category.name}</p>
+                    <p className="truncate font-semibold">{serviceTitle(r)}</p>
                     <RequestStatusBadge status={r.status} />
                   </div>
                   <p dir="auto" className="mt-1 truncate text-left text-sm text-ink-secondary">{r.description}</p>

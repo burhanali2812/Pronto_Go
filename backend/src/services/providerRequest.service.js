@@ -8,6 +8,7 @@ import { findJobForRequest } from "../repositories/job.repository.js";
 import { descriptionFor } from "./language/description.service.js";
 import { notifyCustomer } from "./matching/broadcast.service.js";
 import { httpError } from "../utils/httpError.js";
+import { serviceList } from "../utils/requestServices.js";
 
 const imageUrl = (id) => `/api/requests/images/${id}/file`;
 
@@ -20,6 +21,7 @@ export function toProviderRequest(rec, language, providerId, now = new Date()) {
     requestId: r.id,
     category: r.category,
     service: r.service,
+    services: serviceList(r),
     language,
     description: descriptionFor(r, language),
     descriptions: { original: r.description, urdu: r.descriptionUrdu, roman: r.descriptionRoman },

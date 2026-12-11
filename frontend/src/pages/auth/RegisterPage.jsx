@@ -73,7 +73,7 @@ export default function RegisterPage() {
   const pw = strength(form.password);
   return (
     <>
-      <h1 className="text-3xl font-extrabold lg:text-[28px]">Create your account</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight lg:text-[30px]">Create your account</h1>
       <p className="mt-1.5 text-ink-secondary">It takes less than a minute. Free for customers.</p>
 
       <div role="radiogroup" aria-label="Account type" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-5">
@@ -86,9 +86,9 @@ export default function RegisterPage() {
               role="radio"
               aria-checked={selected}
               onClick={() => setRole(value)}
-              className={`relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all sm:flex-col lg:gap-2 lg:p-3.5 ${selected ? "border-brand-600 bg-brand-50/60 shadow-brand/20" : "border-line bg-white hover:border-brand-200"}`}
+              className={`relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all sm:flex-col lg:gap-2 lg:p-3.5 ${selected ? "border-brand-500 bg-brand-50 shadow-brand" : "border-line/80 bg-white hover:-translate-y-px hover:border-brand-200"}`}
             >
-              <span className={`grid h-11 w-11 shrink-0 lg:h-10 lg:w-10 place-items-center rounded-xl ${selected ? "bg-brand-600 text-white" : "bg-slate-100 text-ink-secondary"}`}>
+              <span className={`grid h-11 w-11 shrink-0 lg:h-10 lg:w-10 place-items-center rounded-2xl ${selected ? "bg-brand-gradient text-white" : "bg-tone-lavender text-brand-600"}`}>
                 <Icon aria-hidden="true" className="h-5 w-5" />
               </span>
               <span className="min-w-0">
@@ -136,7 +136,7 @@ export default function RegisterPage() {
             <div className="mt-2 flex items-center gap-3" aria-live="polite">
               <div className="flex flex-1 gap-1">
                 {[1, 2, 3, 4].map((i) => (
-                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= pw.bars ? pw.cls : "bg-slate-200"}`} />
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= pw.bars ? pw.cls : "bg-line"}`} />
                 ))}
               </div>
               <span className="text-xs font-medium text-ink-secondary">{pw.label}</span>

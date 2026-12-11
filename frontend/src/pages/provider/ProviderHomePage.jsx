@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Briefcase, CalendarDays, CircleCheck, Clock, FileWarning, Inbox, MapPin, ShieldAlert, ShieldCheck, Store, Users, Wrench } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Briefcase, CalendarDays, CircleCheck, Clock, FileWarning, Inbox, MapPin, ShieldAlert, ShieldCheck, Store, Users, Wrench } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Card from "../../components/ui/Card.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
@@ -13,9 +13,9 @@ import { HERO_PHOTOS } from "../../utils/servicePhotos.js";
 import { peek } from "../../utils/cache.js";
 
 const VERIFICATION = {
-  NOT_SUBMITTED: { icon: FileWarning, tone: "bg-amber-50 text-amber-700", title: "Not verified yet", text: "Finish setup to start receiving customer requests." },
-  PENDING: { icon: Clock, tone: "bg-brand-50 text-brand-700", title: "Under review", text: "An admin is reviewing your documents." },
-  APPROVED: { icon: BadgeCheck, tone: "bg-emerald-50 text-teal", title: "Verified business", text: "You can receive eligible customer requests." },
+  NOT_SUBMITTED: { icon: FileWarning, tone: "bg-peach text-peach-ink", title: "Not verified yet", text: "Finish setup to start receiving customer requests." },
+  PENDING: { icon: Clock, tone: "bg-lilac text-lilac-ink", title: "Under review", text: "An admin is reviewing your documents." },
+  APPROVED: { icon: BadgeCheck, tone: "bg-sky-50 text-teal", title: "Verified business", text: "You can receive eligible customer requests." },
   REJECTED: { icon: ShieldAlert, tone: "bg-red-50 text-red-700", title: "Verification rejected", text: "Check the reason below, fix your details and resubmit." },
 };
 
@@ -26,11 +26,11 @@ function SetupCard({ setup }) {
   ];
   const doneCount = steps.filter((s) => s.done).length;
   return (
-    <Card className="border-brand-100 bg-brand-50/50">
-      <h2 className="font-semibold">Complete your profile</h2>
+    <Card className="border-brand-100 bg-brand-50">
+      <h2 className="font-bold">Complete your profile</h2>
       <p className="mt-1 text-sm text-ink-secondary">{doneCount} of 2 steps done</p>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white" aria-hidden="true">
-        <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(doneCount / 2) * 100}%` }} />
+        <div className="h-full rounded-full bg-brand-gradient transition-all duration-500" style={{ width: `${(doneCount / 2) * 100}%` }} />
       </div>
       <ul className="mt-3 space-y-1 text-sm">
         {steps.map((s) => (
@@ -39,7 +39,7 @@ function SetupCard({ setup }) {
           </li>
         ))}
       </ul>
-      <Link to="/provider/setup" className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 sm:w-auto">
+      <Link to="/provider/setup" className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-navy-900 px-5 text-sm font-semibold text-white shadow-lift transition-all hover:-translate-y-px hover:bg-navy-800 sm:w-auto">
         Continue setup
       </Link>
     </Card>
@@ -74,7 +74,10 @@ function OnlineCard({ provider, onChange }) {
     <Card>
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-semibold">{provider.isOnline ? "You are online" : "You are offline"}</h2>
+          <h2 className="flex items-center gap-2 font-bold">
+            <span aria-hidden="true" className={`relative h-2.5 w-2.5 rounded-full ${provider.isOnline ? "bg-lime ring-4 ring-lime/30" : "bg-ink-muted/50"}`} />
+            {provider.isOnline ? "You are online" : "You are offline"}
+          </h2>
           <p className="mt-1 text-sm text-ink-secondary">
             {!approved
               ? "You can go online after your business is verified."
@@ -90,9 +93,9 @@ function OnlineCard({ provider, onChange }) {
           aria-label="Receive customer requests"
           disabled={busy || (!approved && !provider.isOnline)}
           onClick={toggle}
-          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${provider.isOnline ? "bg-teal" : "bg-slate-300"}`}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${provider.isOnline ? "bg-navy-900" : "bg-line"}`}
         >
-          <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${provider.isOnline ? "translate-x-7" : "translate-x-1"}`} />
+          <span className={`inline-block h-6 w-6 rounded-full shadow transition-transform duration-300 ${provider.isOnline ? "translate-x-7 bg-lime" : "translate-x-1 bg-white"}`} />
         </button>
       </div>
       <Alert type="error" className="mt-3">{error}</Alert>
@@ -102,23 +105,22 @@ function OnlineCard({ provider, onChange }) {
 }
 
 const QUICK = [
-  { to: "/provider/requests", icon: Inbox, tone: "bg-brand-50 text-brand-600", title: "Review requests", text: "See what customers need" },
-  { to: "/provider/workers", icon: Users, tone: "bg-teal-50 text-teal", title: "Manage workers", text: "Check team availability" },
-  { to: "/provider/jobs", icon: Briefcase, tone: "bg-violet-50 text-violet-600", title: "Track jobs", text: "Follow every assignment" },
-  { to: "/provider/shop", icon: Store, tone: "bg-amber-50 text-amber-600", title: "Manage shop", text: "Update your catalog" },
+  { to: "/provider/requests", icon: Inbox, tone: "bg-tone-lavender", title: "Review requests", text: "See what customers need" },
+  { to: "/provider/workers", icon: Users, tone: "bg-tone-blue", title: "Manage workers", text: "Check team availability" },
+  { to: "/provider/jobs", icon: Briefcase, tone: "bg-tone-peach", title: "Track jobs", text: "Follow every assignment" },
+  { to: "/provider/shop", icon: Store, tone: "bg-tone-yellow", title: "Manage shop", text: "Update your catalog" },
 ];
 
 function Stat({ label, value, detail, icon: Icon, tone }) {
   return (
-    <div className="lift relative overflow-hidden rounded-[9px] border border-line bg-white px-4 py-4 shadow-card">
-      <span aria-hidden="true" className={`absolute -top-8 -right-8 h-24 w-24 rounded-full opacity-50 ${tone}`} />
-      <span aria-hidden="true" className={`absolute top-4 right-4 h-10 w-10 rounded-full border-2 border-dashed opacity-30 ${tone}`} />
-      <span className={`relative grid h-[33px] w-[33px] place-items-center rounded-lg ${tone}`}>
-        <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+    <div className="lift relative overflow-hidden rounded-3xl border border-line/70 bg-white p-5 shadow-card">
+      <span aria-hidden="true" className={`absolute -top-10 -right-10 h-28 w-28 rounded-full opacity-60 ${tone}`} />
+      <span className={`relative grid h-10 w-10 place-items-center rounded-full ${tone}`}>
+        <Icon aria-hidden="true" className="h-5 w-5" />
       </span>
-      <span className="mt-3.5 block text-[27px] leading-tight font-semibold tracking-tight">{value ?? "—"}</span>
-      <span className="mt-2 block text-xs font-semibold">{label}</span>
-      <span className="mt-1 block text-[11px] text-ink-muted">{detail}</span>
+      <span className="relative mt-4 block text-[34px] leading-none font-extrabold tracking-tight tabular-nums">{value ?? "—"}</span>
+      <span className="mt-2.5 block text-sm font-bold">{label}</span>
+      <span className="mt-0.5 block text-xs text-ink-muted">{detail}</span>
     </div>
   );
 }
@@ -166,25 +168,29 @@ export default function ProviderHomePage() {
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.17em] text-ink-muted uppercase">Your workspace at a glance</p>
-          <h1 className="mt-1.5 text-[28px] font-bold">Dashboard</h1>
-          <p className="mt-1 text-sm text-ink-muted">Your requests, team and jobs — all in one place.</p>
+          <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-500" /> Your workspace at a glance
+          </p>
+          <h1 className="mt-2 text-[30px] font-extrabold tracking-tight sm:text-[38px]">Dashboard</h1>
+          <p className="mt-1 text-sm text-ink-secondary sm:text-base">Your requests, team and jobs — all in one place.</p>
         </div>
-        <span className="hidden items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-xs text-ink-secondary sm:flex">
+        <span className="hidden items-center gap-2 rounded-full border border-line/70 bg-white px-4 py-2 text-xs font-semibold text-ink-secondary shadow-card sm:flex">
           <CalendarDays aria-hidden="true" className="h-4 w-4" /> {today}
         </span>
       </div>
 
-      <section className="relative mb-6 flex min-h-[237px] overflow-hidden rounded-xl border border-brand-100 bg-brand-50 p-6 sm:p-8">
+      <section className="bg-hero relative mb-6 flex min-h-[240px] overflow-hidden rounded-3xl p-6 text-white shadow-lift sm:p-8">
+        <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/4 h-60 w-60 rounded-full bg-sky/35 blur-3xl motion-safe:animate-float-slow" />
         <div className="relative z-10 flex-1">
-          <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em] text-brand-600 uppercase">
-            <span className="h-[5px] w-[5px] rounded-full bg-brand-600" /> Your day, simplified
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-white uppercase ring-1 ring-white/20">
+            <span className="h-2 w-2 rounded-full bg-lime" /> Your day, simplified
           </span>
-          <h2 className="mt-3.5 text-[26px] font-bold tracking-tight sm:text-[28px]">
+          <h2 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-[34px]">
             Welcome back, {user.fullName.split(" ")[0]}
-            <span className="text-brand-600">.</span>
+            <span className="text-lime">.</span>
           </h2>
-          <p className="mt-2 max-w-lg text-sm leading-relaxed text-ink-secondary">
+          <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/75">
             {provider.businessName ? `${provider.businessName} · ` : ""}
             {counts.requests != null
               ? `You have ${counts.requests} request${counts.requests === 1 ? "" : "s"} to review.`
@@ -192,31 +198,34 @@ export default function ProviderHomePage() {
             Pick a request, choose a worker, then send your offer.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/provider/requests" className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
-              <Inbox aria-hidden="true" className="h-[18px] w-[18px]" /> Review requests <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            <Link to="/provider/requests" className="group inline-flex min-h-11 items-center gap-3 rounded-full bg-white py-1.5 pr-1.5 pl-5 text-sm font-bold text-navy-900 shadow-lift transition-all hover:-translate-y-0.5">
+              Review requests
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-gradient text-white transition-transform group-hover:rotate-45">
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              </span>
             </Link>
-            <Link to="/provider/workers" className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-page">
-              <Users aria-hidden="true" className="h-[18px] w-[18px]" /> My workers
+            <Link to="/provider/workers" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/12 px-5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur-md transition-colors hover:bg-white/20">
+              <Users aria-hidden="true" className="h-[18px] w-[18px] text-lime" /> My workers
             </Link>
           </div>
         </div>
         <div aria-hidden="true" className="relative -m-8 hidden w-[310px] shrink-0 md:block">
-          <div className="absolute top-[-20px] left-[19px] h-[280px] w-[280px] rounded-full border border-brand-600/10" />
-          <div className="absolute top-[15px] left-[54px] h-[210px] w-[210px] rounded-full border border-brand-600/10" />
-          <div className="absolute top-[40px] left-[84px] h-[150px] w-[150px] overflow-hidden rounded-full border-[5px] border-white bg-white shadow-lift">
+          <div className="absolute top-[-20px] left-[19px] h-[280px] w-[280px] rounded-full border border-white/10" />
+          <div className="absolute top-[15px] left-[54px] h-[210px] w-[210px] rounded-full border border-white/15" />
+          <div className="absolute top-[40px] left-[84px] h-[150px] w-[150px] overflow-hidden rounded-full border-[5px] border-white/90 bg-white shadow-lift">
             <img src={HERO_PHOTOS.worker} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           </div>
-          <div className="absolute top-[22px] left-[196px] grid h-11 w-11 -rotate-[10deg] place-items-center rounded-xl bg-white text-brand-600 shadow-card motion-safe:animate-float">
+          <div className="absolute top-[22px] left-[196px] grid h-11 w-11 -rotate-[10deg] place-items-center rounded-2xl bg-lime text-lime-ink shadow-card motion-safe:animate-float">
             <Wrench className="h-5 w-5" />
           </div>
-          <div className="absolute top-[96px] right-[18px] grid h-12 w-12 rotate-12 motion-safe:animate-float-slow place-items-center rounded-xl bg-white text-emerald-600 shadow-card">
+          <div className="absolute top-[96px] right-[18px] grid h-12 w-12 rotate-12 motion-safe:animate-float-slow place-items-center rounded-2xl bg-white text-teal shadow-card">
             <CircleCheck className="h-6 w-6" />
           </div>
-          <div className="absolute top-[125px] left-[40px] grid h-12 w-12 -rotate-[9deg] motion-safe:animate-float place-items-center rounded-xl bg-white text-teal shadow-card">
+          <div className="absolute top-[125px] left-[40px] grid h-12 w-12 -rotate-[9deg] motion-safe:animate-float place-items-center rounded-2xl bg-peach text-peach-ink shadow-card">
             <Users className="h-6 w-6" />
           </div>
-          <div className="absolute top-[195px] left-[56px] flex items-center gap-2.5 rounded-lg border border-line bg-white px-3.5 py-2.5 shadow-card">
-            <ShieldCheck className="h-5 w-5 text-emerald-600" />
+          <div className="absolute top-[195px] left-[56px] flex items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2.5 text-ink shadow-card">
+            <ShieldCheck className="h-5 w-5 text-teal" />
             <div>
               <strong className="block text-[11px]">Great service. Every time.</strong>
               <small className="text-[10px] text-ink-muted">Your skills, their peace of mind.</small>
@@ -227,30 +236,34 @@ export default function ProviderHomePage() {
 
       <section aria-label="Quick actions">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-base font-bold">What would you like to do?</h2>
+          <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky" /> What would you like to do?
+          </h2>
           <span className="hidden text-xs text-ink-muted sm:inline">Your everyday shortcuts</span>
         </div>
         <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
           {QUICK.map(({ to, icon: QIcon, tone, title, text }) => (
-            <Link key={to} to={to} className="flex min-h-[88px] flex-col items-start gap-3 rounded-xl border border-line bg-white px-4 py-4 shadow-card lift hover:border-brand-600 hover:bg-brand-50 sm:flex-row sm:items-center">
-              <span className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[11px] ${tone}`}>
+            <Link key={to} to={to} className={`group flex min-h-[96px] flex-col items-start gap-3 rounded-3xl px-4 py-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:flex-row sm:items-center ${tone}`}>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
                 <QIcon aria-hidden="true" className="h-[22px] w-[22px]" />
               </span>
               <span className="min-w-0">
-                <strong className="block text-[13px] font-semibold">{title}</strong>
-                <small className="mt-1 block text-[11px] text-ink-muted">{text}</small>
+                <strong className="block text-sm font-bold">{title}</strong>
+                <small className="mt-0.5 block text-xs text-ink-secondary">{text}</small>
               </span>
-              <ArrowUpRight aria-hidden="true" className="ml-auto hidden h-[18px] w-[18px] shrink-0 text-ink-muted sm:block" />
+              <span className="ml-auto hidden h-8 w-8 shrink-0 place-items-center rounded-full bg-white/70 text-ink transition-transform group-hover:rotate-45 sm:grid">
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              </span>
             </Link>
           ))}
         </div>
       </section>
 
       <div className="stagger my-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Incoming requests" value={counts.requests} detail="Waiting for your review" icon={Inbox} tone="bg-brand-50 text-brand-600" />
-        <Stat label="Active jobs" value={counts.jobs} detail="Currently in progress" icon={Briefcase} tone="bg-teal-50 text-teal" />
-        <Stat label="Available workers" value={counts.available} detail="Ready to take a job" icon={CircleCheck} tone="bg-emerald-50 text-emerald-600" />
-        <Stat label="Team size" value={counts.workers} detail="Active workers" icon={Users} tone="bg-violet-50 text-violet-600" />
+        <Stat label="Incoming requests" value={counts.requests} detail="Waiting for your review" icon={Inbox} tone="bg-tone-lavender text-brand-600" />
+        <Stat label="Active jobs" value={counts.jobs} detail="Currently in progress" icon={Briefcase} tone="bg-tone-blue text-teal" />
+        <Stat label="Available workers" value={counts.available} detail="Ready to take a job" icon={CircleCheck} tone="bg-tone-yellow text-peach-ink" />
+        <Stat label="Team size" value={counts.workers} detail="Active workers" icon={Users} tone="bg-tone-peach text-peach-ink" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -261,20 +274,20 @@ export default function ProviderHomePage() {
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold">Services and area</h2>
+                  <h2 className="font-bold">Services and area</h2>
                   <p className="mt-1 flex items-center gap-1 text-sm text-ink-secondary">
                     <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
                     <span className="truncate">{[provider.addressLine, provider.city].filter(Boolean).join(", ")}</span>
                   </p>
                   <p className="mt-0.5 text-sm text-ink-secondary">Travels up to {provider.coverageRadiusKm} km</p>
                 </div>
-                <Link to="/provider/setup?step=business" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold hover:bg-page">
+                <Link to="/provider/setup?step=business" className="inline-flex min-h-10 items-center rounded-full border border-line/80 px-4 text-sm font-semibold transition-colors hover:bg-brand-50 hover:text-brand-700">
                   Edit
                 </Link>
               </div>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {provider.categories.map((c) => (
-                  <li key={c.id} className="inline-flex items-center gap-1.5 rounded-md bg-page px-2.5 py-1 text-xs font-medium ring-1 ring-line">
+                  <li key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-tone-lavender px-3 py-1.5 text-xs font-semibold text-lilac-ink">
                     <CategoryIcon name={c.icon} className="h-3.5 w-3.5" /> {c.name}
                   </li>
                 ))}
@@ -287,14 +300,14 @@ export default function ProviderHomePage() {
           {needsSetup && <SetupCard setup={provider.setup} />}
           <Card>
             <div className="flex items-start gap-3">
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${v.tone}`}>
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${v.tone}`}>
                 <Icon aria-hidden="true" className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold">{v.title}</h2>
+                <h2 className="text-sm font-bold">{v.title}</h2>
                 <p className="mt-1 text-xs text-ink-secondary">{v.text}</p>
                 {provider.verificationStatus === "REJECTED" && provider.verificationNote && (
-                  <p className="mt-2 rounded-md bg-red-50 p-2.5 text-xs text-red-800">Reason: {provider.verificationNote}</p>
+                  <p className="mt-2 rounded-2xl bg-red-50 p-3 text-xs text-red-800">Reason: {provider.verificationNote}</p>
                 )}
               </div>
             </div>

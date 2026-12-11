@@ -7,7 +7,7 @@ export default function WindowCountdown({ endsAt, isOpen = true }) {
     return <span className="inline-flex items-center gap-1 text-sm font-medium text-ink-muted">Closed</span>;
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-sm font-medium text-amber-700 tabular-nums">
+    <span className="inline-flex items-center gap-1 rounded-full bg-peach px-2.5 py-0.5 text-sm font-medium text-peach-ink tabular-nums">
       <Timer aria-hidden="true" className="h-4 w-4" /> {countdown.label}
     </span>
   );

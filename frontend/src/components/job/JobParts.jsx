@@ -4,16 +4,16 @@ import { formatPrice } from "../OfferCards.jsx";
 import Card from "../ui/Card.jsx";
 
 export const JOB_STATUS = {
-  ASSIGNED: { label: "Worker assigned", cls: "bg-brand-50 text-brand-700" },
-  ON_THE_WAY: { label: "On the way", cls: "bg-amber-50 text-amber-700" },
-  INSPECTION: { label: "Inspecting", cls: "bg-amber-50 text-amber-700" },
-  PRICE_APPROVAL_PENDING: { label: "New price — waiting for customer", cls: "bg-red-50 text-red-700" },
-  IN_PROGRESS: { label: "Work in progress", cls: "bg-brand-50 text-brand-700" },
-  COMPLETED: { label: "Work finished — payment due", cls: "bg-emerald-50 text-teal" },
-  PAID: { label: "Paid", cls: "bg-emerald-50 text-teal" },
-  INSPECTION_ONLY: { label: "Inspection only", cls: "bg-slate-100 text-ink-secondary" },
-  CANCELLED: { label: "Cancelled", cls: "bg-red-50 text-red-700" },
-  DISPUTED: { label: "Disputed", cls: "bg-red-50 text-red-700" },
+  ASSIGNED: { label: "Worker assigned", cls: "badge-lilac" },
+  ON_THE_WAY: { label: "On the way", cls: "badge-sky" },
+  INSPECTION: { label: "Inspecting", cls: "badge-peach" },
+  PRICE_APPROVAL_PENDING: { label: "New price — waiting for customer", cls: "badge-red" },
+  IN_PROGRESS: { label: "Work in progress", cls: "badge-lime" },
+  COMPLETED: { label: "Work finished — payment due", cls: "badge-peach" },
+  PAID: { label: "Paid", cls: "badge-green" },
+  INSPECTION_ONLY: { label: "Inspection only", cls: "badge-gray" },
+  CANCELLED: { label: "Cancelled", cls: "badge-red" },
+  DISPUTED: { label: "Disputed", cls: "badge-red" },
 };
 
 export const FINDING_LABELS = {
@@ -26,7 +26,7 @@ export const FINDING_LABELS = {
 export function JobStatusBadge({ status, paid }) {
   const s = JOB_STATUS[status] ?? JOB_STATUS.ASSIGNED;
   const label = status === "INSPECTION_ONLY" && paid ? "Inspection only — fee paid" : s.label;
-  return <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-none font-semibold before:h-[5px] before:w-[5px] before:rounded-full before:bg-current ${s.cls}`}>{label}</span>;
+  return <span className={`badge ${s.cls}`}>{label}</span>;
 }
 
 export const priceTypeLabel = (job) => (job.priceType === "ESTIMATE" ? "Estimate — final price after inspection" : "Fixed price");
@@ -70,10 +70,10 @@ export function PriceSummary({ job }) {
           <h3 className="text-sm font-medium">Price changes</h3>
           <ul className="mt-2 space-y-2 text-sm">
             {job.priceRevisions.map((r) => (
-              <li key={r.id} className="rounded-lg bg-page p-3">
+              <li key={r.id} className="rounded-2xl bg-page p-3">
                 <p className="flex flex-wrap justify-between gap-2">
                   <span className="font-medium tabular-nums">{formatPrice(r.amount)}</span>
-                  <span className={r.status === "APPROVED" ? "text-teal" : r.status === "REJECTED" ? "text-red-700" : "text-amber-700"}>
+                  <span className={r.status === "APPROVED" ? "text-teal" : r.status === "REJECTED" ? "text-red-700" : "text-peach-ink"}>
                     {r.status === "PENDING" ? "Waiting for customer" : r.status === "APPROVED" ? "Approved" : "Declined"}
                   </span>
                 </p>
@@ -94,7 +94,7 @@ export function InspectionFindings({ job }) {
       <h2 className="font-semibold">Inspection</h2>
       <ul className="mt-2 flex flex-wrap gap-2">
         {job.inspection.findings.map((f) => (
-          <li key={f} className="rounded-full bg-slate-100 px-3 py-1 text-sm">
+          <li key={f} className="rounded-full bg-tone-lavender px-3 py-1 text-sm">
             {FINDING_LABELS[f] ?? f}
           </li>
         ))}
@@ -112,7 +112,7 @@ export function JobPhotos({ photos, title = "Finished work photos" }) {
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {photos.map((p) => (
           <li key={p.id}>
-            <a href={apiFileUrl(p.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-slate-100">
+            <a href={apiFileUrl(p.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-2xl border border-line/70 bg-page">
               <img src={apiFileUrl(p.url)} alt="Finished work" loading="lazy" className="h-full w-full object-cover" />
             </a>
           </li>

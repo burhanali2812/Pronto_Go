@@ -19,7 +19,7 @@ const STEP_HINTS = ["Service, description and photos", "Address, search area and
 function validate(step, draft, options) {
   const e = {};
   if (step === 0) {
-    if (!draft.categoryId) e.categoryId = "Choose a service";
+    if (draft.services.length === 0) e.services = "Choose a service";
     if (draft.description.trim().length < options.descriptionMin) e.description = `Describe the problem in at least ${options.descriptionMin} characters`;
     if (draft.photos.some((p) => !p.id && !p.error)) e.photos = "Please wait for your photos to finish uploading";
   }
@@ -44,11 +44,12 @@ export default function NewRequestPage() {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [draft, setDraft] = useState({
-    categoryId: undefined,
-    serviceId: undefined,
+    services: [], // [{ categoryId, serviceId }], main service first
     description: "",
     usedVoice: false,
     voiceNotice: false,
+    voiceText: "",
+    voiceRoman: "",
     photos: [],
     addressId: null,
     location: { addressLine: "", city: "", latitude: null, longitude: null },
@@ -67,7 +68,7 @@ export default function NewRequestPage() {
         const def = addresses.find((a) => a.isDefault);
         setDraft((d) => ({
           ...d,
-          categoryId: preset?.id ?? d.categoryId,
+          services: preset ? [{ categoryId: preset.id, serviceId: undefined }] : d.services,
           radiusKm: options.defaultRadiusKm,
           responseWindowMinutes: options.defaultResponseWindow,
           ...(def && { addressId: def.id, location: { addressLine: def.addressLine, city: def.city ?? "", latitude: def.latitude, longitude: def.longitude } }),
@@ -94,8 +95,7 @@ export default function NewRequestPage() {
     setSubmitError("");
     try {
       const body = {
-        categoryId: draft.categoryId,
-        serviceId: draft.serviceId ?? null,
+        services: draft.services.map((s) => ({ categoryId: s.categoryId, serviceId: s.serviceId ?? null })),
         description: draft.description.trim(),
         usedVoice: draft.usedVoice,
         location: {
@@ -142,7 +142,7 @@ export default function NewRequestPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:order-2 lg:block">
-        <ol aria-label="Request steps" className="rounded-[10px] border border-line bg-white p-5 shadow-card">
+        <ol aria-label="Request steps" className="rounded-3xl border border-line/70 bg-white p-5 shadow-card">
           {STEPS.map((label, i) => {
             const done = i < step;
             const active = i === step;
@@ -160,7 +160,7 @@ export default function NewRequestPage() {
             );
           })}
         </ol>
-        <div className="rounded-[10px] border border-line bg-white p-5 shadow-card">
+        <div className="rounded-3xl border border-line/70 bg-white p-5 shadow-card">
           <p className="text-sm font-semibold">What happens next</p>
           <ul className="mt-3 space-y-3 text-sm text-ink-secondary">
             <li className="flex gap-2.5">

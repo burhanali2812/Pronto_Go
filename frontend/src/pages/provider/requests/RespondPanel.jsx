@@ -16,7 +16,7 @@ function Countdown({ endsAt, label }) {
   const c = useCountdown(endsAt);
   if (!c) return null;
   return (
-    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-sm font-medium text-amber-700 tabular-nums" aria-label={`${label}: ${c.label}`}>
+    <span className="rounded-full bg-peach px-2.5 py-0.5 text-sm font-medium text-peach-ink tabular-nums" aria-label={`${label}: ${c.label}`}>
       {c.label}
     </span>
   );
@@ -54,16 +54,16 @@ function PendingOffer({ request, onChange }) {
         <Countdown endsAt={o.expiresAt} label="Time left for the customer" />
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
-        <div className="rounded-lg bg-page p-3">
+        <div className="rounded-2xl bg-page p-3">
           <dt className="text-xs text-ink-secondary">{o.priceType === "ESTIMATE" ? "Estimate" : "Fixed price"}</dt>
           <dd className="text-lg font-bold">{formatPrice(o.priceAmount)}</dd>
           {o.priceType === "ESTIMATE" && <dd className="text-xs text-ink-secondary">Inspection fee {formatPrice(o.inspectionFee ?? 0)}</dd>}
         </div>
-        <div className="rounded-lg bg-page p-3">
+        <div className="rounded-2xl bg-page p-3">
           <dt className="text-xs text-ink-secondary">Arrival</dt>
           <dd className="font-medium">{arrivalText(o, request.preferredAt)}</dd>
         </div>
-        <div className="rounded-lg bg-page p-3">
+        <div className="rounded-2xl bg-page p-3">
           <dt className="text-xs text-ink-secondary">Worker</dt>
           <dd className="font-medium">{o.worker.fullName}</dd>
         </div>
@@ -285,7 +285,7 @@ function ChooseWorker({ request, onChange, onSkipped }) {
               role="radio"
               aria-checked={selected === w.id}
               onClick={() => setSelected(w.id)}
-              className={`flex min-h-12 items-center gap-3 rounded-xl border p-3 text-left ${selected === w.id ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-line bg-white hover:border-brand-200"}`}
+              className={`flex min-h-12 items-center gap-3 rounded-2xl border p-3 transition-all text-left ${selected === w.id ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200" : "border-line bg-white hover:border-brand-200"}`}
             >
               <HardHat aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-600" />
               <span className="min-w-0">

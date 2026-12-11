@@ -17,6 +17,7 @@ import Spinner from "../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
+import { serviceTitle, serviceNames } from "../../utils/requestServices.js";
 
 export default function RequestDetailPage() {
   const { id } = useParams();
@@ -116,9 +117,9 @@ export default function RequestDetailPage() {
       <PageHeader
         back={{ to: "/app/requests", label: "My requests" }}
         icon={() => <CategoryIcon name={r.category.icon} className="h-6 w-6" />}
-        title={r.service?.name ?? r.category.name}
+        title={serviceTitle(r)}
         badge={<RequestStatusBadge status={r.status} />}
-        subtitle={r.category.name}
+        subtitle={serviceNames(r)}
         actions={
           canCancel && (
             <Button variant="secondary" onClick={handleCancel} loading={cancelling}>
@@ -163,7 +164,7 @@ export default function RequestDetailPage() {
               <ul className="mt-4 grid grid-cols-3 gap-2">
                 {r.images.map((img) => (
                   <li key={img.id}>
-                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-page">
+                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-2xl border border-line/70 bg-page">
                       <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
                     </a>
                   </li>
@@ -177,7 +178,7 @@ export default function RequestDetailPage() {
             <dl className="mt-3 divide-y divide-line">
               {details.map(({ icon: Icon, label, value }) => (
                 <div key={label} className="flex gap-3 py-3 first:pt-1 last:pb-0">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-page text-ink-muted ring-1 ring-line">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-2xl bg-page text-ink-muted ring-1 ring-line">
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">

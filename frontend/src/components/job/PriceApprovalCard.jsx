@@ -35,12 +35,12 @@ export default function PriceApprovalCard({ job, onDecide }) {
       <p className="mt-1 text-sm text-ink-secondary">The worker checked the problem. Work starts only if you approve.</p>
 
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-lg bg-page p-3">
+        <div className="rounded-2xl bg-page p-3">
           <dt className="text-xs text-ink-secondary">Estimate in offer</dt>
           <dd className="text-lg font-semibold tabular-nums text-ink-secondary line-through">{formatPrice(job.estimatedPrice)}</dd>
         </div>
-        <div className="rounded-lg bg-amber-50 p-3">
-          <dt className="text-xs text-amber-800">New price</dt>
+        <div className="rounded-lg bg-peach p-3">
+          <dt className="text-xs text-peach-ink">New price</dt>
           <dd className="text-2xl font-bold tabular-nums">{formatPrice(rev.amount)}</dd>
         </div>
       </dl>
@@ -54,7 +54,7 @@ export default function PriceApprovalCard({ job, onDecide }) {
       {job.inspection.findings.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {job.inspection.findings.map((f) => (
-            <li key={f} className="rounded-full bg-slate-100 px-3 py-1 text-xs">
+            <li key={f} className="rounded-full bg-tone-lavender px-3 py-1 text-xs">
               {FINDING_LABELS[f] ?? f}
             </li>
           ))}
@@ -62,7 +62,7 @@ export default function PriceApprovalCard({ job, onDecide }) {
       )}
       {job.inspection.note && <p dir="auto" className="mt-2 text-sm text-ink-secondary">{job.inspection.note}</p>}
 
-      <p className="mt-4 rounded-lg bg-page p-3 text-sm">
+      <p className="mt-4 rounded-2xl bg-page p-3 text-sm">
         If you decline, no work is done and you pay only the inspection fee: <span className="font-semibold">{formatPrice(fee)}</span>
       </p>
 

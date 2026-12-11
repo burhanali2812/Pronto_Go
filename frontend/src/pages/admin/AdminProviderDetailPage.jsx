@@ -170,7 +170,7 @@ export default function AdminProviderDetailPage() {
               <div className="mt-3 grid gap-5 md:grid-cols-2">
                 {p.documents.map((d) => (
                   <figure key={d.id} className="min-w-0">
-                    <a href={apiFileUrl(d.fileUrl)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-line bg-page">
+                    <a href={apiFileUrl(d.fileUrl)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl border border-line/70 bg-page">
                       <img src={apiFileUrl(d.fileUrl)} alt={DOC_LABEL[d.type]} loading="lazy" className="max-h-80 w-full object-contain" />
                     </a>
                     <figcaption className="mt-2 text-sm font-medium">
@@ -182,7 +182,7 @@ export default function AdminProviderDetailPage() {
                     {d.ocrText && (
                       <details className="mt-1">
                         <summary className="min-h-11 cursor-pointer py-2 text-sm text-brand-600">Show text read from photo</summary>
-                        <pre className="max-h-48 overflow-auto rounded-lg bg-page p-3 text-xs whitespace-pre-wrap">{d.ocrText}</pre>
+                        <pre className="max-h-48 overflow-auto rounded-2xl bg-page p-3 text-xs whitespace-pre-wrap">{d.ocrText}</pre>
                       </details>
                     )}
                   </figure>
@@ -203,7 +203,7 @@ export default function AdminProviderDetailPage() {
             <Detail label="Submitted">{p.submittedAt ? new Date(p.submittedAt).toLocaleString() : null}</Detail>
             <Detail label="Verified">{p.verifiedAt ? new Date(p.verifiedAt).toLocaleString() : null}</Detail>
           </dl>
-          {p.verificationNote && <p className="mt-3 rounded-lg bg-page p-3 text-sm">Note to provider: {p.verificationNote}</p>}
+          {p.verificationNote && <p className="mt-3 rounded-2xl bg-page p-3 text-sm">Note to provider: {p.verificationNote}</p>}
         </Card>
 
         </div>

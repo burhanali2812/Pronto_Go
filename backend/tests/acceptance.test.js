@@ -192,8 +192,9 @@ describe("comparing, rejecting and accepting offers", () => {
     expect(jobs[0].history[0].toStatus).toBe("ASSIGNED");
     expect(await workerStatus(P.Alpha.workers[0])).toBe("ASSIGNED");
     expect((await prisma.workerReservation.findFirst({ where: { requestId, workerId: P.Alpha.workers[0] }, orderBy: { createdAt: "desc" } })).status).toBe("CONVERTED");
-    // Beta's offer (past its deadline but not yet swept) is closed and its worker freed.
-    expect((await prisma.providerOffer.findUnique({ where: { id: offers.Beta } })).status).toBe("CLOSED");
+    // Beta's offer (past its deadline) is closed by the acceptance, or already expired by a sweeper
+    // running elsewhere against the shared database (e.g. the deployed API). Either way its worker is freed.
+    expect(["CLOSED", "EXPIRED"]).toContain((await prisma.providerOffer.findUnique({ where: { id: offers.Beta } })).status);
     expect(await workerStatus(P.Beta.workers[0])).toBe("AVAILABLE");
     expect(await prisma.requestBroadcast.count({ where: { requestId, endedAt: null } })).toBe(0);
   });

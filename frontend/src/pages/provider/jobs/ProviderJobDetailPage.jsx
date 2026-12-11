@@ -10,6 +10,7 @@ import Alert from "../../../components/ui/Alert.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
+import { serviceTitle, serviceNames } from "../../../utils/requestServices.js";
 
 // View only: workers move the job, customers approve prices.
 export default function ProviderJobDetailPage() {
@@ -45,9 +46,9 @@ export default function ProviderJobDetailPage() {
       <PageHeader
         back={{ to: "/provider/jobs", label: "Jobs" }}
         icon={() => <CategoryIcon name={job.category.icon} className="h-6 w-6" />}
-        title={job.service?.name ?? job.category.name}
+        title={serviceTitle(job)}
         badge={<JobStatusBadge status={job.status} />}
-        subtitle={`${job.category.name} · view only — your worker updates each step`}
+        subtitle={`${serviceNames(job)} · view only — your worker updates each step`}
       />
       {job.pendingRevision && (
         <Alert type="info" title="Waiting for the customer" className="mb-5">
@@ -71,7 +72,7 @@ export default function ProviderJobDetailPage() {
               <ul className="mt-4 grid grid-cols-3 gap-2">
                 {job.images.map((img) => (
                   <li key={img.id}>
-                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-page">
+                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-2xl border border-line/70 bg-page">
                       <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
                     </a>
                   </li>

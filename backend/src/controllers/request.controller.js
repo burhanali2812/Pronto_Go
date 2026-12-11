@@ -24,6 +24,8 @@ export const acceptOffer = handle(async (req) => ({ request: await requestServic
 export const rejectOffer = handle(async (req) => ({ request: await requestService.rejectMyOffer(req.user.id, req.params.id, req.params.offerId) }));
 export const cancel = handle(async (req) => ({ request: await requestService.cancelMyRequest(req.user.id, req.params.id) }));
 
+export const combinable = handle(async (req) => requestService.getCombinableServices(req.validatedQuery.categoryIds));
+
 export const transcribe = handle(async (req) =>
   transcribeToUrdu(req.file.buffer, { mimeType: req.file.mimetype, filename: req.file.originalname || "voice.webm" }),
 );

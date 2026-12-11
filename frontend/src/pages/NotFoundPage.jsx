@@ -15,7 +15,7 @@ export default function NotFoundPage() {
         <p className="mt-6 text-xs font-semibold tracking-[0.17em] text-ink-muted uppercase">Error 404</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Page not found</h1>
         <p className="mt-2 text-ink-secondary">The page you are looking for does not exist or may have moved.</p>
-        <Link to="/" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+        <Link to="/" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to home
         </Link>
       </div>

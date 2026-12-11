@@ -9,6 +9,7 @@ import Alert from "../../components/ui/Alert.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
+import { serviceTitle } from "../../utils/requestServices.js";
 
 export default function WorkerPastJobsPage() {
   const [jobs, setJobs] = useState(null);
@@ -22,11 +23,11 @@ export default function WorkerPastJobsPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
-      <Link to="/worker" className="inline-flex min-h-11 items-center gap-1 text-base font-medium text-ink-secondary">
+      <Link to="/worker" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-4 text-base font-semibold text-ink-secondary shadow-card ring-1 ring-line/70">
         <ArrowLeft aria-hidden="true" className="h-5 w-5" /> Home
       </Link>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Past jobs</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tight">Past jobs</h1>
         <p className="mt-1 text-base text-ink-secondary">Jobs you have finished.</p>
       </div>
       <Alert type="error">{error}</Alert>
@@ -39,12 +40,12 @@ export default function WorkerPastJobsPage() {
       <ul className="space-y-3">
         {jobs?.map((job) => (
           <li key={job.id}>
-            <Link to={`/worker/jobs/${job.id}`} className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-card">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+            <Link to={`/worker/jobs/${job.id}`} className="flex items-center gap-4 rounded-3xl border border-line/70 bg-white p-4 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tone-lavender text-brand-600">
                 <CategoryIcon name={job.category?.icon} className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-semibold">{job.service?.name ?? job.category.name}</span>
+                <span className="block truncate text-lg font-semibold">{serviceTitle(job)}</span>
                 <span className="mt-1 block">
                   <JobStatusBadge status={job.status} paid={Boolean(job.paidAt)} />
                 </span>

@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js";
+import { categoryIdsSelect, requestCategoryIds, skilledInAll } from "../utils/requestServices.js";
 
 const ACTIVE_RESERVATION = ["PREPARING", "OFFERED"];
 
@@ -13,7 +14,7 @@ export class OfferError extends Error {
 async function assertRequestOpenForProvider(tx, providerId, requestId, now) {
   const recipient = await tx.requestRecipient.findUnique({
     where: { requestId_providerId: { requestId, providerId } },
-    select: { skippedAt: true, broadcast: { select: { endsAt: true, endedAt: true } }, request: { select: { status: true, categoryId: true, preferredTime: true } } },
+    select: { skippedAt: true, broadcast: { select: { endsAt: true, endedAt: true } }, request: { select: { status: true, categoryId: true, preferredTime: true, categories: categoryIdsSelect } } },
   });
   if (!recipient) throw new OfferError("NOT_RECIPIENT");
   const open = recipient.request.status === "SEARCHING" && !recipient.broadcast.endedAt && recipient.broadcast.endsAt > now && !recipient.skippedAt;
@@ -21,10 +22,10 @@ async function assertRequestOpenForProvider(tx, providerId, requestId, now) {
   return recipient.request;
 }
 
-// Workers this provider can reserve for a category: active account, active, AVAILABLE, skilled.
-export function listReservableWorkers(providerId, categoryId) {
+// Workers this provider can reserve for a request: active account, active, AVAILABLE, skilled in every service.
+export function listReservableWorkers(providerId, categoryIds) {
   return prisma.worker.findMany({
-    where: { providerId, isActive: true, status: "AVAILABLE", user: { status: "ACTIVE" }, skills: { some: { categoryId } } },
+    where: { providerId, isActive: true, status: "AVAILABLE", user: { status: "ACTIVE" }, AND: skilledInAll(categoryIds) },
     select: { id: true, experienceYears: true, user: { select: { fullName: true } } },
     orderBy: { createdAt: "asc" },
   });
@@ -63,7 +64,7 @@ export function reserveWorker({ providerId, requestId, workerId, preparationMinu
     if (rejected) throw new OfferError("OFFER_REJECTED");
 
     const moved = await tx.worker.updateMany({
-      where: { id: workerId, providerId, isActive: true, status: "AVAILABLE", user: { status: "ACTIVE" }, skills: { some: { categoryId: request.categoryId } } },
+      where: { id: workerId, providerId, isActive: true, status: "AVAILABLE", user: { status: "ACTIVE" }, AND: skilledInAll(requestCategoryIds(request)) },
       data: { status: "RESERVED" },
     });
     if (moved.count !== 1) throw new OfferError("WORKER_NOT_AVAILABLE");

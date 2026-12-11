@@ -52,7 +52,7 @@ export default function VoiceRecorder({ onTranscript }) {
         setState("processing");
         try {
           const result = await transcribeVoice(blob);
-          onTranscript(result.text);
+          onTranscript(result.text, result.roman || "");
           setState("idle");
         } catch (e) {
           setState("error");
@@ -95,7 +95,7 @@ export default function VoiceRecorder({ onTranscript }) {
   return (
     <div className="space-y-2">
       {state === "recording" ? (
-        <button type="button" onClick={stop} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white sm:w-auto">
+        <button type="button" onClick={stop} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-red-600 px-5 text-sm font-semibold text-white sm:w-auto">
           <Square aria-hidden="true" className="h-4 w-4 fill-current" />
           Stop recording ({mmss})
           <span className="sr-only">Recording in progress</span>
@@ -105,7 +105,7 @@ export default function VoiceRecorder({ onTranscript }) {
           type="button"
           onClick={start}
           disabled={state === "requesting" || state === "processing"}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-brand-400 bg-white px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 sm:w-auto"
         >
           {state === "processing" ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Mic aria-hidden="true" className="h-4 w-4" />}
           {state === "requesting" ? "Allow microphone…" : state === "processing" ? "Turning your voice into text…" : state === "error" ? "Try recording again" : "Speak instead (Urdu or English)"}

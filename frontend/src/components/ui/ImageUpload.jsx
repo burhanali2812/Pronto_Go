@@ -36,7 +36,7 @@ export default function ImageUpload({ label, hint, uploaded, uploading, progress
         onClick={() => inputRef.current?.click()}
         disabled={disabled || uploading}
         aria-labelledby={`${id}-label`}
-        className={`relative flex min-h-36 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed p-4 text-center transition-colors disabled:cursor-not-allowed ${shownError ? "border-red-400 bg-red-50" : uploaded ? "border-emerald-300 bg-emerald-50" : "border-line bg-white hover:border-brand-600"}`}
+        className={`relative flex min-h-36 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-dashed p-4 text-center transition-colors disabled:cursor-not-allowed ${shownError ? "border-red-400 bg-red-50" : uploaded ? "border-sky/30 bg-sky-50" : "border-line bg-white hover:border-brand-600"}`}
       >
         {preview && <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />}
         <span className="relative flex flex-col items-center gap-1">

@@ -51,11 +51,11 @@ export default function PhotoPicker({ value, onChange, max }) {
     <div>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {value.map((p) => (
-          <li key={p.key} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-slate-100">
+          <li key={p.key} className="relative aspect-square overflow-hidden rounded-2xl border border-line/70 bg-page">
             <img src={p.preview} alt="Problem photo" className={`h-full w-full object-cover ${p.id ? "" : "opacity-60"}`} />
             {!p.id && !p.error && (
               <span className="absolute inset-0 grid place-items-center text-xs font-semibold text-ink">
-                <span className="flex flex-col items-center gap-1 rounded bg-white/80 px-2 py-1">
+                <span className="flex flex-col items-center gap-1 rounded-full bg-white/80 px-2 py-1">
                   <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> {p.progress}%
                 </span>
               </span>
@@ -76,7 +76,7 @@ export default function PhotoPicker({ value, onChange, max }) {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line bg-white text-xs font-medium text-ink-secondary hover:border-brand-600 hover:text-brand-700"
+              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line bg-white text-xs font-medium text-ink-secondary hover:border-brand-600 hover:text-brand-700"
             >
               <ImagePlus aria-hidden="true" className="h-6 w-6" />
               Add photo

@@ -28,7 +28,7 @@ function Recenter({ position }) {
 export default function LocationPicker({ value, onChange, className = "" }) {
   const center = value ?? DEFAULT_CENTER;
   return (
-    <div className={`relative isolate overflow-hidden rounded-xl border border-line ${className}`}>
+    <div className={`relative isolate overflow-hidden rounded-3xl border border-line/70 ${className}`}>
       <MapContainer center={[center.lat, center.lng]} zoom={value ? 16 : 12} scrollWheelZoom={false} className="h-full w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

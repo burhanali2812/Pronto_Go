@@ -4,14 +4,14 @@ const LABELS = { name: "Name on CNIC", cnicNumber: "CNIC number", address: "Shop
 const ICON = {
   MATCH: { Icon: CheckCircle2, tone: "text-teal", text: "Matched" },
   MISMATCH: { Icon: XCircle, tone: "text-red-600", text: "Did not match" },
-  UNREADABLE: { Icon: HelpCircle, tone: "text-amber-600", text: "Could not read" },
+  UNREADABLE: { Icon: HelpCircle, tone: "text-peach-ink", text: "Could not read" },
 };
 
 // Shows the automatic check results (provider and admin views).
 export default function VerificationChecks({ checks }) {
   if (!checks) return null;
   return (
-    <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+    <ul className="divide-y divide-line rounded-2xl border border-line/70 bg-white">
       {Object.entries(LABELS).map(([key, label]) => {
         const c = checks[key];
         if (!c) return null;

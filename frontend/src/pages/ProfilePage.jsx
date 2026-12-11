@@ -16,7 +16,7 @@ function SectionTitle({ icon: Icon, title, text, children }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
       <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-tone-lavender text-brand-600">
           <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
         </span>
         <div>
@@ -164,7 +164,7 @@ function IdentityCard({ user, provider }) {
     .join("")
     .toUpperCase();
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card">
+    <div className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card">
       <div className="h-16 bg-hero" />
       <div className="-mt-8 px-5 pb-5">
         <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-white text-xl font-bold text-brand-600 ring-4 ring-white shadow-card">
@@ -195,7 +195,7 @@ function IdentityCard({ user, provider }) {
             </div>
           )}
           {provider?.verificationStatus === "APPROVED" && (
-            <div className="flex items-center gap-2 text-emerald-700">
+            <div className="flex items-center gap-2 text-teal">
               <dt className="sr-only">Verification</dt>
               <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
               <dd className="font-medium">Verified business</dd>

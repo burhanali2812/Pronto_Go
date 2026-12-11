@@ -175,7 +175,7 @@ export default function BusinessStep({ provider, onSaved }) {
           id="radius"
           value={form.coverageRadiusKm}
           onChange={(e) => set("coverageRadiusKm", Number(e.target.value))}
-          className="block min-h-11 w-full rounded-lg border border-line bg-white px-3.5 text-base sm:w-48 sm:text-sm"
+          className="block min-h-11 w-full rounded-2xl border border-line/80 bg-white px-3.5 text-base sm:w-48 sm:text-sm"
         >
           {RADIUS_OPTIONS.map((r) => (
             <option key={r} value={r}>

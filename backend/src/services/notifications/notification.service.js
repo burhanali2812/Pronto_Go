@@ -19,6 +19,7 @@ import {
 } from "../../repositories/notification.repository.js";
 import { emitToUser } from "../../sockets/emitter.js";
 import { sendPush } from "./fcm.service.js";
+import { serviceTitle } from "../../utils/requestServices.js";
 
 export const NOTIFICATION_EVENT = "notification:created";
 
@@ -85,7 +86,7 @@ export const notifyProvidersOfRequest = safely(async (providerIds, requestId) =>
   if (!providerIds.length) return;
   const [userIds, r] = await Promise.all([findProviderUserIds(providerIds), findRequestContext(requestId)]);
   if (!r) return;
-  const what = r.service?.name ?? r.category.name;
+  const what = serviceTitle(r);
   await notify(
     userIds.map((userId) => ({
       userId,

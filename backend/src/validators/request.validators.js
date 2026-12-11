@@ -5,9 +5,22 @@ import { optionalText } from "./common.js";
 const oneOf = (values, label) =>
   z.number().int().refine((v) => values.includes(v), `Choose ${label}: ${values.join(", ")}`);
 
-export const createRequestSchema = z
+const serviceItem = z
   .object({
     categoryId: z.uuid("Choose a service"),
+    serviceId: z.uuid().nullable().optional(), // problem type; null = "Something else"
+  })
+  .strict();
+
+// `services` (1–3, main service first). The single `categoryId`/`serviceId` form is still accepted.
+export const createRequestSchema = z
+  .object({
+    services: z
+      .array(serviceItem)
+      .min(1, "Choose a service")
+      .max(O.maxServicesPerRequest, `Choose up to ${O.maxServicesPerRequest} services`)
+      .optional(),
+    categoryId: z.uuid("Choose a service").optional(),
     serviceId: z.uuid().nullable().optional(),
     description: z
       .string()
@@ -32,6 +45,10 @@ export const createRequestSchema = z
   })
   .strict()
   .superRefine((d, ctx) => {
+    if (!d.services && !d.categoryId) ctx.addIssue({ code: "custom", path: ["services"], message: "Choose a service" });
+    if (d.services && new Set(d.services.map((s) => s.categoryId)).size !== d.services.length) {
+      ctx.addIssue({ code: "custom", path: ["services"], message: "Each service can be chosen once" });
+    }
     if (d.preferredTime === "SCHEDULED") {
       if (!d.preferredAt) return ctx.addIssue({ code: "custom", path: ["preferredAt"], message: "Choose a date and time" });
       const now = Date.now();
@@ -48,6 +65,16 @@ export const createRequestSchema = z
 export const expandRequestSchema = z
   .object({
     radiusKm: z.number().int().refine((v) => O.radiusOptionsKm.includes(v), "Choose a valid search area"),
+  })
+  .strict();
+
+// GET /requests/combinable?categoryIds=a,b — services already chosen (1 to max-1).
+export const combinableQuerySchema = z
+  .object({
+    categoryIds: z
+      .string()
+      .transform((s) => [...new Set(s.split(",").map((x) => x.trim()).filter(Boolean))])
+      .pipe(z.array(z.uuid("Invalid service")).min(1, "Choose a service").max(O.maxServicesPerRequest - 1)),
   })
   .strict();
 

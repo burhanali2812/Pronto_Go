@@ -23,8 +23,8 @@ function Catalog({ title, items }) {
       <ul className="mt-3 divide-y divide-line">
         {items.map((i) => (
           <li key={i.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-page">
-              {i.imageUrl ? <img src={i.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageOff aria-hidden="true" className="m-5 h-6 w-6 text-slate-300" />}
+            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-page">
+              {i.imageUrl ? <img src={i.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageOff aria-hidden="true" className="m-5 h-6 w-6 text-ink-muted/40" />}
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -71,7 +71,7 @@ export default function ShopDetailPage() {
         title={shop.name}
         badge={
           shop.isOpen && (
-            <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-emerald-700 before:h-[5px] before:w-[5px] before:rounded-full before:bg-current">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal before:h-[5px] before:w-[5px] before:rounded-full before:bg-current">
               Taking requests now
             </span>
           )
@@ -80,7 +80,7 @@ export default function ShopDetailPage() {
         actions={<FavoriteButton shopId={shop.id} favorite={shop.favorite} onChange={(favorite) => setShop((s) => ({ ...s, favorite }))} />}
       />
 
-      <div aria-hidden="true" className="relative mb-5 h-40 overflow-hidden rounded-[10px] bg-hero shadow-card sm:h-52">
+      <div aria-hidden="true" className="relative mb-5 h-40 overflow-hidden rounded-3xl bg-hero shadow-card sm:h-52">
         {cover ? <img src={cover} alt="" decoding="async" className="h-full w-full object-cover" /> : <div className="bg-dots-light absolute inset-0" />}
         <div className="absolute inset-0 bg-gradient-to-r from-navy-950/70 via-navy-950/20 to-transparent" />
         <p className="absolute bottom-4 left-5 max-w-sm text-sm font-medium text-white/90 sm:bottom-6 sm:left-7 sm:text-base">
@@ -109,7 +109,7 @@ export default function ShopDetailPage() {
             </p>
             <div className="mt-4 grid gap-2">
               {shop.phone && (
-                <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-sm font-semibold text-brand-700 hover:bg-page">
+                <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line/80 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50">
                   <Phone aria-hidden="true" className="h-4 w-4" /> Call {shop.phone}
                 </a>
               )}
@@ -117,17 +117,17 @@ export default function ShopDetailPage() {
                 href={`https://www.openstreetmap.org/?mlat=${shop.latitude}&mlon=${shop.longitude}#map=17/${shop.latitude}/${shop.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-sm font-semibold text-brand-700 hover:bg-page"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line/80 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50"
               >
                 <Navigation aria-hidden="true" className="h-4 w-4" /> Open map
               </a>
             </div>
           </Card>
 
-          <div className="rounded-[10px] bg-hero p-5 text-white shadow-card">
+          <div className="rounded-3xl bg-hero p-5 text-white shadow-card">
             <p className="font-semibold">Need something fixed?</p>
             <p className="mt-1 text-sm text-white/75">Requests go to all verified providers near you, so you can compare offers.</p>
-            <Link to="/app/request/new" className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-mint text-sm font-semibold text-navy-900 hover:opacity-90">
+            <Link to="/app/request/new" className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-full bg-white text-sm font-bold text-navy-900 shadow-lift transition-all hover:-translate-y-px">
               <Plus aria-hidden="true" className="h-4 w-4" /> Request a service
             </Link>
           </div>

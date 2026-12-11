@@ -14,6 +14,7 @@ import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
 import { peek } from "../../../utils/cache.js";
+import { serviceTitle } from "../../../utils/requestServices.js";
 
 const TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
@@ -103,23 +104,23 @@ export default function IncomingRequestsPage() {
         <EmptyState icon={Inbox} title="No open requests" text="New requests near you appear here automatically — keep this page open or turn on notifications." />
       )}
       {state.status === "ready" && state.requests.length > 0 && (
-        <ul className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
           {state.requests.map((r, i) => (
             <li key={r.requestId} className="border-b border-line last:border-b-0">
               <Link to={`/provider/requests/${r.requestId}`} className="flex gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[i % TONES.length]}`}>
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-brand-600 ${TONES[i % TONES.length]}`}>
                   <CategoryIcon name={r.category.icon} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">
-                      {r.service?.name ?? r.category.name}
-                      {!r.viewed && <span className="ml-2 rounded bg-brand-600 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-white">New</span>}
+                      {serviceTitle(r)}
+                      {!r.viewed && <span className="ml-2 rounded-full bg-brand-600 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-white">New</span>}
                     </p>
                     {r.accepted ? (
-                      <span className="rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal">Accepted</span>
+                      <span className="rounded-full bg-sky-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal">Accepted</span>
                     ) : r.pendingOffer ? (
-                      <span className="rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal">Offer sent</span>
+                      <span className="rounded-full bg-sky-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal">Offer sent</span>
                     ) : (
                       <WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />
                     )}

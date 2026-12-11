@@ -1,11 +1,13 @@
 import { prisma } from "../config/prisma.js";
+import { servicesSelect } from "../utils/requestServices.js";
 
 const KM_PER_DEG_LAT = 111.32;
 
-// Eligible providers for one request (CLAUDE.md §10.3): approved, online, active account, offers the
-// category, has an active AVAILABLE worker skilled in it, inside both the customer's radius and the
-// provider's own coverage radius, and not already notified for this request.
-export function findEligibleProviders({ requestId, categoryId, latitude, longitude, radiusKm, limit = 200 }) {
+// Eligible providers for one request (CLAUDE.md §10.3): approved, online, active account, offers every
+// requested service, has one active AVAILABLE worker skilled in all of them, inside both the customer's
+// radius and the provider's own coverage radius, and not already notified for this request.
+export function findEligibleProviders({ requestId, categoryIds, latitude, longitude, radiusKm, limit = 200 }) {
+  const n = categoryIds.length;
   const dLat = radiusKm / KM_PER_DEG_LAT;
   const dLng = radiusKm / (KM_PER_DEG_LAT * Math.max(Math.cos((latitude * Math.PI) / 180), 0.01));
   return prisma.$queryRaw`
@@ -22,13 +24,12 @@ export function findEligibleProviders({ requestId, categoryId, latitude, longitu
         AND u.status = 'ACTIVE'
         AND p.latitude BETWEEN ${latitude - dLat} AND ${latitude + dLat}
         AND p.longitude BETWEEN ${longitude - dLng} AND ${longitude + dLng}
-        AND EXISTS (SELECT 1 FROM provider_categories pc WHERE pc.provider_id = p.id AND pc.category_id = ${categoryId}::uuid)
+        AND (SELECT count(*) FROM provider_categories pc WHERE pc.provider_id = p.id AND pc.category_id = ANY(${categoryIds}::uuid[])) = ${n}::int
         AND EXISTS (
           SELECT 1 FROM workers w
-          JOIN worker_skills ws ON ws.worker_id = w.id
           JOIN users wu ON wu.id = w.user_id
-          WHERE w.provider_id = p.id AND w.is_active = true AND w.status = 'AVAILABLE'
-            AND wu.status = 'ACTIVE' AND ws.category_id = ${categoryId}::uuid
+          WHERE w.provider_id = p.id AND w.is_active = true AND w.status = 'AVAILABLE' AND wu.status = 'ACTIVE'
+            AND (SELECT count(*) FROM worker_skills ws WHERE ws.worker_id = w.id AND ws.category_id = ANY(${categoryIds}::uuid[])) = ${n}::int
         )
         AND NOT EXISTS (SELECT 1 FROM request_recipients rr WHERE rr.request_id = ${requestId}::uuid AND rr.provider_id = p.id)
     ) candidates
@@ -137,6 +138,7 @@ const providerRequestSelect = (providerId) => ({
       categoryId: true,
       category: { select: { id: true, name: true, slug: true, icon: true } },
       service: { select: { id: true, name: true } },
+      categories: servicesSelect,
       images: { orderBy: { sortOrder: "asc" }, select: { id: true, width: true, height: true } },
       offers: { where: { providerId, status: "PENDING" }, select: { id: true, expiresAt: true }, take: 1 },
       job: { select: { providerId: true, status: true } },
@@ -160,6 +162,12 @@ export function listOpenRequestsForProvider(providerId, now = new Date()) {
     take: 50,
     select: providerRequestSelect(providerId),
   });
+}
+
+export function findRequestCategoryIds(requestId) {
+  return prisma.requestCategory
+    .findMany({ where: { requestId }, orderBy: { position: "asc" }, select: { categoryId: true } })
+    .then((rows) => rows.map((r) => r.categoryId));
 }
 
 export function findRecipient(providerId, requestId) {

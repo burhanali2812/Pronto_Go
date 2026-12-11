@@ -19,7 +19,7 @@ function OfferCard({ offer, preferredAt, cheapest, onAccept, onReject, busyId })
   if (expired) return null; // the server expires it within seconds; hide it now
 
   return (
-    <li className="rounded-xl border border-line bg-white p-4">
+    <li className="rounded-3xl border border-line/70 bg-white p-4 transition-shadow hover:shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-semibold">
@@ -34,7 +34,7 @@ function OfferCard({ offer, preferredAt, cheapest, onAccept, onReject, busyId })
         </div>
         {countdown && (
           <span
-            className={`rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums ${countdown.seconds <= 15 ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}
+            className={`rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums ${countdown.seconds <= 15 ? "bg-red-50 text-red-700" : "bg-peach text-peach-ink"}`}
             aria-label={`${countdown.seconds} seconds left to decide`}
           >
             0:{String(Math.min(countdown.seconds, 59)).padStart(2, "0")}
@@ -44,7 +44,7 @@ function OfferCard({ offer, preferredAt, cheapest, onAccept, onReject, busyId })
 
       <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <p className="text-2xl font-bold">{formatPrice(offer.priceAmount)}</p>
-        {cheapest && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-teal">Lowest price</span>}
+        {cheapest && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-teal">Lowest price</span>}
       </div>
       <p className="text-xs text-ink-muted">
         {offer.priceType === "ESTIMATE"
@@ -62,7 +62,7 @@ function OfferCard({ offer, preferredAt, cheapest, onAccept, onReject, busyId })
         </li>
       </ul>
       {offer.note && (
-        <p dir="auto" className="mt-2 rounded-lg bg-page p-2.5 text-sm">
+        <p dir="auto" className="mt-2 rounded-2xl bg-page p-2.5 text-sm">
           {offer.note}
         </p>
       )}

@@ -93,7 +93,7 @@ function ItemRow({ item, onChange, onDelete }) {
 
   if (editing) {
     return (
-      <li className="rounded-xl border border-brand-100 bg-brand-50/40 p-4">
+      <li className="rounded-3xl bg-brand-50 p-4">
         <ItemForm
           initial={{ type: item.type, name: item.name, description: item.description ?? "", price: item.priceAmount != null ? String(item.priceAmount) : "" }}
           saveLabel="Save changes"
@@ -108,10 +108,10 @@ function ItemRow({ item, onChange, onDelete }) {
   }
 
   return (
-    <li className={`rounded-[10px] border border-line bg-white p-4 shadow-card ${item.isActive ? "" : "opacity-70"}`}>
+    <li className={`rounded-3xl border border-line/70 bg-white p-4 shadow-card ${item.isActive ? "" : "opacity-70"}`}>
       <div className="flex gap-3">
-        <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-page">
-          {item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full object-cover" /> : <ImageOff aria-hidden="true" className="m-7 h-6 w-6 text-slate-300" />}
+        <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-page">
+          {item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full object-cover" /> : <ImageOff aria-hidden="true" className="m-7 h-6 w-6 text-ink-muted/40" />}
           {busy && (
             <span className="absolute inset-0 grid place-items-center bg-white/70 text-brand-600">
               <Spinner />
@@ -124,7 +124,7 @@ function ItemRow({ item, onChange, onDelete }) {
             <span className="text-sm font-semibold">{item.priceAmount != null ? formatPrice(item.priceAmount) : <span className="font-normal text-ink-muted">Price on request</span>}</span>
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-            <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${item.type === "SERVICE" ? "bg-brand-50 text-brand-700" : "bg-amber-50 text-amber-700"}`}>
+            <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${item.type === "SERVICE" ? "bg-brand-50 text-brand-700" : "bg-peach text-peach-ink"}`}>
               {item.type === "SERVICE" ? "Service" : "Product"}
             </span>
             {!item.isActive && <span>Hidden from customers</span>}
@@ -215,7 +215,7 @@ export default function MyShopPage() {
         icon={Store}
         title="My shop"
         badge={
-          <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] leading-none font-semibold before:h-[5px] before:w-[5px] before:rounded-full before:bg-current ${shop.visible ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+          <span className={`badge ${shop.visible ? "bg-sky-50 text-teal" : "bg-peach text-peach-ink"}`}>
             {shop.visible ? "Visible to customers" : "Not visible yet"}
           </span>
         }
@@ -279,7 +279,7 @@ export default function MyShopPage() {
         <aside className="space-y-5 xl:sticky xl:top-24">
           <Card>
             <div className="mb-3 flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-50 text-brand-600">
+              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-tone-lavender text-brand-600">
                 <Store aria-hidden="true" className="h-[18px] w-[18px]" />
               </span>
               <h2 className="font-semibold">About your business</h2>

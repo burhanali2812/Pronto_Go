@@ -38,11 +38,11 @@ function ShopCover({ shop }) {
 function ShopCard({ shop, onFavorite, index }) {
   return (
     <li className="relative">
-      <Link to={`/app/shops/${shop.id}`} className="group flex h-full flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-card lift hover:border-brand-200">
+      <Link to={`/app/shops/${shop.id}`} className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card lift hover:border-brand-200">
         <ShopCover shop={shop} />
         <span className="flex flex-1 flex-col p-4 sm:p-5">
         <span className="flex items-start gap-3">
-          <span className={`relative -mt-11 grid h-14 w-14 shrink-0 place-items-center rounded-xl text-brand-600 shadow-card ring-4 ring-white ${TONES[index % TONES.length]}`}>
+          <span className={`relative -mt-11 grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-brand-600 shadow-card ring-4 ring-white ${TONES[index % TONES.length]}`}>
             <CategoryIcon name={shop.categories[0]?.icon} />
           </span>
           <span className="min-w-0">
@@ -66,7 +66,7 @@ function ShopCard({ shop, onFavorite, index }) {
             <Package aria-hidden="true" className="h-3.5 w-3.5" /> {shop.itemCount} {shop.itemCount === 1 ? "item" : "items"}
           </span>
           {shop.isOpen && (
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2 py-1 text-[11px] leading-none font-semibold text-emerald-700 before:h-[5px] before:w-[5px] before:rounded-full before:bg-current">
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2 py-1 text-[11px] leading-none font-semibold text-teal before:h-[5px] before:w-[5px] before:rounded-full before:bg-current">
               Taking requests
             </span>
           )}
@@ -175,7 +175,7 @@ export default function ShopsPage() {
       />
 
       {tab === "nearby" && (
-        <div className="mb-5 space-y-4 rounded-[10px] border border-line bg-white p-4 shadow-card sm:p-5">
+        <div className="mb-5 space-y-4 rounded-3xl border border-line/70 bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Near</span>
             <button
@@ -183,7 +183,7 @@ export default function ShopsPage() {
               onClick={useMyLocation}
               disabled={locating}
               aria-pressed={place?.label === "My location"}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium ${place?.label === "My location" ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-line bg-white text-ink-secondary hover:text-ink"}`}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-all ${place?.label === "My location" ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line bg-white text-ink-secondary hover:text-ink"}`}
             >
               {locating ? <Spinner className="h-4 w-4" /> : <LocateFixed aria-hidden="true" className="h-4 w-4" />} My location
             </button>
@@ -195,7 +195,7 @@ export default function ShopsPage() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => choose({ label: a.label, latitude: a.latitude, longitude: a.longitude })}
-                  className={`inline-flex min-h-10 max-w-[14rem] items-center gap-2 truncate rounded-lg border px-3.5 text-sm font-medium ${on ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-line bg-white text-ink-secondary hover:text-ink"}`}
+                  className={`inline-flex min-h-10 max-w-[14rem] items-center gap-2 truncate rounded-full border px-4 text-sm font-semibold transition-all ${on ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line bg-white text-ink-secondary hover:text-ink"}`}
                 >
                   <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" /> <span className="truncate">{a.label}</span>
                 </button>
@@ -219,10 +219,10 @@ export default function ShopsPage() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by shop name"
                   maxLength={80}
-                  className="min-h-11 w-full rounded-md border border-line bg-white pr-3 pl-9 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 focus:outline-none"
+                  className="min-h-11 w-full rounded-full border border-line/80 bg-white pr-3 pl-9 text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none"
                 />
               </label>
-              <button type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+              <button type="submit" className="min-h-11 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
                 Search
               </button>
             </form>
@@ -232,7 +232,7 @@ export default function ShopsPage() {
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="min-h-11 w-full rounded-md border border-line bg-white px-3 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 focus:outline-none"
+                  className="min-h-11 w-full rounded-full border border-line/80 bg-white px-3 text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none"
                 >
                   <option value="">All categories</option>
                   {categories.map((c) => (

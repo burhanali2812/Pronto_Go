@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js";
+import { servicesSelect } from "../utils/requestServices.js";
 
 export const ACTIVE_JOB_STATUSES = ["ASSIGNED", "ON_THE_WAY", "INSPECTION", "PRICE_APPROVAL_PENDING", "IN_PROGRESS", "COMPLETED"];
 
@@ -46,6 +47,7 @@ const jobSelect = {
       preferredAt: true,
       category: { select: { id: true, name: true, icon: true } },
       service: { select: { id: true, name: true } },
+      categories: servicesSelect,
       images: { orderBy: { sortOrder: "asc" }, select: { id: true, width: true, height: true } },
     },
   },

@@ -12,5 +12,7 @@ export const REQUEST_OPTIONS = {
   scheduleMinLeadMinutes: 30,
   scheduleMaxDays: 14,
   maxOpenRequests: 3,
+  // Services in one request (decision 2026-12-12); 2+ only when a provider offers them together.
+  maxServicesPerRequest: 3,
   orphanImageMaxAgeHours: 24,
 };

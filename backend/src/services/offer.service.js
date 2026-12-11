@@ -23,6 +23,7 @@ import { notifyCustomer } from "./matching/broadcast.service.js";
 import { OFFER_EVENTS, announceReleased, announceWorker } from "./offerEvents.js";
 import { emitToProviders, emitToUser } from "../sockets/emitter.js";
 import { httpError } from "../utils/httpError.js";
+import { requestCategoryIds } from "../utils/requestServices.js";
 
 const MESSAGES = {
   NOT_RECIPIENT: [404, "Request not found"],
@@ -79,7 +80,7 @@ export async function listWorkersForRequest(userId, requestId) {
   const provider = await requireApprovedProvider(userId);
   const rec = await findRecipient(provider.id, requestId);
   if (!rec) throw httpError(404, "Request not found");
-  const workers = await listReservableWorkers(provider.id, rec.request.categoryId);
+  const workers = await listReservableWorkers(provider.id, requestCategoryIds(rec.request));
   return workers.map((w) => ({ id: w.id, fullName: w.user.fullName, experienceYears: w.experienceYears }));
 }
 

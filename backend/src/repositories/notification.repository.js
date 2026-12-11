@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js";
+import { servicesSelect } from "../utils/requestServices.js";
 
 const select = { id: true, type: true, title: true, body: true, link: true, entityType: true, entityId: true, readAt: true, createdAt: true };
 
@@ -63,7 +64,7 @@ export function findProviderUserIds(providerIds) {
 export function findRequestContext(requestId) {
   return prisma.serviceRequest.findUnique({
     where: { id: requestId },
-    select: { id: true, customerId: true, city: true, category: { select: { name: true } }, service: { select: { name: true } } },
+    select: { id: true, customerId: true, city: true, category: { select: { name: true } }, service: { select: { name: true } }, categories: servicesSelect },
   });
 }
 

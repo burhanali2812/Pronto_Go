@@ -9,6 +9,7 @@ import { setMyAvailability } from "../../services/worker.service.js";
 import { getErrorMessage } from "../../services/api.js";
 import Alert from "../../components/ui/Alert.jsx";
 import { peek } from "../../utils/cache.js";
+import { serviceTitle } from "../../utils/requestServices.js";
 
 // Deliberately simple: large text, one big button, no menus.
 export default function WorkerHomePage() {
@@ -51,39 +52,42 @@ export default function WorkerHomePage() {
   }
 
   const STATUS_PILL = {
-    AVAILABLE: ["Ready for jobs", "bg-emerald-50 text-emerald-700"],
-    OFFLINE: ["Off duty", "bg-page text-ink-secondary ring-1 ring-line"],
-    RESERVED: ["Reserved for an offer", "bg-amber-50 text-amber-700"],
-    ASSIGNED: ["On a job", "bg-brand-50 text-brand-700"],
-    BUSY: ["On a job", "bg-brand-50 text-brand-700"],
+    AVAILABLE: ["Ready for jobs", "bg-lime text-lime-ink"],
+    OFFLINE: ["Off duty", "bg-page text-ink-secondary"],
+    RESERVED: ["Reserved for an offer", "bg-peach text-peach-ink"],
+    ASSIGNED: ["On a job", "bg-lilac text-lilac-ink"],
+    BUSY: ["On a job", "bg-sky-50 text-mint-700"],
   };
   const [pillText, pillTone] = STATUS_PILL[status] ?? STATUS_PILL.OFFLINE;
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
-      <section className="flex items-center gap-4 rounded-xl border border-line bg-white p-5 shadow-card">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-50 text-xl font-bold text-brand-600">
+      <section className="bg-hero relative flex items-center gap-4 overflow-hidden rounded-3xl p-5 text-white shadow-lift sm:p-6">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -bottom-16 h-44 w-44 rounded-full bg-sky/40 blur-3xl" />
+        <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-xl font-extrabold text-navy-900 ring-4 ring-white/20">
           {user.fullName.trim().charAt(0).toUpperCase()}
         </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-bold">Hello, {user.fullName.split(" ")[0]}</h1>
-          {worker?.provider && <p className="truncate text-base text-ink-secondary">You work with {worker.provider.businessName}</p>}
+        <div className="relative min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-extrabold tracking-tight">Hello, {user.fullName.split(" ")[0]} 👋</h1>
+          {worker?.provider && <p className="truncate text-base text-white/75">You work with {worker.provider.businessName}</p>}
         </div>
-        <span className={`hidden shrink-0 rounded-md px-2.5 py-1.5 text-xs font-semibold sm:inline ${pillTone}`}>{pillText}</span>
+        <span className={`relative hidden shrink-0 rounded-full px-3 py-1.5 text-xs font-bold sm:inline ${pillTone}`}>{pillText}</span>
       </section>
 
       {jobs?.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold">{jobs.length === 1 ? "Your job" : "Your jobs"}</h2>
+          <h2 className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky" /> {jobs.length === 1 ? "Your job" : "Your jobs"}
+          </h2>
           <ul className="space-y-3">
             {jobs.map((job) => (
               <li key={job.id}>
-                <Link to={`/worker/jobs/${job.id}`} className="block rounded-xl border border-brand-100 bg-white p-5 shadow-card hover:border-brand-600">
+                <Link to={`/worker/jobs/${job.id}`} className="block rounded-3xl border border-line/70 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white shadow-brand">
                       <Wrench aria-hidden="true" className="h-6 w-6" />
                     </span>
-                    <span className="min-w-0 flex-1 text-lg font-bold">{job.service?.name ?? job.category.name}</span>
+                    <span className="min-w-0 flex-1 text-lg font-bold">{serviceTitle(job)}</span>
                     <ChevronRight aria-hidden="true" className="h-6 w-6 shrink-0 text-brand-600" />
                   </div>
                   <p className="mt-3 flex items-start gap-2 text-base text-ink-secondary">
@@ -93,14 +97,14 @@ export default function WorkerHomePage() {
                   <div className="mt-3">
                     <JobStatusBadge status={job.status} />
                   </div>
-                  <span className="mt-4 flex min-h-14 items-center justify-center rounded-lg bg-brand-600 text-lg font-bold text-white">Open job</span>
+                  <span className="mt-4 flex min-h-14 items-center justify-center rounded-full bg-navy-900 text-lg font-bold text-white shadow-lift">Open job</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
       ) : onJob ? (
-        <section className="rounded-xl border border-brand-100 bg-brand-50 p-7 text-center">
+        <section className="rounded-3xl bg-tone-lavender p-7 text-center">
           <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-white text-brand-600 shadow-card">
             <Wrench aria-hidden="true" className="h-10 w-10" />
           </span>
@@ -110,8 +114,8 @@ export default function WorkerHomePage() {
           </p>
         </section>
       ) : (
-        <section className={`rounded-xl border p-7 text-center ${available ? "border-emerald-200 bg-emerald-50" : "border-line bg-white shadow-card"}`}>
-          <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full shadow-card ${available ? "bg-white text-emerald-600" : "bg-page text-ink-muted"}`}>
+        <section className={`rounded-3xl p-7 text-center transition-colors ${available ? "bg-tone-blue" : "border border-line/70 bg-white shadow-card"}`}>
+          <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full shadow-card ${available ? "bg-white text-teal motion-safe:animate-float" : "bg-page text-ink-muted"}`}>
             {available ? <Briefcase aria-hidden="true" className="h-10 w-10" /> : <Coffee aria-hidden="true" className="h-10 w-10" />}
           </span>
           <h2 className="mt-4 text-xl font-bold">{available ? "You are ready for jobs" : "You are off duty"}</h2>
@@ -122,7 +126,7 @@ export default function WorkerHomePage() {
             type="button"
             onClick={toggle}
             disabled={busy}
-            className={`mt-6 min-h-14 w-full rounded-lg text-lg font-bold disabled:opacity-60 ${available ? "border border-line bg-white text-ink hover:bg-page" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
+            className={`mt-6 min-h-14 w-full rounded-full text-lg font-bold transition-all disabled:opacity-60 ${available ? "border border-line bg-white text-ink hover:bg-page" : "bg-navy-900 text-white shadow-lift hover:-translate-y-0.5 hover:bg-navy-800"}`}
           >
             {busy ? "Please wait…" : available ? "Go off duty" : "I am ready for jobs"}
           </button>
@@ -130,8 +134,8 @@ export default function WorkerHomePage() {
       )}
 
       <Alert type="error">{error}</Alert>
-      <Link to="/worker/jobs/past" className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white px-5 shadow-card hover:bg-page">
-        <span className="grid h-10 w-10 place-items-center rounded-lg bg-page text-ink-secondary ring-1 ring-line">
+      <Link to="/worker/jobs/past" className="group flex min-h-16 items-center gap-3 rounded-3xl border border-line/70 bg-white px-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-peach text-peach-ink">
           <History aria-hidden="true" className="h-5 w-5" />
         </span>
         <span className="flex-1 text-lg font-semibold">Past jobs</span>

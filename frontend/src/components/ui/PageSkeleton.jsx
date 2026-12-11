@@ -1,10 +1,10 @@
 // Placeholder shown while a page's code or data is loading — feels faster than a spinner.
 export function ListSkeleton({ rows = 4, label = "Loading…" }) {
   return (
-    <div role="status" aria-label={label} className="overflow-hidden rounded-[10px] border border-line bg-white shadow-card">
+    <div role="status" aria-label={label} className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-4 border-b border-line px-5 py-4 last:border-b-0">
-          <span className="skeleton h-11 w-11 shrink-0 !rounded-xl" />
+          <span className="skeleton h-11 w-11 shrink-0 !rounded-2xl" />
           <span className="min-w-0 flex-1 space-y-2">
             <span className="skeleton block h-3.5 w-2/5" />
             <span className="skeleton block h-3 w-4/5" />
@@ -25,7 +25,7 @@ export default function PageSkeleton({ standalone = false }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="skeleton block h-24 !rounded-[10px]" />
+          <span key={i} className="skeleton block h-24 !rounded-3xl" />
         ))}
       </div>
       <ListSkeleton rows={3} label="Loading page" />

@@ -6,7 +6,6 @@ import {
   createPendingImage,
   createRequestWithImages,
   deleteImageRow,
-  findActiveCategory,
   findActiveServiceInCategory,
   findCustomerRequest,
   findImageById,
@@ -15,6 +14,8 @@ import {
   listCustomerRequests,
 } from "../repositories/request.repository.js";
 import { countAddressesByUser } from "../repositories/address.repository.js";
+import { countActiveCategoriesByIds, findCombinableCategoryIds, isCombinationOffered } from "../repositories/category.repository.js";
+import { serviceList } from "../utils/requestServices.js";
 import { MAX_ADDRESSES } from "./address.service.js";
 import { deleteStoredImage, fetchPrivateImage, storePrivateImage } from "./storage/storage.service.js";
 import { isVoiceEnabled } from "./speech/speech.service.js";
@@ -36,6 +37,7 @@ export function toRequest(r) {
     status: r.status,
     category: r.category,
     service: r.service,
+    services: serviceList(r),
     description: r.description,
     usedVoice: r.usedVoice,
     location: { addressLine: r.addressLine, city: r.city, latitude: r.latitude, longitude: r.longitude },
@@ -76,6 +78,11 @@ async function withActivity(r, known) {
   };
 }
 
+// Services that can be added to the customer's current choice (decision 2026-12-12).
+export async function getCombinableServices(selectedIds) {
+  return { categoryIds: await findCombinableCategoryIds(selectedIds) };
+}
+
 export function getRequestOptions() {
   return {
     radiusOptionsKm: O.radiusOptionsKm,
@@ -83,6 +90,7 @@ export function getRequestOptions() {
     responseWindowOptions: O.responseWindowOptions,
     defaultResponseWindow: O.defaultResponseWindow,
     maxImages: O.maxImages,
+    maxServices: O.maxServicesPerRequest,
     descriptionMin: O.descriptionMin,
     descriptionMax: O.descriptionMax,
     scheduleMinLeadMinutes: O.scheduleMinLeadMinutes,
@@ -140,17 +148,28 @@ export async function cleanupOrphanImages() {
 
 export async function createRequest(customerId, input) {
   const { saveAsLabel, ...location } = input.location;
+  const items = (input.services ?? [{ categoryId: input.categoryId, serviceId: input.serviceId }]).map((s) => ({
+    categoryId: s.categoryId,
+    serviceId: s.serviceId ?? null,
+  }));
+  const categoryIds = items.map((s) => s.categoryId);
   // Independent checks and the description conversion run in parallel (remote DB latency).
-  const [category, service, openCount, addressCount, versions] = await Promise.all([
-    findActiveCategory(input.categoryId),
-    input.serviceId ? findActiveServiceInCategory(input.serviceId, input.categoryId) : null,
+  const [activeCount, problemTypes, offeredTogether, openCount, addressCount, versions] = await Promise.all([
+    countActiveCategoriesByIds(categoryIds),
+    Promise.all(items.map((s) => (s.serviceId ? findActiveServiceInCategory(s.serviceId, s.categoryId) : true))),
+    categoryIds.length > 1 ? isCombinationOffered(categoryIds) : true,
     countOpenRequests(customerId),
     saveAsLabel ? countAddressesByUser(customerId) : 0,
     buildDescriptionVersions(input.description),
   ]);
-  if (!category) throw httpError(400, "This service is not available", [{ field: "categoryId", message: "Choose a service" }]);
-  if (input.serviceId && !service) {
+  if (activeCount !== categoryIds.length) throw httpError(400, "This service is not available", [{ field: "services", message: "Choose a service" }]);
+  if (problemTypes.some((t) => !t)) {
     throw httpError(400, "Choose a problem type from this service", [{ field: "serviceId", message: "Invalid problem type" }]);
+  }
+  if (!offeredTogether) {
+    throw httpError(400, "No business offers all of these services together yet. Remove one and send it as a separate request.", [
+      { field: "services", message: "These services cannot be combined" },
+    ]);
   }
   if (openCount >= O.maxOpenRequests) {
     throw httpError(409, `You already have ${O.maxOpenRequests} open requests. Cancel one or wait for it to finish.`);
@@ -163,8 +182,9 @@ export async function createRequest(customerId, input) {
 
   const data = {
     customerId,
-    categoryId: input.categoryId,
-    serviceId: input.serviceId ?? null,
+    categoryId: items[0].categoryId,
+    serviceId: items[0].serviceId,
+    categories: { create: items.map((s, position) => ({ categoryId: s.categoryId, serviceId: s.serviceId, position })) },
     description: input.description,
     ...versions,
     usedVoice: input.usedVoice,

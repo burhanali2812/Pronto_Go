@@ -31,7 +31,7 @@ function StepIndicator({ current }) {
           <li
             key={label}
             aria-current={active ? "step" : undefined}
-            className={`flex items-center gap-3 rounded-[10px] border bg-white p-3 sm:p-4 ${active ? "border-brand-600 ring-1 ring-brand-600" : "border-line"}`}
+            className={`flex items-center gap-3 rounded-3xl border bg-white p-3 sm:p-4 ${active ? "border-brand-600 ring-1 ring-brand-600" : "border-line"}`}
           >
             <span
               className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? "bg-teal text-white" : active ? "bg-brand-600 text-white" : "bg-page text-ink-muted"}`}
@@ -69,7 +69,7 @@ function Result({ provider, onFix }) {
       </div>
       {!approved && <VerificationChecks checks={provider.verificationChecks} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Link to="/provider" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+        <Link to="/provider" className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
           Go to dashboard
         </Link>
         {!approved && (

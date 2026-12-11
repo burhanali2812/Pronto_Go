@@ -13,6 +13,7 @@ import WindowCountdown from "../../../components/WindowCountdown.jsx";
 import RespondPanel from "./RespondPanel.jsx";
 import JobSummaryCard from "../../../components/JobSummaryCard.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
+import { serviceTitle, serviceNames } from "../../../utils/requestServices.js";
 
 export default function IncomingRequestDetailPage() {
   const { id } = useParams();
@@ -62,8 +63,8 @@ export default function IncomingRequestDetailPage() {
       <PageHeader
         back={{ to: "/provider/requests", label: "Incoming requests" }}
         icon={() => <CategoryIcon name={r.category.icon} className="h-6 w-6" />}
-        title={r.service?.name ?? r.category.name}
-        subtitle={r.category.name}
+        title={serviceTitle(r)}
+        subtitle={serviceNames(r)}
         actions={<WindowCountdown endsAt={r.windowEndsAt} isOpen={r.isOpen} />}
       />
 
@@ -96,7 +97,7 @@ export default function IncomingRequestDetailPage() {
               <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {r.images.map((img) => (
                   <li key={img.id}>
-                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-line bg-page">
+                    <a href={apiFileUrl(img.url)} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-2xl border border-line/70 bg-page">
                       <img src={apiFileUrl(img.url)} alt="Problem photo" loading="lazy" className="h-full w-full object-cover" />
                     </a>
                   </li>
@@ -109,7 +110,7 @@ export default function IncomingRequestDetailPage() {
             <h2 className="text-sm font-bold">Job details</h2>
             <dl className="mt-3 grid gap-4 sm:grid-cols-2">
               <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-page text-ink-muted ring-1 ring-line">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-page text-ink-muted ring-1 ring-line">
                   <MapPin aria-hidden="true" className="h-4 w-4" />
                 </span>
                 <div>
@@ -120,7 +121,7 @@ export default function IncomingRequestDetailPage() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-page text-ink-muted ring-1 ring-line">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-page text-ink-muted ring-1 ring-line">
                   <Clock aria-hidden="true" className="h-4 w-4" />
                 </span>
                 <div>

@@ -5,6 +5,7 @@ import {
   closeOpenBroadcasts,
   findDueBroadcasts,
   findEligibleProviders,
+  findRequestCategoryIds,
   getActivityCounts,
   listRecipientProviderIds,
   startRound,
@@ -12,6 +13,7 @@ import {
 import { closeOffersForRequest } from "../../repositories/offer.repository.js";
 import { emitToProviders, emitToUser } from "../../sockets/emitter.js";
 import { announceReleased } from "../offerEvents.js";
+import { requestCategoryIds } from "../../utils/requestServices.js";
 
 export const EVENTS = {
   requestNew: "request:new", // to providers: a new request is available
@@ -31,10 +33,16 @@ function notifyCustomerInBackground(customerId, requestId) {
 
 // Finds newly eligible providers and starts the next round. `allowedStatuses` are the request
 // statuses the round may start from (SUBMITTED for the first round; NO_RESPONSE/SEARCHING to expand).
+async function categoryIdsFor(request) {
+  if (request.categories?.length) return requestCategoryIds(request);
+  const ids = await findRequestCategoryIds(request.id);
+  return ids.length ? ids : [request.categoryId];
+}
+
 export async function broadcastRound(request, { radiusKm, allowedStatuses }) {
   const providers = await findEligibleProviders({
     requestId: request.id,
-    categoryId: request.categoryId,
+    categoryIds: await categoryIdsFor(request),
     latitude: request.latitude,
     longitude: request.longitude,
     radiusKm,

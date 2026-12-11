@@ -178,6 +178,7 @@ model ServiceCategory {
   providers       ProviderCategory[]
   workerSkills    WorkerSkill[]
   serviceRequests ServiceRequest[]
+  requestServices RequestCategory[]
 
   @@index([isActive, sortOrder])
   @@map("service_categories")
@@ -193,8 +194,9 @@ model Service {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  category ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  requests ServiceRequest[]
+  category        ServiceCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  requests        ServiceRequest[]
+  requestServices RequestCategory[]
 
   @@unique([categoryId, name])
   @@map("services")
@@ -358,6 +360,7 @@ model ServiceRequest {
   customer     User                @relation(fields: [customerId], references: [id], onDelete: Restrict)
   category     ServiceCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   service      Service?            @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  categories   RequestCategory[]
   images       RequestImage[]
   broadcasts   RequestBroadcast[]
   recipients   RequestRecipient[]
@@ -371,6 +374,24 @@ model ServiceRequest {
   @@index([categoryId, status])
   @@index([latitude, longitude])
   @@map("service_requests")
+}
+
+// Every service a request is for (decision 2026-12-12: up to 3 per request). Position 0 is the main service,
+// which is also kept in service_requests.category_id / service_id. Only providers that offer all of them,
+// with one worker skilled in all of them, receive the request.
+model RequestCategory {
+  requestId  String  @map("request_id") @db.Uuid
+  categoryId String  @map("category_id") @db.Uuid
+  serviceId  String? @map("service_id") @db.Uuid // problem type; null = "Other"
+  position   Int     @default(0) @db.SmallInt
+
+  request  ServiceRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  service  Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@id([requestId, categoryId])
+  @@index([categoryId])
+  @@map("request_categories")
 }
 
 // Problem photos in Cloudinary (type "authenticated"). Uploaded before submission (requestId null),
