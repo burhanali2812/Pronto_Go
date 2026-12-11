@@ -12,12 +12,13 @@ import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import Segmented from "../../../components/ui/Segmented.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
+import { peek } from "../../../utils/cache.js";
 
 const TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function ProviderJobsPage() {
   const [scope, setScope] = useState("active");
-  const [jobs, setJobs] = useState(null);
+  const [jobs, setJobs] = useState(() => peek("provider-jobs:active") ?? null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -30,7 +31,7 @@ export default function ProviderJobsPage() {
   }, [scope]);
 
   useEffect(() => {
-    setJobs(null);
+    setJobs(peek(`provider-jobs:${scope}`) ?? null); // cached tab shows at once, then refreshes
     load();
   }, [load]);
   useSocketEvent("job:status_updated", load, { onReconnect: load });

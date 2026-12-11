@@ -11,20 +11,24 @@ import WorkerStatusBadge from "../../../components/WorkerStatusBadge.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
+import { peek } from "../../../utils/cache.js";
 
 const AVATAR_TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function WorkersPage() {
   const { provider } = useAuth();
-  const [state, setState] = useState({ status: "loading", workers: [], error: "" });
+  const [state, setState] = useState(() => {
+    const cached = peek("workers");
+    return cached ? { status: "ready", workers: cached, error: "" } : { status: "loading", workers: [], error: "" };
+  });
   const hasServices = provider.categories.length > 0;
 
   const load = useCallback(async () => {
-    setState((s) => ({ ...s, status: "loading", error: "" }));
+    setState((s) => (s.status === "ready" ? s : { ...s, status: "loading", error: "" }));
     try {
       setState({ status: "ready", workers: await listWorkers(), error: "" });
     } catch (error) {
-      setState({ status: "error", workers: [], error: getErrorMessage(error) });
+      setState((s) => (s.status === "ready" ? s : { status: "error", workers: [], error: getErrorMessage(error) }));
     }
   }, []);
 

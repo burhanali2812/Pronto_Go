@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import * as authApi from "../services/auth.service.js";
 import { connectSocket, disconnectSocket } from "../services/socket.js";
 import { disablePushForThisDevice, syncPushToken } from "../services/firebase.js";
+import { clearCache } from "../utils/cache.js";
 
 const AuthContext = createContext(null);
 
@@ -30,6 +31,7 @@ export function AuthProvider({ children }) {
   // Live updates while signed in. Reconnect after login so the socket uses the new session cookie.
   const userId = session?.user?.id;
   useEffect(() => {
+    clearCache(); // never show one account's cached lists to another
     if (!userId) return undefined;
     connectSocket();
     syncPushToken().catch(() => {}); // refresh this browser's push token if alerts are already allowed

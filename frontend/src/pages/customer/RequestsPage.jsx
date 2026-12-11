@@ -12,20 +12,25 @@ import PageHeader from "../../components/ui/PageHeader.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import Segmented from "../../components/ui/Segmented.jsx";
 import { ListSkeleton } from "../../components/ui/PageSkeleton.jsx";
+import { peek } from "../../utils/cache.js";
 
 const OPEN = ["SUBMITTED", "SEARCHING", "NO_RESPONSE", "ACCEPTED"];
 const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function RequestsPage() {
-  const [state, setState] = useState({ status: "loading", items: [], error: "" });
+  // Start from the last loaded list (if any) and refresh in the background.
+  const [state, setState] = useState(() => {
+    const cached = peek("requests");
+    return cached ? { status: "ready", items: cached, error: "" } : { status: "loading", items: [], error: "" };
+  });
   const [tab, setTab] = useState("open");
 
   const load = useCallback(async () => {
-    setState((s) => ({ ...s, status: "loading", error: "" }));
+    setState((s) => (s.status === "ready" ? s : { ...s, status: "loading", error: "" }));
     try {
       setState({ status: "ready", items: await listRequests(), error: "" });
     } catch (error) {
-      setState({ status: "error", items: [], error: getErrorMessage(error) });
+      setState((s) => (s.status === "ready" ? s : { status: "error", items: [], error: getErrorMessage(error) }));
     }
   }, []);
 

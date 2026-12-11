@@ -1,8 +1,9 @@
 import { api } from "./api.js";
+import { remember } from "../utils/cache.js";
 
 export const fetchMyProvider = () => api.get("/providers/me").then((r) => r.data.data.provider);
 export const updatePreferences = (body) => api.patch("/providers/me/preferences", body).then((r) => r.data.data);
-export const listIncomingRequests = () => api.get("/providers/me/requests").then((r) => r.data.data);
+export const listIncomingRequests = () => remember("incoming", () => api.get("/providers/me/requests").then((r) => r.data.data));
 export const listRequestWorkers = (id) => api.get(`/providers/me/requests/${id}/workers`).then((r) => r.data.data.workers);
 export const reserveWorker = (id, workerId) => api.post(`/providers/me/requests/${id}/reservation`, { workerId }).then((r) => r.data.data.reservation);
 export const cancelReservation = (id) => api.delete(`/providers/me/requests/${id}/reservation`);

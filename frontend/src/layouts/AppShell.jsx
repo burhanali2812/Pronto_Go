@@ -25,8 +25,13 @@ import { NotificationsProvider, useNotifications } from "../context/Notification
 import { useAuth } from "../context/AuthContext.jsx";
 import { PRELOAD } from "../pages/lazyPages.js";
 import PageSkeleton from "../components/ui/PageSkeleton.jsx";
+import { prefetchData } from "../services/prefetch.js";
 
-const preload = (to) => PRELOAD[to]?.preload().catch(() => {});
+// Loads a page's code and warms its data (on hover, focus, touch and when idle) so navigation feels instant.
+const preload = (to) => {
+  PRELOAD[to]?.preload().catch(() => {});
+  prefetchData(to);
+};
 
 // One helpful, real shortcut per role at the bottom of the sidebar.
 const PROMO = {
@@ -301,7 +306,7 @@ export default function AppShell() {
   const current = allItems.find((i) => isActive(i, pathname)) ?? allItems[0];
   const mobileItems = config.mobile.map((to) => allItems.find((i) => i.to === to));
 
-  // Fetch the role's main pages in the background once the current page has loaded.
+  // Fetch the role's main pages (code and data) in the background once the current page has loaded.
   useEffect(() => {
     const run = () => config.mobile.forEach(preload);
     const id = "requestIdleCallback" in window ? window.requestIdleCallback(run, { timeout: 3000 }) : window.setTimeout(run, 1500);

@@ -13,22 +13,28 @@ import WindowCountdown from "../../../components/WindowCountdown.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
+import { peek } from "../../../utils/cache.js";
 
 const TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function IncomingRequestsPage() {
   const { provider, refresh } = useAuth();
-  const [state, setState] = useState({ status: "loading", requests: [], language: "ROMAN_URDU", error: "" });
+  const [state, setState] = useState(() => {
+    const cached = peek("incoming");
+    return cached
+      ? { status: "ready", requests: cached.requests, language: cached.language, error: "" }
+      : { status: "loading", requests: [], language: "ROMAN_URDU", error: "" };
+  });
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [languageError, setLanguageError] = useState("");
 
   const load = useCallback(async ({ quiet = false } = {}) => {
-    if (!quiet) setState((s) => ({ ...s, status: "loading", error: "" }));
+    if (!quiet) setState((s) => (s.status === "ready" ? s : { ...s, status: "loading", error: "" }));
     try {
       const data = await listIncomingRequests();
       setState({ status: "ready", requests: data.requests, language: data.language, error: "" });
     } catch (error) {
-      if (!quiet) setState((s) => ({ ...s, status: "error", error: getErrorMessage(error) }));
+      if (!quiet) setState((s) => (s.status === "ready" ? s : { ...s, status: "error", error: getErrorMessage(error) }));
     }
   }, []);
 

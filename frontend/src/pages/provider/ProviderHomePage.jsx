@@ -10,6 +10,7 @@ import { listIncomingRequests } from "../../services/provider.service.js";
 import { listProviderJobs } from "../../services/job.service.js";
 import { getErrorMessage } from "../../services/api.js";
 import { HERO_PHOTOS } from "../../utils/servicePhotos.js";
+import { peek } from "../../utils/cache.js";
 
 const VERIFICATION = {
   NOT_SUBMITTED: { icon: FileWarning, tone: "bg-amber-50 text-amber-700", title: "Not verified yet", text: "Finish setup to start receiving customer requests." },
@@ -124,7 +125,16 @@ function Stat({ label, value, detail, icon: Icon, tone }) {
 
 // Live counts for the stat cards. A count that cannot be loaded (e.g. before approval) shows a dash.
 function useCounts() {
-  const [counts, setCounts] = useState({});
+  const [counts, setCounts] = useState(() => {
+    const c = {};
+    const incoming = peek("incoming");
+    const jobs = peek("provider-jobs:active");
+    const workers = peek("workers")?.filter((w) => w.isActive);
+    if (incoming) c.requests = incoming.requests.length;
+    if (jobs) c.jobs = jobs.length;
+    if (workers) Object.assign(c, { workers: workers.length, available: workers.filter((w) => w.status === "AVAILABLE").length });
+    return c;
+  });
   useEffect(() => {
     let on = true;
     const settle = (key, promise) => promise.then((v) => on && setCounts((c) => ({ ...c, [key]: v }))).catch(() => {});

@@ -8,16 +8,17 @@ import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import { setMyAvailability } from "../../services/worker.service.js";
 import { getErrorMessage } from "../../services/api.js";
 import Alert from "../../components/ui/Alert.jsx";
+import { peek } from "../../utils/cache.js";
 
 // Deliberately simple: large text, one big button, no menus.
 export default function WorkerHomePage() {
   const { user, worker, setSession, refresh } = useAuth();
   // Provider held or released this worker for an offer.
-  const [jobs, setJobs] = useState(null);
+  const [jobs, setJobs] = useState(() => peek("my-jobs:active") ?? null);
   const loadJobs = useCallback(() => {
     listMyJobs("active")
       .then(setJobs)
-      .catch(() => setJobs([]));
+      .catch(() => setJobs((j) => j ?? []));
   }, []);
   const reload = useCallback(() => {
     refresh();

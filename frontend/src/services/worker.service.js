@@ -1,7 +1,8 @@
 import { api } from "./api.js";
+import { remember } from "../utils/cache.js";
 
 const base = "/providers/me/workers";
-export const listWorkers = () => api.get(base).then((r) => r.data.data.workers);
+export const listWorkers = () => remember("workers", () => api.get(base).then((r) => r.data.data.workers));
 export const getWorker = (id) => api.get(`${base}/${id}`).then((r) => r.data.data.worker);
 export const createWorker = (body) => api.post(base, body).then((r) => r.data.data); // { worker, temporaryPassword }
 export const updateWorker = (id, body) => api.patch(`${base}/${id}`, body).then((r) => r.data.data.worker);

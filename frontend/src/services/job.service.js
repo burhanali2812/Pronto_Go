@@ -1,8 +1,9 @@
 import { api } from "./api.js";
+import { remember } from "../utils/cache.js";
 
 // Worker: assigned jobs only. Each step returns the updated job.
 const w = "/workers/me/jobs";
-export const listMyJobs = (scope = "active") => api.get(w, { params: { scope } }).then((r) => r.data.data.jobs);
+export const listMyJobs = (scope = "active") => remember(`my-jobs:${scope}`, () => api.get(w, { params: { scope } }).then((r) => r.data.data.jobs));
 export const getMyJob = (id) => api.get(`${w}/${id}`).then((r) => r.data.data.job);
 export const jobStep = (id, action, body) => api.post(`${w}/${id}/${action}`, body ?? {}).then((r) => r.data.data.job);
 export function uploadJobPhoto(id, file, onProgress) {
@@ -15,7 +16,7 @@ export function uploadJobPhoto(id, file, onProgress) {
 export const deleteJobPhoto = (id, photoId) => api.delete(`${w}/${id}/photos/${photoId}`).then((r) => r.data.data.job);
 
 // Provider: view only.
-export const listProviderJobs = (scope = "active") => api.get("/providers/me/jobs", { params: { scope } }).then((r) => r.data.data.jobs);
+export const listProviderJobs = (scope = "active") => remember(`provider-jobs:${scope}`, () => api.get("/providers/me/jobs", { params: { scope } }).then((r) => r.data.data.jobs));
 export const getProviderJob = (id) => api.get(`/providers/me/jobs/${id}`).then((r) => r.data.data.job);
 
 // Customer: answer a revised price.

@@ -11,6 +11,7 @@ import Alert from "../../components/ui/Alert.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
 import { FEATURED, HERO_PHOTOS, photoFor } from "../../utils/servicePhotos.js";
+import { peek } from "../../utils/cache.js";
 
 // Layout follows the customer prototype dashboard, using only real data (categories and the customer's own requests).
 const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
@@ -94,16 +95,22 @@ function ActiveRequest({ requests }) {
 
 export default function CustomerHomePage() {
   const { user } = useAuth();
-  const [cats, setCats] = useState({ status: "loading", items: [], error: "" });
-  const [requests, setRequests] = useState({ status: "loading", items: [] });
+  const [cats, setCats] = useState(() => {
+    const cached = peek("categories");
+    return cached ? { status: "ready", items: cached, error: "" } : { status: "loading", items: [], error: "" };
+  });
+  const [requests, setRequests] = useState(() => {
+    const cached = peek("requests");
+    return cached ? { status: "ready", items: cached } : { status: "loading", items: [] };
+  });
   const [query, setQuery] = useState("");
 
   const loadCategories = useCallback(async () => {
-    setCats((s) => ({ ...s, status: "loading", error: "" }));
+    setCats((s) => (s.status === "ready" ? s : { ...s, status: "loading", error: "" }));
     try {
       setCats({ status: "ready", items: await fetchCategories(), error: "" });
     } catch (error) {
-      setCats({ status: "error", items: [], error: getErrorMessage(error) });
+      setCats((s) => (s.status === "ready" ? s : { status: "error", items: [], error: getErrorMessage(error) }));
     }
   }, []);
 
@@ -111,7 +118,7 @@ export default function CustomerHomePage() {
     loadCategories();
     listRequests()
       .then((items) => setRequests({ status: "ready", items }))
-      .catch(() => setRequests({ status: "error", items: [] }));
+      .catch(() => setRequests((s) => (s.status === "ready" ? s : { status: "error", items: [] })));
   }, [loadCategories]);
 
   const featured = useMemo(
