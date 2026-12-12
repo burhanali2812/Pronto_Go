@@ -9,6 +9,7 @@ import TextField from "../components/ui/TextField.jsx";
 import Button from "../components/ui/Button.jsx";
 import Alert from "../components/ui/Alert.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
+import { PHONE_ERROR, PHONE_HINT, formatPhone, isValidPhone, phoneFieldProps, phoneInput } from "../utils/phone.js";
 
 const ROLE_LABEL = { CUSTOMER: "Customer", PROVIDER: "Service provider", WORKER: "Worker", ADMIN: "Administrator" };
 
@@ -29,6 +30,8 @@ function SectionTitle({ icon: Icon, title, text, children }) {
   );
 }
 
+const PHONE_FIELDS = ["phone", "businessPhone"];
+
 // Small hook: form state + submit lifecycle with field errors and feedback.
 function useForm(initial, submit) {
   const [values, setValues] = useState(initial);
@@ -39,7 +42,7 @@ function useForm(initial, submit) {
   const bind = (field) => ({
     name: field,
     value: values[field] ?? "",
-    onChange: (e) => setValues((v) => ({ ...v, [field]: e.target.value })),
+    onChange: (e) => setValues((v) => ({ ...v, [field]: PHONE_FIELDS.includes(field) ? phoneInput(e.target.value) : e.target.value })),
     error: errors[field],
   });
 
@@ -67,7 +70,8 @@ function useForm(initial, submit) {
 
 function PersonalDetails() {
   const { user, setSession } = useAuth();
-  const form = useForm({ fullName: user.fullName, email: user.email ?? "", phone: user.phone ?? "" }, async (values) => {
+  const form = useForm({ fullName: user.fullName, email: user.email ?? "", phone: formatPhone(user.phone) }, async (values) => {
+    if (values.phone && !isValidPhone(values.phone)) throw Object.assign(new Error(PHONE_ERROR), { local: { phone: PHONE_ERROR } });
     const updated = await authApi.updateMe(values);
     setSession((s) => ({ ...s, user: updated }));
     return "Your details were saved.";
@@ -81,7 +85,7 @@ function PersonalDetails() {
         <TextField label="Full name" autoComplete="name" {...form.bind("fullName")} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Email" type="email" autoComplete="email" {...form.bind("email")} />
-          <TextField label="Phone number" type="tel" inputMode="tel" autoComplete="tel" placeholder="03001234567" {...form.bind("phone")} />
+          <TextField label="Phone number" {...phoneFieldProps} hint={PHONE_HINT} {...form.bind("phone")} />
         </div>
         <Button type="submit" loading={form.saving} className="w-full sm:w-auto">
           Save details
@@ -96,10 +100,13 @@ function BusinessDetails() {
   const form = useForm(
     {
       businessName: provider.businessName ?? "",
-      businessPhone: provider.businessPhone ?? "",
+      businessPhone: formatPhone(provider.businessPhone),
       description: provider.description ?? "",
     },
     async (values) => {
+      if (values.businessPhone && !isValidPhone(values.businessPhone)) {
+        throw Object.assign(new Error(PHONE_ERROR), { local: { businessPhone: PHONE_ERROR } });
+      }
       const updated = await authApi.updateProviderProfile(values);
       setSession((s) => ({ ...s, provider: updated }));
       return "Business details saved.";
@@ -117,7 +124,7 @@ function BusinessDetails() {
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Business name" autoComplete="organization" {...form.bind("businessName")} />
-          <TextField label="Business phone" type="tel" inputMode="tel" placeholder="03001234567" {...form.bind("businessPhone")} />
+          <TextField label="Business phone" {...phoneFieldProps} autoComplete="off" hint={PHONE_HINT} {...form.bind("businessPhone")} />
         </div>
         <TextField label="Description" as="textarea" rows={3} maxLength={1000} hint="Optional. Tell customers what you do best." {...form.bind("description")} />
         <Button type="submit" loading={form.saving} className="w-full sm:w-auto">
@@ -184,7 +191,7 @@ function IdentityCard({ user, provider }) {
             <div className="flex items-center gap-2">
               <dt className="sr-only">Phone</dt>
               <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
-              <dd>{user.phone.replace("+92", "0")}</dd>
+              <dd>{formatPhone(user.phone)}</dd>
             </div>
           )}
           {provider && (

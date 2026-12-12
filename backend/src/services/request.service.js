@@ -83,8 +83,10 @@ export async function getCombinableServices(selectedIds) {
   return { categoryIds: await findCombinableCategoryIds(selectedIds) };
 }
 
-export function getRequestOptions() {
+export async function getRequestOptions(customerId) {
   return {
+    maxActiveRequests: O.maxOpenRequests,
+    activeRequests: await countOpenRequests(customerId),
     radiusOptionsKm: O.radiusOptionsKm,
     defaultRadiusKm: O.defaultRadiusKm,
     responseWindowOptions: O.responseWindowOptions,
@@ -172,7 +174,7 @@ export async function createRequest(customerId, input) {
     ]);
   }
   if (openCount >= O.maxOpenRequests) {
-    throw httpError(409, `You already have ${O.maxOpenRequests} open requests. Cancel one or wait for it to finish.`);
+    throw httpError(409, `You can have only ${O.maxOpenRequests} active requests at a time (searching, waiting or in progress). Cancel one or wait until a job is finished.`);
   }
 
   let address = null;
@@ -228,9 +230,6 @@ export async function expandMyRequest(customerId, id, radiusKm) {
   if (!activity.canExpand) throw httpError(409, "The search area can't be widened right now");
   if (!activity.expandOptionsKm.includes(radiusKm)) {
     throw httpError(400, "Choose a larger search area", [{ field: "radiusKm", message: `Choose one of ${activity.expandOptionsKm.join(", ")} km` }]);
-  }
-  if (request.status === "NO_RESPONSE" && (await countOpenRequests(customerId)) >= O.maxOpenRequests) {
-    throw httpError(409, `You already have ${O.maxOpenRequests} open requests. Cancel one first.`);
   }
   const broadcast = await broadcastRound(request, { radiusKm, allowedStatuses: ["NO_RESPONSE", "SEARCHING"] });
   if (!broadcast) throw httpError(409, "This request changed. Please refresh and try again.");

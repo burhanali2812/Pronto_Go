@@ -23,6 +23,13 @@ export const inspectionSchema = z
   .refine((v) => (v.action === "REVISE") === (v.amount !== undefined), { message: "Enter the new price", path: ["amount"] })
   .refine((v) => v.action !== "REVISE" || (v.reason && v.reason.length >= 3), { message: "Tell the customer why the price changed", path: ["reason"] });
 
+export const workerLocationSchema = z
+  .object({
+    latitude: z.number({ error: "Location is missing" }).min(-90).max(90),
+    longitude: z.number({ error: "Location is missing" }).min(-180).max(180),
+  })
+  .strict();
+
 export const paymentSchema = z
   .object({ amount: z.number({ error: "Enter the amount received" }).int("Enter whole rupees").min(0).max(O.priceMax) })
   .strict();

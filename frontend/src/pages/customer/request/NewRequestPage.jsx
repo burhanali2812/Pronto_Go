@@ -8,7 +8,8 @@ import Alert from "../../../components/ui/Alert.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
-import { BadgeCheck, Check, HandCoins, Sparkles, Timer } from "lucide-react";
+import { BadgeCheck, Check, HandCoins, ListChecks, Sparkles, Timer } from "lucide-react";
+import EmptyState from "../../../components/ui/EmptyState.jsx";
 import ProblemStep from "./ProblemStep.jsx";
 import LocationStep from "./LocationStep.jsx";
 import ReviewStep from "./ReviewStep.jsx";
@@ -129,6 +130,21 @@ export default function NewRequestPage() {
     );
   }
   if (data.status === "error") return <Alert type="error">{data.error}</Alert>;
+  // Only a few requests may be active at once; say so before the customer fills in the form.
+  if (data.options.activeRequests >= data.options.maxActiveRequests) {
+    return (
+      <div className="max-w-2xl">
+        <PageHeader icon={Sparkles} title="Request a service" />
+        <EmptyState
+          icon={ListChecks}
+          tone="bg-peach text-peach-ink"
+          title={`You already have ${data.options.maxActiveRequests} active requests`}
+          text="You can have only this many requests at a time, including ones that are searching, waiting or being worked on. Cancel one, or wait until a job is finished, to send a new request."
+          action={<Button onClick={() => navigate("/app/requests")}>See my requests</Button>}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl">

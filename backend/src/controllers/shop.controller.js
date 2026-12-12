@@ -11,6 +11,7 @@ const handle = (fn, status = 200) => async (req, res, next) => {
 
 // Customer
 export const search = handle(async (req) => ({ shops: await shops.searchShops(req.user.id, req.validatedQuery) }));
+export const recent = handle(async (req) => ({ shops: await shops.listRecentShops(req.user.id) }));
 export const favorites = handle(async (req) => ({ shops: await shops.listFavoriteShops(req.user.id) }));
 export const get = handle(async (req) => ({ shop: await shops.getShop(req.user.id, req.params.id) }));
 export const favorite = handle((req) => shops.setFavorite(req.user.id, req.params.id, true));

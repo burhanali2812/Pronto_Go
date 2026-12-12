@@ -3,6 +3,7 @@ import { ChevronRight, Clock, HardHat, MapPin, Phone, User } from "lucide-react"
 import Card from "./ui/Card.jsx";
 import { arrivalLabel, formatPrice } from "./OfferCards.jsx";
 import { JobStatusBadge } from "./job/JobParts.jsx";
+import { formatPhone } from "../utils/phone.js";
 
 // After acceptance. Customer view shows the business; provider view shows the customer and address.
 export default function JobSummaryCard({ job, preferredAt, audience, showJobLink = true }) {
@@ -26,7 +27,7 @@ export default function JobSummaryCard({ job, preferredAt, audience, showJobLink
           <li className="flex gap-3">
             <Phone aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
             <a href={`tel:${phone}`} className="font-medium text-brand-600 hover:underline">
-              {phone}
+              {formatPhone(phone)}
             </a>
           </li>
         )}

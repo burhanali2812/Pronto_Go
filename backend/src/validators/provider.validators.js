@@ -3,6 +3,8 @@ import { optionalText, phoneField } from "./common.js";
 import { normalizeCnic } from "../services/verification/documentMatching.js";
 
 export const COVERAGE_RADIUS_OPTIONS = [3, 5, 10, 15, 20, 30];
+// A business picks at most 5 service categories (decision 2026-12-13).
+export const MAX_PROVIDER_CATEGORIES = 5;
 
 // Partial update used by both the setup wizard and the profile page.
 export const updateProviderBusinessSchema = z
@@ -19,7 +21,7 @@ export const updateProviderBusinessSchema = z
       .int()
       .refine((v) => COVERAGE_RADIUS_OPTIONS.includes(v), `Choose one of ${COVERAGE_RADIUS_OPTIONS.join(", ")} km`)
       .optional(),
-    categoryIds: z.array(z.uuid()).min(1, "Choose at least one service category").max(18).optional(),
+    categoryIds: z.array(z.uuid()).min(1, "Choose at least one service category").max(MAX_PROVIDER_CATEGORIES, `Choose at most ${MAX_PROVIDER_CATEGORIES} services`).optional(),
   })
   .strict()
   .refine((d) => Object.keys(d).length > 0, "Nothing to update")

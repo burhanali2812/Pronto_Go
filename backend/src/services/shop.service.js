@@ -10,7 +10,9 @@ import {
   findNearbyShops,
   findShop,
   findShopsByIds,
+  findRecentShopIds,
   listCatalog,
+  recordShopView,
   removeFavorite,
   updateCatalogItem,
 } from "../repositories/shop.repository.js";
@@ -20,6 +22,7 @@ import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
 export const MAX_CATALOG_ITEMS = 100;
+export const RECENT_SHOPS_SHOWN = 4;
 
 const round1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const isVisible = (p) => p && p.verificationStatus === "APPROVED" && p.user.status === "ACTIVE" && p.businessName;
@@ -54,6 +57,8 @@ export async function getShop(userId, id) {
   const shop = await findShop(id);
   if (!isVisible(shop)) throw httpError(404, "Shop not found");
   const [favorite] = await findFavoriteIds(userId, [id]);
+  // Remember the visit for "Recently visited"; never fail the page because of it.
+  recordShopView(userId, id).catch((error) => console.error("Recording shop visit failed:", error.message));
   return {
     ...toShopCard(shop, { favorite: Boolean(favorite) }),
     phone: shop.businessPhone || shop.user.phone,
@@ -69,6 +74,19 @@ export async function listFavoriteShops(userId) {
   const shops = await findShopsByIds(ids);
   const byId = new Map(shops.map((s) => [s.id, s]));
   return ids.map((id) => byId.get(id)).filter(isVisible).map((s) => toShopCard(s, { favorite: true }));
+}
+
+// The last few shops this customer opened, newest first (shops no longer visible are skipped).
+export async function listRecentShops(userId) {
+  const ids = await findRecentShopIds(userId);
+  if (ids.length === 0) return [];
+  const [shops, favorites] = await Promise.all([findShopsByIds(ids), findFavoriteIds(userId, ids)]);
+  const byId = new Map(shops.map((s) => [s.id, s]));
+  return ids
+    .map((id) => byId.get(id))
+    .filter(isVisible)
+    .slice(0, RECENT_SHOPS_SHOWN)
+    .map((s) => toShopCard(s, { favorite: favorites.includes(s.id) }));
 }
 
 export async function setFavorite(userId, providerId, favorite) {

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { deleteRequestImage, uploadRequestImage } from "../services/request.service.js";
 import { getErrorMessage } from "../services/api.js";
+import { MAX_ORIGINAL_BYTES } from "../utils/compressImage.js";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
-const MAX_BYTES = 5 * 1024 * 1024;
 
 // Each photo uploads immediately (private) and can be removed before the request is submitted.
 // value: [{ key, id?, preview, progress, error }]
@@ -29,8 +29,8 @@ export default function PhotoPicker({ value, onChange, max }) {
         setError("Only JPG, PNG or WebP photos are allowed.");
         continue;
       }
-      if (file.size > MAX_BYTES) {
-        setError("Each photo must be 5 MB or smaller.");
+      if (file.size > MAX_ORIGINAL_BYTES) {
+        setError("Each photo must be 20 MB or smaller.");
         continue;
       }
       const key = crypto.randomUUID();

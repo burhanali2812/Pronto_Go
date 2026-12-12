@@ -174,9 +174,33 @@ describe("fixed-price job: worker steps to payment", () => {
     expect((await step(W().token, jobId, "confirm")).status).toBe(409);
     expect((await step(W().token, jobId, "arrived")).status).toBe(409);
 
+    const here = { latitude: BASE.latitude + 0.005, longitude: BASE.longitude };
+    expect((await step(W().token, jobId, "location", here)).status).toBe(409); // not travelling yet
+
     expect((await step(W().token, jobId, "on-the-way")).body.data.job.status).toBe("ON_THE_WAY");
     expect(await workerStatus(W().id)).toBe("BUSY");
+  });
+
+  it("shares the worker's live location only while on the way, then clears it", async () => {
+    const here = { latitude: BASE.latitude + 0.005, longitude: BASE.longitude + 0.001 };
+    expect((await step(P.Alpha.workers[1].token, jobId, "location", here)).status).toBe(404); // not their job
+    expect((await step(customer, jobId, "location", here)).status).toBe(403);
+    expect((await step(W().token, jobId, "location", { latitude: 120, longitude: 0 })).status).toBe(400);
+    expect((await step(W().token, jobId, "location", { ...here, workerId: "x" })).status).toBe(400);
+
+    const shared = await step(W().token, jobId, "location", here);
+    expect(shared.status).toBe(200);
+    const seen = (await customerView(requestId)).job.workerLocation;
+    expect(seen).toMatchObject(here);
+    expect(seen.updatedAt).toBeTruthy();
+    const provider = await request(app).get(`/api/providers/me/jobs/${jobId}`).set(auth(P.Alpha.token));
+    expect(provider.body.data.job.workerLocation).toMatchObject(here);
+
     expect((await step(W().token, jobId, "arrived")).body.data.job.status).toBe("INSPECTION");
+    expect((await customerView(requestId)).job.workerLocation).toBeNull();
+    const row = await prisma.job.findUnique({ where: { id: jobId } });
+    expect([row.workerLatitude, row.workerLongitude, row.workerLocationAt]).toEqual([null, null, null]);
+    expect((await step(W().token, jobId, "location", here)).status).toBe(409);
   });
 
   it("does not allow a new price on a fixed-price job", async () => {

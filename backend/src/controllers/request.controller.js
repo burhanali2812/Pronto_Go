@@ -10,7 +10,7 @@ const handle = (fn, status = 200) => async (req, res, next) => {
   }
 };
 
-export const options = handle(async () => ({ options: requestService.getRequestOptions() }));
+export const options = handle(async (req) => ({ options: await requestService.getRequestOptions(req.user.id) }));
 export const uploadImage = handle(async (req) => ({ image: await requestService.uploadRequestImage(req.user.id, req.file.buffer) }), 201);
 export const deleteImage = handle(async (req) => {
   await requestService.removePendingImage(req.user.id, req.params.id);

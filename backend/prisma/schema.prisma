@@ -136,6 +136,7 @@ model User {
   notifications  Notification[]
   deviceTokens   DeviceToken[]
   favoriteShops  FavoriteShop[]
+  recentShops    RecentShopView[]
 
   @@index([role])
   @@map("users")
@@ -241,6 +242,7 @@ model ProviderProfile {
   offers            ProviderOffer[]
   catalogItems      ShopCatalogItem[]
   favoritedBy       FavoriteShop[]
+  recentViews       RecentShopView[]
 
   // Matching pre-filter: approved + online, then bounding box on lat/lng.
   jobs Job[]
@@ -549,6 +551,10 @@ model Job {
   completedAt        DateTime?       @map("completed_at")
   paidAt             DateTime?       @map("paid_at")
   amountPaid         Int?            @map("amount_paid") // cash collected by the worker
+  // Live tracking (decision 2026-12-13): last position sent by the worker while ON_THE_WAY.
+  workerLatitude     Float?          @map("worker_latitude")
+  workerLongitude    Float?          @map("worker_longitude")
+  workerLocationAt   DateTime?       @map("worker_location_at")
   priceRevisions     PriceRevision[]
   photos             JobPhoto[]
 
@@ -687,4 +693,20 @@ model FavoriteShop {
   @@id([userId, providerId])
   @@index([providerId])
   @@map("favorite_shops")
+}
+
+// Shops a customer opened most recently ("Recently visited" on Find shops; decision 2026-12-13).
+// One row per customer and shop; only the latest few per customer are kept.
+model RecentShopView {
+  userId     String   @map("user_id") @db.Uuid
+  providerId String   @map("provider_id") @db.Uuid
+  viewedAt   DateTime @default(now()) @map("viewed_at")
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([userId, providerId])
+  @@index([userId, viewedAt])
+  @@index([providerId])
+  @@map("recent_shop_views")
 }

@@ -12,6 +12,7 @@ import { reverseGeocode } from "../../../services/geocoding.service.js";
 import { getErrorMessage, getFieldErrors } from "../../../services/api.js";
 
 const RADIUS_OPTIONS = [3, 5, 10, 15, 20, 30];
+const MAX_CATEGORIES = 5; // same limit as the backend
 
 export default function BusinessStep({ provider, onSaved }) {
   const addressLocked = provider.verificationStatus === "APPROVED";
@@ -76,7 +77,8 @@ export default function BusinessStep({ provider, onSaved }) {
   }
 
   function toggleCategory(id) {
-    set("categoryIds", form.categoryIds.includes(id) ? form.categoryIds.filter((c) => c !== id) : [...form.categoryIds, id]);
+    if (form.categoryIds.includes(id)) set("categoryIds", form.categoryIds.filter((c) => c !== id));
+    else if (form.categoryIds.length < MAX_CATEGORIES) set("categoryIds", [...form.categoryIds, id]);
   }
 
   async function handleSubmit(e) {
@@ -111,20 +113,29 @@ export default function BusinessStep({ provider, onSaved }) {
       <TextField label="Business name" autoComplete="organization" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} error={errors.businessName} />
 
       <fieldset>
-        <legend className="mb-1.5 text-sm font-medium">Services you offer</legend>
+        <legend className="mb-1.5 flex w-full items-center justify-between gap-2 text-sm font-medium">
+          <span>Services you offer</span>
+          <span className={`text-xs ${form.categoryIds.length >= MAX_CATEGORIES ? "font-semibold text-brand-700" : "text-ink-muted"}`}>
+            {form.categoryIds.length} of {MAX_CATEGORIES} chosen
+          </span>
+        </legend>
+        <p className="mb-2 text-xs text-ink-muted">Choose up to {MAX_CATEGORIES} services your business is best at.</p>
         {categories.status === "loading" && <Spinner label="Loading services…" />}
         {categories.status === "error" && <Alert type="error">Could not load services. Refresh the page to try again.</Alert>}
         {categories.status === "ready" && (
           <div className="flex flex-wrap gap-2">
             {categories.items.map((c) => {
               const selected = form.categoryIds.includes(c.id);
+              const full = !selected && form.categoryIds.length >= MAX_CATEGORIES;
               return (
                 <button
                   key={c.id}
                   type="button"
                   aria-pressed={selected}
+                  disabled={full}
+                  title={full ? `You can choose up to ${MAX_CATEGORIES} services. Remove one to pick this.` : undefined}
                   onClick={() => toggleCategory(c.id)}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
                 >
                   <CategoryIcon name={c.icon} className="h-4 w-4" />
                   {c.name}

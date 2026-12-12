@@ -12,6 +12,7 @@ import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { coverFor } from "../../../utils/servicePhotos.js";
+import { formatPhone } from "../../../utils/phone.js";
 
 function Catalog({ title, items }) {
   if (!items.length) return null;
@@ -110,7 +111,7 @@ export default function ShopDetailPage() {
             <div className="mt-4 grid gap-2">
               {shop.phone && (
                 <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line/80 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50">
-                  <Phone aria-hidden="true" className="h-4 w-4" /> Call {shop.phone}
+                  <Phone aria-hidden="true" className="h-4 w-4" /> Call {formatPhone(shop.phone)}
                 </a>
               )}
               <a

@@ -11,6 +11,7 @@ import TextField from "../../components/ui/TextField.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import VerificationChecks from "../../components/VerificationChecks.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
+import { formatPhone } from "../../utils/phone.js";
 
 const DOC_LABEL = { CNIC_FRONT: "CNIC front", UTILITY_BILL: "Utility bill" };
 
@@ -195,7 +196,7 @@ export default function AdminProviderDetailPage() {
           <h2 className="font-semibold">Details</h2>
           <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Detail label="Account holder">{p.user.fullName}</Detail>
-            <Detail label="Contact">{p.user.email || p.user.phone}</Detail>
+            <Detail label="Contact">{p.user.email || formatPhone(p.user.phone)}</Detail>
             <Detail label="Name entered as on CNIC">{p.cnicName}</Detail>
             <Detail label="CNIC number entered">{formatCnic(p.cnicNumber)}</Detail>
             <Detail label="Shop address">{[p.addressLine, p.city].filter(Boolean).join(", ")}</Detail>

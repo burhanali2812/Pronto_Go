@@ -19,7 +19,7 @@ const contactField = z
     }
     const phone = normalizePhone(value);
     if (!phone) {
-      ctx.addIssue({ code: "custom", message: "Enter a valid email or Pakistani mobile number, e.g. 03001234567" });
+      ctx.addIssue({ code: "custom", message: "Enter a valid email, or an 11-digit mobile number starting with 03, e.g. 03001234567" });
       return z.NEVER;
     }
     return { phone };

@@ -8,6 +8,7 @@ import Alert from "../../components/ui/Alert.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { getErrorMessage, getFieldErrors } from "../../services/api.js";
 import { homeForRole } from "../../utils/roles.js";
+import { contactError } from "../../utils/phone.js";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -24,7 +25,8 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     const next = {};
-    if (!form.identifier.trim()) next.identifier = "Enter your email or phone number";
+    const identifier = contactError(form.identifier);
+    if (identifier) next.identifier = identifier;
     if (!form.password) next.password = "Enter your password";
     setErrors(next);
     setFormError("");

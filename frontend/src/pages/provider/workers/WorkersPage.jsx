@@ -12,6 +12,7 @@ import PageHeader from "../../../components/ui/PageHeader.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
 import { peek } from "../../../utils/cache.js";
+import { formatPhone } from "../../../utils/phone.js";
 
 const AVATAR_TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
@@ -112,7 +113,7 @@ export default function WorkersPage() {
                     <WorkerStatusBadge status={w.status} isActive={w.isActive} />
                   </div>
                   <p className="mt-1 flex items-center gap-1 text-sm text-ink-secondary">
-                    <Phone aria-hidden="true" className="h-3.5 w-3.5" /> {w.phone?.replace("+92", "0")}
+                    <Phone aria-hidden="true" className="h-3.5 w-3.5" /> {formatPhone(w.phone)}
                   </p>
                   {w.skills.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">

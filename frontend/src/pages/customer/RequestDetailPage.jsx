@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { CalendarClock, Clock, MapPin, Radar, Timer } from "lucide-react";
 import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer } from "../../services/request.service.js";
@@ -18,6 +18,9 @@ import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { serviceTitle, serviceNames } from "../../utils/requestServices.js";
+
+// Map code loads only when there is a worker to track.
+const WorkerTrackingMap = lazy(() => import("../../components/map/WorkerTrackingMap.jsx"));
 
 export default function RequestDetailPage() {
   const { id } = useParams();
@@ -141,6 +144,11 @@ export default function RequestDetailPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           {r.job?.pendingRevision && <PriceApprovalCard job={r.job} onDecide={handleDecidePrice} />}
+          {r.job?.status === "ON_THE_WAY" && (
+            <Suspense fallback={<div className="h-80 animate-pulse rounded-3xl bg-line/40" aria-label="Loading map" />}>
+              <WorkerTrackingMap job={r.job} home={r.location} />
+            </Suspense>
+          )}
           {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="customer" />}
           {r.job && (
             <>

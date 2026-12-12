@@ -17,6 +17,7 @@ export const workerList = handle(async (req) => ({ jobs: await jobService.listWo
 export const workerGet = handle(async (req) => ({ job: await jobService.getWorkerJob(req.user.id, req.params.id) }));
 export const confirm = handle(async (req) => ({ job: await jobService.confirmJob(req.user.id, req.params.id) }));
 export const onTheWay = handle(async (req) => ({ job: await jobService.startTravel(req.user.id, req.params.id) }));
+export const location = handle(async (req) => ({ location: await jobService.shareWorkerLocation(req.user.id, req.params.id, req.body) }));
 export const arrived = handle(async (req) => ({ job: await jobService.markArrived(req.user.id, req.params.id) }));
 export const inspection = handle(async (req) => ({ job: await jobService.reportInspection(req.user.id, req.params.id, req.body) }));
 export const addPhoto = handle(async (req) => ({ job: await jobService.addCompletionPhoto(req.user.id, req.params.id, req.file.buffer) }), 201);

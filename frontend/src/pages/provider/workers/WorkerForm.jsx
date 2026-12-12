@@ -4,16 +4,13 @@ import TextField from "../../../components/ui/TextField.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import { getErrorMessage, getFieldErrors } from "../../../services/api.js";
-
-function toLocalPhone(p) {
-  return p?.startsWith("+92") ? `0${p.slice(3)}` : (p ?? "");
-}
+import { PHONE_ERROR, formatPhone, isValidPhone, phoneFieldProps, phoneInput } from "../../../utils/phone.js";
 
 // Shared by "add worker" and "edit worker". Skills are limited to the business's own services.
 export default function WorkerForm({ categories, initial, submitLabel, onSubmit }) {
   const [form, setForm] = useState({
     fullName: initial?.fullName ?? "",
-    phone: toLocalPhone(initial?.phone),
+    phone: formatPhone(initial?.phone),
     categoryIds: initial?.skills?.map((s) => s.id) ?? (categories.length === 1 ? [categories[0].id] : []),
     experienceYears: initial?.experienceYears ?? "",
   });
@@ -28,7 +25,7 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
     e.preventDefault();
     const next = {};
     if (form.fullName.trim().length < 2) next.fullName = "Enter the worker's full name";
-    if (form.phone.replace(/\D/g, "").length < 10) next.phone = "Enter the worker's mobile number";
+    if (!isValidPhone(form.phone)) next.phone = PHONE_ERROR;
     if (form.categoryIds.length === 0) next.categoryIds = "Choose at least one skill";
     setErrors(next);
     setFormError("");
@@ -57,12 +54,11 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
         <TextField label="Full name" autoComplete="off" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
         <TextField
           label="Mobile number"
-          type="tel"
-          inputMode="tel"
-          placeholder="03001234567"
-          hint="The worker logs in with this number"
+          {...phoneFieldProps}
+          autoComplete="off"
+          hint="11 digits starting with 03. The worker logs in with this number."
           value={form.phone}
-          onChange={(e) => set("phone", e.target.value)}
+          onChange={(e) => set("phone", phoneInput(e.target.value))}
           error={errors.phone}
         />
       </div>

@@ -7,7 +7,7 @@ import * as jobs from "../controllers/job.controller.js";
 import { singleImage } from "../middleware/upload.js";
 import { uploadLimiter } from "../middleware/rateLimiters.js";
 import { uuidParam } from "../validators/common.js";
-import { inspectionSchema, jobListQuery, jobPhotoParams, paymentSchema } from "../validators/job.validators.js";
+import { inspectionSchema, jobListQuery, jobPhotoParams, paymentSchema, workerLocationSchema } from "../validators/job.validators.js";
 
 const router = Router();
 
@@ -20,6 +20,7 @@ router.get("/me/jobs", validate(jobListQuery, "query"), jobs.workerList);
 router.get("/me/jobs/:id", id, jobs.workerGet);
 router.post("/me/jobs/:id/confirm", id, jobs.confirm);
 router.post("/me/jobs/:id/on-the-way", id, jobs.onTheWay);
+router.post("/me/jobs/:id/location", id, validate(workerLocationSchema), jobs.location);
 router.post("/me/jobs/:id/arrived", id, jobs.arrived);
 router.post("/me/jobs/:id/inspection", id, validate(inspectionSchema), jobs.inspection);
 router.post("/me/jobs/:id/photos", id, uploadLimiter, singleImage, jobs.addPhoto);

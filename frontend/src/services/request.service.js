@@ -1,5 +1,6 @@
 import { api } from "./api.js";
 import { remember } from "../utils/cache.js";
+import { compressImage } from "../utils/compressImage.js";
 
 export const fetchRequestOptions = () => api.get("/requests/options").then((r) => r.data.data.options);
 // Services that can be added to the current choice (one business offers them all together).
@@ -7,9 +8,9 @@ export const fetchCombinable = (categoryIds) =>
   api.get("/requests/combinable", { params: { categoryIds: categoryIds.join(",") } }).then((r) => r.data.data.categoryIds);
 export const fetchAddresses = () => api.get("/addresses").then((r) => r.data.data.addresses);
 
-export function uploadRequestImage(file, onProgress) {
+export async function uploadRequestImage(file, onProgress) {
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", await compressImage(file));
   return api
     .post("/requests/images", form, {
       timeout: 90000,

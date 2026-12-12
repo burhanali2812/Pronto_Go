@@ -10,6 +10,7 @@ import PageHeader from "../../components/ui/PageHeader.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import Segmented from "../../components/ui/Segmented.jsx";
 import { ListSkeleton } from "../../components/ui/PageSkeleton.jsx";
+import { formatPhone } from "../../utils/phone.js";
 
 const CHECK_LABELS = { name: "Name", cnicNumber: "CNIC number", address: "Address" };
 const initials = (name = "") =>
@@ -120,7 +121,7 @@ export default function AdminProvidersPage() {
                       </span>
                       <span className="hidden min-w-0 md:block">
                         <span className="block truncate text-sm font-medium">{p.user.fullName}</span>
-                        <span className="block truncate text-xs text-ink-muted">{p.user.email || p.user.phone}</span>
+                        <span className="block truncate text-xs text-ink-muted">{p.user.email || formatPhone(p.user.phone)}</span>
                       </span>
                       <span className="hidden truncate text-sm text-ink-secondary md:block">{p.city || "—"}</span>
                       <span className="hidden min-w-0 md:block">

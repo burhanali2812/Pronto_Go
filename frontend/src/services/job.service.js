@@ -1,14 +1,17 @@
 import { api } from "./api.js";
 import { remember } from "../utils/cache.js";
+import { compressImage } from "../utils/compressImage.js";
 
 // Worker: assigned jobs only. Each step returns the updated job.
 const w = "/workers/me/jobs";
 export const listMyJobs = (scope = "active") => remember(`my-jobs:${scope}`, () => api.get(w, { params: { scope } }).then((r) => r.data.data.jobs));
 export const getMyJob = (id) => api.get(`${w}/${id}`).then((r) => r.data.data.job);
+// Live position while travelling (sent by useShareLocation).
+export const shareLocation = (id, coords) => api.post(`${w}/${id}/location`, coords, { timeout: 15000 });
 export const jobStep = (id, action, body) => api.post(`${w}/${id}/${action}`, body ?? {}).then((r) => r.data.data.job);
-export function uploadJobPhoto(id, file, onProgress) {
+export async function uploadJobPhoto(id, file, onProgress) {
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", await compressImage(file));
   return api
     .post(`${w}/${id}/photos`, form, { timeout: 90000, onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)) })
     .then((r) => r.data.data.job);

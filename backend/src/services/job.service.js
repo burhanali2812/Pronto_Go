@@ -16,6 +16,7 @@ import {
   listJobs,
   proposePrice,
   recordPayment,
+  saveWorkerLocation,
   transition,
 } from "../repositories/job.repository.js";
 import { findProviderByUserId } from "../repositories/provider.repository.js";
@@ -33,7 +34,11 @@ export const JOB_EVENTS = {
   priceRevised: "price:revised",
   priceApproved: "price:approved",
   priceRejected: "price:rejected",
+  workerLocation: "job:worker_location",
 };
+
+// Location is cleared on arrival, so it is only ever kept while the worker is travelling.
+const CLEAR_LOCATION = { workerLatitude: null, workerLongitude: null, workerLocationAt: null };
 
 export const MAX_COMPLETION_PHOTOS = 3;
 export const FINDINGS = ["AS_DESCRIBED", "BIGGER_PROBLEM", "NEEDS_PARTS", "DIFFERENT_PROBLEM"];
@@ -112,6 +117,11 @@ function baseJob(job) {
     photos: job.photos.map((p) => ({ id: p.id, url: photoUrl(p.id), width: p.width, height: p.height })),
     history: job.history.map((h) => ({ id: h.id, fromStatus: h.fromStatus, toStatus: h.toStatus, note: h.note, createdAt: h.createdAt, by: h.changedBy ? { fullName: h.changedBy.fullName, role: h.changedBy.role } : null })),
     worker: { fullName: job.worker.user.fullName },
+    // Shared only while the worker is on the way (privacy).
+    workerLocation:
+      job.status === "ON_THE_WAY" && job.workerLocationAt
+        ? { latitude: job.workerLatitude, longitude: job.workerLongitude, updatedAt: job.workerLocationAt }
+        : null,
     createdAt: job.createdAt,
   };
 }
@@ -228,7 +238,23 @@ export const startTravel = (userId, jobId) =>
   });
 
 export const markArrived = (userId, jobId) =>
-  step(userId, jobId, (w) => transition({ jobId, workerId: w.id, actorUserId: userId, from: "ON_THE_WAY", to: "INSPECTION", note: "Worker arrived and is inspecting" }));
+  step(userId, jobId, (w) =>
+    transition({ jobId, workerId: w.id, actorUserId: userId, from: "ON_THE_WAY", to: "INSPECTION", data: CLEAR_LOCATION, note: "Worker arrived and is inspecting" }),
+  );
+
+// The worker's phone sends its position every few seconds while travelling; the customer and the
+// provider see it live on a map. Not a job step: no history entry and no saved notification.
+export async function shareWorkerLocation(userId, jobId, { latitude, longitude }) {
+  const { worker, job } = await requireWorkerJob(userId, jobId);
+  const at = new Date();
+  if (!(await saveWorkerLocation({ jobId, workerId: worker.id, latitude, longitude, at }))) {
+    throw httpError(409, "Your location is shared only while you are on the way");
+  }
+  const payload = { jobId, requestId: job.requestId, latitude, longitude, updatedAt: at };
+  emitToUser(job.customerId, JOB_EVENTS.workerLocation, payload);
+  emitToProviders([job.providerId], JOB_EVENTS.workerLocation, payload);
+  return { updatedAt: at };
+}
 
 // After inspection: continue at the agreed price, or (ESTIMATE only) propose a new price.
 export async function reportInspection(userId, jobId, input) {

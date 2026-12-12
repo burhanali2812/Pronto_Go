@@ -2,7 +2,7 @@ import http from "node:http";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { createApp } from "./app.js";
-import { shutdownOcr } from "./services/ocr/ocr.service.js";
+import { shutdownOcr, warmUpOcr } from "./services/ocr/ocr.service.js";
 import { cleanupOrphanImages, retryStaleSubmittedRequests } from "./services/request.service.js";
 import { closeDueBroadcasts } from "./services/matching/broadcast.service.js";
 import { expireDueOffersAndReservations } from "./services/offer.service.js";
@@ -18,6 +18,8 @@ server.listen(env.PORT, () => {
 
 // Open the database connections now so the first user request doesn't wait for them.
 prisma.$queryRaw`SELECT 1`.catch((error) => console.error("Database warm-up failed:", error.message));
+// Load the document reader now; otherwise the first CNIC/bill upload waits several extra seconds.
+warmUpOcr();
 
 // Remove problem photos that were uploaded but never attached to a request.
 const ORPHAN_CLEANUP_MS = 60 * 60 * 1000;

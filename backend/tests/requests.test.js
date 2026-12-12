@@ -194,10 +194,27 @@ describe("creating requests", () => {
     await prisma.serviceRequest.update({ where: { id: res.body.data.request.id }, data: { status: "CANCELLED" } });
   });
 
-  it("limits open requests per customer", async () => {
+  it("limits a customer to 3 active requests, counting waiting and in-progress ones", async () => {
+    const options = async () => (await request(app).get("/api/requests/options").set(auth(customer))).body.data.options;
+    const before = await options();
+    expect(before.maxActiveRequests).toBe(3);
+    expect(before.activeRequests).toBe(0);
+
     const ids = [];
     for (let i = 0; i < 3; i += 1) ids.push((await createRequest(customer)).body.data.request.id);
+    expect((await options()).activeRequests).toBe(3);
     expect((await createRequest(customer)).status).toBe(409);
+
+    // "No response yet" and accepted (worker assigned / working) still hold a slot.
+    await prisma.serviceRequest.update({ where: { id: ids[0] }, data: { status: "NO_RESPONSE" } });
+    await prisma.serviceRequest.update({ where: { id: ids[1] }, data: { status: "ACCEPTED" } });
+    expect((await createRequest(customer)).status).toBe(409);
+
+    // A finished request frees its slot.
+    await prisma.serviceRequest.update({ where: { id: ids[2] }, data: { status: "COMPLETED" } });
+    const fourth = await createRequest(customer);
+    expect(fourth.status).toBe(201);
+    ids.push(fourth.body.data.request.id);
     await prisma.serviceRequest.updateMany({ where: { id: { in: ids } }, data: { status: "CANCELLED" } });
   });
 

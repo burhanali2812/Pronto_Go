@@ -13,6 +13,7 @@ import CredentialsCard from "../../../components/CredentialsCard.jsx";
 import WorkerForm from "./WorkerForm.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
 import Segmented from "../../../components/ui/Segmented.jsx";
+import { formatPhone } from "../../../utils/phone.js";
 
 const MANUAL = ["AVAILABLE", "OFFLINE"];
 
@@ -75,7 +76,7 @@ export default function WorkerDetailPage() {
         badge={<WorkerStatusBadge status={w.status} isActive={w.isActive} />}
         subtitle={
           <span className="inline-flex items-center gap-1">
-            <Phone aria-hidden="true" className="h-3.5 w-3.5" /> {w.phone?.replace("+92", "0")} · logs in with this phone number
+            <Phone aria-hidden="true" className="h-3.5 w-3.5" /> {formatPhone(w.phone)} · logs in with this phone number
           </span>
         }
       />

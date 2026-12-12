@@ -16,7 +16,7 @@ export const phoneField = z.preprocess(
     .transform((v, ctx) => {
       const phone = normalizePhone(v);
       if (!phone) {
-        ctx.addIssue({ code: "custom", message: "Enter a valid Pakistani mobile number, e.g. 03001234567" });
+        ctx.addIssue({ code: "custom", message: "Enter an 11-digit mobile number starting with 03, e.g. 03001234567" });
         return z.NEVER;
       }
       return phone;

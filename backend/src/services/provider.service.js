@@ -60,12 +60,18 @@ export async function uploadMyDocument(userId, type, fileBuffer) {
   }
 
   const image = await sanitizeImage(fileBuffer);
-  // OCR runs locally before upload so a storage failure never leaves half-processed state.
-  const ocr = await recognizeText(image);
-  const stored = await storePrivateImage(image, {
-    subfolder: `verification/${profile.id}`,
-    tags: ["verification", type.toLowerCase()],
-  });
+  // OCR and the private upload run at the same time (faster for the provider). If either fails,
+  // the uploaded copy is removed so nothing half-processed is left behind.
+  const [ocrResult, storeResult] = await Promise.allSettled([
+    recognizeText(image),
+    storePrivateImage(image, { subfolder: `verification/${profile.id}`, tags: ["verification", type.toLowerCase()] }),
+  ]);
+  if (ocrResult.status === "rejected" || storeResult.status === "rejected") {
+    if (storeResult.status === "fulfilled") await deleteStoredImage(storeResult.value).catch(() => {});
+    throw ocrResult.status === "rejected" ? ocrResult.reason : storeResult.reason;
+  }
+  const ocr = ocrResult.value;
+  const stored = storeResult.value;
 
   const previous = await findDocument(profile.id, type);
   try {

@@ -16,8 +16,10 @@ export function findActiveServiceInCategory(serviceId, categoryId) {
   return prisma.service.findFirst({ where: { id: serviceId, categoryId, isActive: true }, select: { id: true } });
 }
 
+// Every request that is not finished holds one of the customer's slots: searching, no response yet,
+// or accepted with a job in progress (decision 2026-12-13).
 export function countOpenRequests(customerId) {
-  return prisma.serviceRequest.count({ where: { customerId, status: { in: ["SUBMITTED", "SEARCHING"] } } });
+  return prisma.serviceRequest.count({ where: { customerId, status: { notIn: ["COMPLETED", "CANCELLED"] } } });
 }
 
 // Creates the request and attaches the customer's own unattached images atomically.

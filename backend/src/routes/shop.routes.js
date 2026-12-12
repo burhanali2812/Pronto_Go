@@ -11,6 +11,7 @@ const id = validate(uuidParam, "params");
 router.use(authenticate, authorize("CUSTOMER"));
 router.get("/", validate(shopSearchQuery, "query"), shops.search);
 router.get("/favorites", shops.favorites);
+router.get("/recent", shops.recent);
 router.get("/:id", id, shops.get);
 router.put("/:id/favorite", id, shops.favorite);
 router.delete("/:id/favorite", id, shops.unfavorite);

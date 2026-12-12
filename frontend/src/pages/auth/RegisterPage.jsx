@@ -8,6 +8,7 @@ import Alert from "../../components/ui/Alert.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { getErrorMessage, getFieldErrors } from "../../services/api.js";
 import { homeForRole } from "../../utils/roles.js";
+import { contactError } from "../../utils/phone.js";
 
 const ROLES = [
   { value: "CUSTOMER", title: "I need a service", text: "Get offers from verified pros near you", icon: Wrench },
@@ -29,11 +30,8 @@ function strength(pw) {
 function validateLocally(form) {
   const e = {};
   if (form.fullName.trim().length < 2) e.fullName = "Enter your full name";
-  const contact = form.contact.trim();
-  if (!contact) e.contact = "Enter your email or phone number";
-  else if (contact.includes("@") ? !/^\S+@\S+\.\S+$/.test(contact) : contact.replace(/\D/g, "").length < 10) {
-    e.contact = "Enter a valid email or mobile number, e.g. 03001234567";
-  }
+  const contact = contactError(form.contact);
+  if (contact) e.contact = contact;
   if (form.password.length < 8) e.password = "Use at least 8 characters";
   return e;
 }

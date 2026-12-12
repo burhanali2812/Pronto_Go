@@ -94,6 +94,11 @@ describe("business details step", () => {
     const token = await registerProvider();
     expect((await completeBusiness(token, { categoryIds: ["00000000-0000-4000-8000-000000000000"] })).status).toBe(400);
     expect((await completeBusiness(token, { categoryIds: [] })).status).toBe(400);
+    // At most 5 services per business.
+    const six = Array.from({ length: 6 }, (_, i) => `00000000-0000-4000-8000-00000000000${i}`);
+    const tooMany = await completeBusiness(token, { categoryIds: six });
+    expect(tooMany.status).toBe(400);
+    expect(JSON.stringify(tooMany.body.details)).toContain("at most 5");
     expect((await completeBusiness(token, { coverageRadiusKm: 7 })).status).toBe(400);
     expect((await request(app).patch("/api/providers/me").set(auth(token)).send({ latitude: 33.6 })).status).toBe(400);
   });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Heart, LocateFixed, MapPin, Package, Search, Store } from "lucide-react";
-import { listFavoriteShops, searchShops } from "../../../services/shop.service.js";
+import { ChevronRight, Heart, History, LocateFixed, MapPin, Package, Search, Store } from "lucide-react";
+import { listFavoriteShops, listRecentShops, searchShops } from "../../../services/shop.service.js";
 import { fetchCategories } from "../../../services/auth.service.js";
 import { fetchAddresses } from "../../../services/request.service.js";
 import { getErrorMessage } from "../../../services/api.js";
@@ -88,6 +88,37 @@ function readPlace() {
   }
 }
 
+// Quick access to the last few shops this customer opened (saved on the server, so it follows them across devices).
+function RecentShops({ shops }) {
+  if (!shops?.length) return null;
+  return (
+    <section aria-labelledby="recent-shops" className="mb-5">
+      <h2 id="recent-shops" className="mb-2.5 flex items-center gap-2 text-sm font-bold">
+        <History aria-hidden="true" className="h-4 w-4 text-brand-600" /> Recently visited
+      </h2>
+      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        {shops.map((s, i) => (
+          <li key={s.id} className="w-60 shrink-0 snap-start sm:w-auto">
+            <Link
+              to={`/app/shops/${s.id}`}
+              className="flex min-h-16 items-center gap-3 rounded-2xl border border-line/70 bg-white p-3 shadow-card transition-colors hover:border-brand-200"
+            >
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-600 ${TONES[i % TONES.length]}`}>
+                <CategoryIcon name={s.categories[0]?.icon} className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{s.name}</span>
+                <span className="block truncate text-xs text-ink-muted">{[s.categories[0]?.name, s.city].filter(Boolean).join(" · ")}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function ShopsPage() {
   const [tab, setTab] = useState("nearby");
   const [place, setPlace] = useState(readPlace); // { label, latitude, longitude }
@@ -100,9 +131,11 @@ export default function ShopsPage() {
   const [shops, setShops] = useState(null);
   const [error, setError] = useState("");
   const [locating, setLocating] = useState(false);
+  const [recent, setRecent] = useState([]);
 
   useEffect(() => {
     fetchCategories().then(setCategories).catch(() => {});
+    listRecentShops().then(setRecent).catch(() => {}); // quick access only; the page works without it
     fetchAddresses()
       .then((list) => {
         setAddresses(list);
@@ -173,6 +206,8 @@ export default function ShopsPage() {
           />
         }
       />
+
+      {tab === "nearby" && <RecentShops shops={recent} />}
 
       {tab === "nearby" && (
         <div className="mb-5 space-y-4 rounded-3xl border border-line/70 bg-white p-4 shadow-card sm:p-5">

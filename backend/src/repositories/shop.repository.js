@@ -75,6 +75,26 @@ export function removeFavorite(userId, providerId) {
   return prisma.favoriteShop.deleteMany({ where: { userId, providerId } });
 }
 
+// ---- recently visited (customer) ----
+const RECENT_KEEP = 10; // rows kept per customer; the page shows fewer
+
+export async function recordShopView(userId, providerId) {
+  const now = new Date();
+  await prisma.recentShopView.upsert({
+    where: { userId_providerId: { userId, providerId } },
+    create: { userId, providerId, viewedAt: now },
+    update: { viewedAt: now },
+  });
+  const old = await prisma.recentShopView.findMany({ where: { userId }, orderBy: { viewedAt: "desc" }, skip: RECENT_KEEP, select: { providerId: true } });
+  if (old.length) await prisma.recentShopView.deleteMany({ where: { userId, providerId: { in: old.map((r) => r.providerId) } } });
+}
+
+export function findRecentShopIds(userId) {
+  return prisma.recentShopView
+    .findMany({ where: { userId }, orderBy: { viewedAt: "desc" }, take: RECENT_KEEP, select: { providerId: true } })
+    .then((rows) => rows.map((r) => r.providerId));
+}
+
 // ---- catalog (provider) ----
 const itemSelect = { id: true, type: true, name: true, description: true, priceAmount: true, imageUrl: true, imagePublicId: true, isActive: true, createdAt: true };
 

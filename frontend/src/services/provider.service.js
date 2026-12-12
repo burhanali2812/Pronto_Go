@@ -1,5 +1,6 @@
 import { api } from "./api.js";
 import { remember } from "../utils/cache.js";
+import { compressImage } from "../utils/compressImage.js";
 
 export const fetchMyProvider = () => api.get("/providers/me").then((r) => r.data.data.provider);
 export const updatePreferences = (body) => api.patch("/providers/me/preferences", body).then((r) => r.data.data);
@@ -14,9 +15,9 @@ export const getIncomingRequest = (id) => api.get(`/providers/me/requests/${id}`
 export const updateMyProvider = (body) => api.patch("/providers/me", body).then((r) => r.data.data.provider);
 
 // type: "cnic-front" | "utility-bill". OCR runs on upload, so allow a longer timeout.
-export function uploadDocument(type, file, onProgress) {
+export async function uploadDocument(type, file, onProgress) {
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", await compressImage(file, "document"));
   return api
     .post(`/providers/me/documents/${type}`, form, {
       headers: { "Content-Type": "multipart/form-data" },

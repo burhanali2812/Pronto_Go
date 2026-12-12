@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { ArrowLeft, Camera, Check, CheckCircle2, Hourglass, MapPin, Navigation, Phone, Trash2, Wallet, Wrench } from "lucide-react";
 import { deleteJobPhoto, getMyJob, jobStep, uploadJobPhoto } from "../../services/job.service.js";
 import { useSocketEvent } from "../../hooks/useSocketEvent.js";
+import { useShareLocation } from "../../hooks/useShareLocation.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { apiFileUrl, getErrorMessage, getFieldErrors } from "../../services/api.js";
 import { formatPrice } from "../../components/OfferCards.jsx";
@@ -201,6 +202,27 @@ function Payment({ job, run, busy }) {
   );
 }
 
+// Simple, always-visible note so the worker knows the customer can (or cannot) see them.
+const SHARING_NOTE = {
+  starting: { tone: "bg-sky-50 text-teal", text: "Turning on your location…" },
+  sharing: { tone: "bg-sky-50 text-teal", text: "The customer can see you on the map. Keep this screen open." },
+  denied: { tone: "bg-peach text-peach-ink", text: "Location is blocked. Allow location for ProntoGo in your browser so the customer can see you coming." },
+  unsupported: { tone: "bg-peach text-peach-ink", text: "This phone cannot share location. The customer will not see you on the map." },
+  error: { tone: "bg-peach text-peach-ink", text: "Could not share your location right now. Trying again…" },
+};
+
+function LocationSharing({ job }) {
+  const status = useShareLocation(job.id, job.status === "ON_THE_WAY");
+  const note = SHARING_NOTE[status];
+  if (!note) return null;
+  return (
+    <p role="status" className={`mt-4 flex items-start gap-2 rounded-2xl px-4 py-3 text-base font-medium ${note.tone}`}>
+      <Navigation aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${status === "sharing" ? "motion-safe:animate-pulse" : ""}`} />
+      {note.text}
+    </p>
+  );
+}
+
 function CurrentStep({ job, setJob, run, busy }) {
   switch (job.nextStep) {
     case "CONFIRM":
@@ -219,6 +241,7 @@ function CurrentStep({ job, setJob, run, busy }) {
       return (
         <StepCard icon={MapPin} title="Reached the customer?" text="Tap when you arrive.">
           <BigButton busy={busy} onClick={() => run("arrived")}>I have arrived</BigButton>
+          <LocationSharing job={job} />
         </StepCard>
       );
     case "REPORT_INSPECTION":

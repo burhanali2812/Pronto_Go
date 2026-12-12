@@ -15,8 +15,14 @@ function formatCnic(value) {
 }
 
 const DOCS = [
-  { key: "CNIC_FRONT", type: "cnic-front", label: "CNIC — front side", hint: "Whole card visible, no glare" },
-  { key: "UTILITY_BILL", type: "utility-bill", label: "Shop utility bill", hint: "Electricity, gas or water bill showing the shop address" },
+  {
+    key: "CNIC_FRONT", type: "cnic-front", label: "CNIC — front side", hint: "Whole card visible, no glare",
+    steps: ["Checking the photo is clear…", "Reading the text on your card…", "Finding your name and CNIC number…", "Saving it securely…", "Almost done…"],
+  },
+  {
+    key: "UTILITY_BILL", type: "utility-bill", label: "Shop utility bill", hint: "Electricity, gas or water bill showing the shop address",
+    steps: ["Checking the photo is clear…", "Reading the bill…", "Finding the shop address…", "Saving it securely…", "Almost done…"],
+  },
 ];
 
 export default function VerificationStep({ provider, userName, onSaved }) {
@@ -77,9 +83,16 @@ export default function VerificationStep({ provider, userName, onSaved }) {
             progress={upload[doc.key]?.progress ?? 0}
             error={upload[doc.key]?.error || errors[doc.key]}
             onSelect={(file) => handleFile(doc, file)}
+            processingSteps={doc.steps}
           />
         ))}
       </div>
+      {anyUploading && (
+        <Alert type="info">
+          We are reading your document — this usually takes 10–20 seconds. No need to wait: you can upload the other document
+          and fill in your name and CNIC number below meanwhile.
+        </Alert>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField

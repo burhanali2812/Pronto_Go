@@ -48,6 +48,11 @@ export async function recognizeText(buffer) {
   return { text: data.text ?? "", confidence: typeof data.confidence === "number" ? data.confidence : null };
 }
 
+// Loads the OCR engine in the background at start-up so the first document upload isn't slowed down.
+export function warmUpOcr() {
+  getScheduler().catch((error) => console.error("OCR warm-up failed:", error.message));
+}
+
 export async function shutdownOcr() {
   if (!schedulerPromise) return;
   const scheduler = await schedulerPromise.catch(() => null);

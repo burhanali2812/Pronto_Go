@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { Check, Copy, KeyRound } from "lucide-react";
-
-function formatPhone(p) {
-  return p?.startsWith("+92") ? `0${p.slice(3)}` : p;
-}
+import { formatPhone } from "../utils/phone.js";
 
 // Shown once after creating a worker or resetting their password.
 export default function CredentialsCard({ name, phone, password }) {

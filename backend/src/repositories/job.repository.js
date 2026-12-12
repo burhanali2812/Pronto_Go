@@ -27,6 +27,9 @@ const jobSelect = {
   completedAt: true,
   paidAt: true,
   amountPaid: true,
+  workerLatitude: true,
+  workerLongitude: true,
+  workerLocationAt: true,
   createdAt: true,
   updatedAt: true,
   offer: { select: { arrivalMinutes: true, atPreferredTime: true, note: true, closedAt: true } },
@@ -81,6 +84,15 @@ export function transition({ jobId, workerId, actorUserId, from, to, data = {}, 
     await tx.jobStatusHistory.create({ data: { jobId, fromStatus: from, toStatus: to, changedById: actorUserId, note } });
     if (workerStatus) await tx.worker.updateMany({ where: { id: workerId }, data: { status: workerStatus } });
   });
+}
+
+// Live tracking: only the assigned worker, and only while the job is ON_THE_WAY. Returns false otherwise.
+export async function saveWorkerLocation({ jobId, workerId, latitude, longitude, at }) {
+  const saved = await prisma.job.updateMany({
+    where: { id: jobId, workerId, status: "ON_THE_WAY" },
+    data: { workerLatitude: latitude, workerLongitude: longitude, workerLocationAt: at },
+  });
+  return saved.count === 1;
 }
 
 // Confirmation does not change the status; it is stamped and recorded.
