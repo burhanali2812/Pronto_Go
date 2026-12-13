@@ -14,6 +14,9 @@ import { jobListQuery } from "../validators/job.validators.js";
 import * as shops from "../controllers/shop.controller.js";
 import { createCatalogItemSchema, updateCatalogItemSchema } from "../validators/shop.validators.js";
 
+import * as penalty from "../controllers/penalty.controller.js";
+import { cancelJobSchema } from "../validators/penalty.validators.js";
+
 const router = Router();
 
 router.use(authenticate, authorize("PROVIDER"));
@@ -40,6 +43,10 @@ router.post("/me/requests/:id/skip", requestId, providers.skipRequest);
 // Jobs (view only: the worker moves the job, the customer approves prices)
 router.get("/me/jobs", validate(jobListQuery, "query"), jobs.providerList);
 router.get("/me/jobs/:id", requestId, jobs.providerGet);
+router.post("/me/jobs/:id/cancel", requestId, validate(cancelJobSchema), penalty.providerCancelJob);
+
+// Penalties and dues
+router.get("/me/penalties", penalty.myPenalties);
 
 // Shop catalog (About text is edited with PATCH /me description)
 const itemId = validate(uuidParam, "params");

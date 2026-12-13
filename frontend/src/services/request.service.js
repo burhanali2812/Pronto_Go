@@ -35,3 +35,6 @@ export const expandRequest = (id, radiusKm) => api.post(`/requests/${id}/expand`
 export const acceptOffer = (id, offerId) => api.post(`/requests/${id}/offers/${offerId}/accept`, null, { timeout: 45000 }).then((r) => r.data.data.request);
 export const rejectOffer = (id, offerId) => api.post(`/requests/${id}/offers/${offerId}/reject`).then((r) => r.data.data.request);
 export const cancelRequest = (id) => api.post(`/requests/${id}/cancel`).then((r) => r.data.data.request);
+
+// Customer: report a problem with the job on this request.
+export const reportJob = (requestId, body) => api.post(`/requests/${requestId}/report`, body).then((r) => r.data.data.report);

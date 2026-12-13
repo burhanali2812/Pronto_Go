@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Camera, Check, CheckCircle2, Hourglass, MapPin, Navigation, Phone, Trash2, Wallet, Wrench } from "lucide-react";
-import { deleteJobPhoto, getMyJob, jobStep, uploadJobPhoto } from "../../services/job.service.js";
+import { cancelWorkerJob, deleteJobPhoto, getMyJob, jobStep, uploadJobPhoto } from "../../services/job.service.js";
+import CancelJobDialog, { CancellationNotice } from "../../components/job/CancelJobDialog.jsx";
 import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import { useShareLocation } from "../../hooks/useShareLocation.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -260,6 +261,16 @@ function CurrentStep({ job, setJob, run, busy }) {
     case "COLLECT_INSPECTION_FEE":
       return <Payment job={job} run={run} busy={busy} />;
     default:
+      if (job.status === "CANCELLED") {
+        return (
+          <section className="space-y-4 rounded-3xl bg-red-50 p-5">
+            <CancellationNotice cancellation={job.cancellation} audience="worker" className="border-0 bg-transparent p-0 text-base" />
+            <Link to="/worker" className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-navy-900 text-lg font-bold text-white shadow-lift">
+              Back to home
+            </Link>
+          </section>
+        );
+      }
       return (
         <section className="rounded-3xl bg-tone-blue p-6 text-center">
           <CheckCircle2 aria-hidden="true" className="mx-auto h-12 w-12 text-teal" />
@@ -280,6 +291,7 @@ export default function WorkerJobPage() {
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -334,6 +346,25 @@ export default function WorkerJobPage() {
 
       <Alert type="error">{error}</Alert>
       <CurrentStep job={job} setJob={setJob} run={run} busy={busy} />
+      {job.canCancel && (
+        <button
+          type="button"
+          onClick={() => setCancelOpen(true)}
+          className="flex min-h-12 w-full items-center justify-center rounded-full text-base font-semibold text-red-700 underline-offset-4 hover:underline"
+        >
+          I can't do this job
+        </button>
+      )}
+      <CancelJobDialog
+        open={cancelOpen}
+        large
+        onClose={() => setCancelOpen(false)}
+        feeText="Cancelling adds a penalty to your business. Tell your manager first if you can."
+        onCancel={async (body) => {
+          setJob(await cancelWorkerJob(id, body));
+          refresh(); // you are free again
+        }}
+      />
 
       <section className="space-y-3 rounded-3xl border border-line/70 bg-white p-5 text-base shadow-card">
         <div>

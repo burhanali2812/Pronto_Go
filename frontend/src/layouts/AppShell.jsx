@@ -4,20 +4,22 @@ import {
   Bell,
   Briefcase,
   ClipboardList,
+  Flag,
   History,
   Home,
   Inbox,
   LayoutDashboard,
   LogOut,
   Plus,
+  Scale,
   Settings2,
-  Sparkles,
-  UserPlus,
-  Wrench,
   ShieldCheck,
+  Sparkles,
   Store,
+  UserPlus,
   UserRound,
   Users,
+  Wrench,
 } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import NotificationBell from "../components/NotificationBell.jsx";
@@ -84,6 +86,7 @@ const NAV = {
         items: [
           { to: "/provider/shop", label: "My shop", icon: Store, info: "Shop profile and catalog" },
           { to: "/provider/setup", label: "Business & documents", icon: ShieldCheck, info: "Business details and verification" },
+          { to: "/provider/penalties", label: "Penalties", icon: Scale, info: "Dues, penalties and the rules" },
         ],
       },
       {
@@ -121,6 +124,8 @@ const NAV = {
         items: [
           { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, info: "Platform overview" },
           { to: "/admin/providers", label: "Providers", icon: ShieldCheck, info: "Review provider verification" },
+          { to: "/admin/reports", label: "Reports", icon: Flag, info: "Problems reported by customers" },
+          { to: "/admin/penalties", label: "Penalties", icon: Scale, info: "Penalty rules and dues" },
         ],
       },
       {

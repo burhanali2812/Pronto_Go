@@ -98,7 +98,18 @@ function OnlineCard({ provider, onChange }) {
           <span className={`inline-block h-6 w-6 rounded-full shadow transition-transform duration-300 ${provider.isOnline ? "translate-x-7 bg-lime" : "translate-x-1 bg-white"}`} />
         </button>
       </div>
+      {provider.suspendedUntil && (
+        <p role="status" className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          Your business is suspended until {new Date(provider.suspendedUntil).toLocaleDateString("en-PK", { day: "numeric", month: "short" })} because of repeated cancellations.{" "}
+          <Link to="/provider/penalties" className="font-semibold underline">See penalties</Link>
+        </p>
+      )}
       <Alert type="error" className="mt-3">{error}</Alert>
+      {error && /penalt|suspend/i.test(error) && (
+        <Link to="/provider/penalties" className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline">
+          See your penalties and dues
+        </Link>
+      )}
       <Alert type="info" className="mt-3">{notice}</Alert>
     </Card>
   );

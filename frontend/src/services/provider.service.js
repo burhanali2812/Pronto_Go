@@ -29,3 +29,7 @@ export async function uploadDocument(type, file, onProgress) {
 
 export const submitVerification = (body) =>
   api.post("/providers/me/verification", body, { timeout: 60000 }).then((r) => r.data.data.provider);
+
+// Penalties and job cancellation (decision 2026-12-13)
+export const getMyPenalties = () => api.get("/providers/me/penalties").then((r) => r.data.data);
+export const cancelProviderJob = (id, body) => api.post(`/providers/me/jobs/${id}/cancel`, body).then((r) => r.data.data.job);

@@ -1,7 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router";
-import { CalendarClock, Clock, MapPin, Radar, Timer } from "lucide-react";
-import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer } from "../../services/request.service.js";
+import { Link, useLocation, useParams } from "react-router";
+import { CalendarClock, Clock, Flag, MapPin, Plus, Radar, Timer } from "lucide-react";
+import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer, reportJob } from "../../services/request.service.js";
+import ReportProblemDialog from "../../components/job/ReportProblemDialog.jsx";
+import { CancellationNotice } from "../../components/job/CancelJobDialog.jsx";
 import OfferCards from "../../components/OfferCards.jsx";
 import JobSummaryCard from "../../components/JobSummaryCard.jsx";
 import PriceApprovalCard from "../../components/job/PriceApprovalCard.jsx";
@@ -27,6 +29,7 @@ export default function RequestDetailPage() {
   const location = useLocation();
   const [state, setState] = useState({ status: "loading", request: null, error: "" });
   const [cancelling, setCancelling] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [actionError, setActionError] = useState("");
 
   const load = useCallback(async () => {
@@ -149,6 +152,14 @@ export default function RequestDetailPage() {
               <WorkerTrackingMap job={r.job} home={r.location} />
             </Suspense>
           )}
+          {r.job?.cancellation && (
+            <div className="space-y-3">
+              <CancellationNotice cancellation={r.job.cancellation} audience="customer" />
+              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-brand hover:bg-brand-700">
+                <Plus aria-hidden="true" className="h-4 w-4" /> Send a new request
+              </Link>
+            </div>
+          )}
           {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="customer" />}
           {r.job && (
             <>
@@ -156,6 +167,26 @@ export default function RequestDetailPage() {
               <InspectionFindings job={r.job} />
               <JobPhotos photos={r.job.photos} />
               <JobTimeline history={r.job.history} />
+              {(r.job.report || r.job.canReport) && (
+                <Card>
+                  {r.job.report ? (
+                    <p className="flex items-start gap-2 text-sm">
+                      <Flag aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                      <span>
+                        You reported: <span className="font-semibold">{r.job.report.reasonLabel}</span>.{" "}
+                        {r.job.report.status === "OPEN" ? "Our team is reviewing it." : "Our team has reviewed it."}
+                      </span>
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm text-ink-secondary">Something went wrong with this job?</p>
+                      <Button variant="secondary" onClick={() => setReportOpen(true)}>
+                        <Flag aria-hidden="true" className="h-4 w-4" /> Report a problem
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              )}
             </>
           )}
           <OfferCards request={r} onAccept={handleAccept} onReject={handleReject} />
@@ -199,6 +230,14 @@ export default function RequestDetailPage() {
           </Card>
         </aside>
       </div>
+      <ReportProblemDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        onReport={async (body) => {
+          await reportJob(id, body);
+          await load();
+        }}
+      />
     </div>
   );
 }

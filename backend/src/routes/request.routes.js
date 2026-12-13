@@ -9,6 +9,9 @@ import { uuidParam } from "../validators/common.js";
 import { priceDecisionSchema } from "../validators/job.validators.js";
 import * as jobs from "../controllers/job.controller.js";
 
+import * as penalty from "../controllers/penalty.controller.js";
+import { reportJobSchema } from "../validators/penalty.validators.js";
+
 const router = Router();
 const id = validate(uuidParam, "params");
 
@@ -27,6 +30,7 @@ router.post("/", validate(createRequestSchema), requests.create);
 router.get("/:id", id, requests.get);
 router.post("/:id/expand", id, validate(expandRequestSchema), requests.expand);
 router.post("/:id/cancel", id, requests.cancel);
+router.post("/:id/report", id, validate(reportJobSchema), penalty.reportJob);
 router.post("/:id/offers/:offerId/accept", validate(offerParams, "params"), requests.acceptOffer);
 router.post("/:id/offers/:offerId/reject", validate(offerParams, "params"), requests.rejectOffer);
 router.post("/:id/price-decision", id, validate(priceDecisionSchema), jobs.decidePrice);

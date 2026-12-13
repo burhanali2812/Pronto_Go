@@ -12,6 +12,7 @@ import StatusBadge from "../../components/StatusBadge.jsx";
 import VerificationChecks from "../../components/VerificationChecks.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { formatPhone } from "../../utils/phone.js";
+import ProviderPenaltiesCard from "./ProviderPenaltiesCard.jsx";
 
 const DOC_LABEL = { CNIC_FRONT: "CNIC front", UTILITY_BILL: "Utility bill" };
 
@@ -206,6 +207,8 @@ export default function AdminProviderDetailPage() {
           </dl>
           {p.verificationNote && <p className="mt-3 rounded-2xl bg-page p-3 text-sm">Note to provider: {p.verificationNote}</p>}
         </Card>
+
+        {p.standing && <ProviderPenaltiesCard providerId={p.id} standing={p.standing} onChanged={load} />}
 
         </div>
       </div>

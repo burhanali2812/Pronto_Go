@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { getProviderJob } from "../../../services/job.service.js";
+import { cancelProviderJob, getMyPenalties } from "../../../services/provider.service.js";
+import CancelJobDialog, { CancellationNotice } from "../../../components/job/CancelJobDialog.jsx";
+import Button from "../../../components/ui/Button.jsx";
 import { useSocketEvent } from "../../../hooks/useSocketEvent.js";
 import { apiFileUrl, getErrorMessage } from "../../../services/api.js";
 import JobSummaryCard from "../../../components/JobSummaryCard.jsx";
@@ -17,6 +20,8 @@ export default function ProviderJobDetailPage() {
   const { id } = useParams();
   const [job, setJob] = useState(null);
   const [error, setError] = useState("");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [fee, setFee] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -31,6 +36,14 @@ export default function ProviderJobDetailPage() {
     load();
   }, [load]);
   useSocketEvent("job:status_updated", (p) => p?.jobId === id && load(), { onReconnect: load });
+
+  function openCancel() {
+    setCancelOpen(true);
+    // Show the real charge from the admin's rules (best effort).
+    getMyPenalties()
+      .then(({ standing }) => setFee(standing.settings.cancellationFee))
+      .catch(() => {});
+  }
 
   if (error) return <Alert type="error">{error}</Alert>;
   if (!job) {
@@ -50,6 +63,7 @@ export default function ProviderJobDetailPage() {
         badge={<JobStatusBadge status={job.status} />}
         subtitle={`${serviceNames(job)} · view only — your worker updates each step`}
       />
+      <CancellationNotice cancellation={job.cancellation} audience="provider" className="mb-5" />
       {job.pendingRevision && (
         <Alert type="info" title="Waiting for the customer" className="mb-5">
           Your worker sent a new price. Work starts only after the customer approves.
@@ -80,9 +94,24 @@ export default function ProviderJobDetailPage() {
               </ul>
             )}
           </Card>
+          {job.canCancel && (
+            <Card>
+              <h2 className="text-sm font-bold">Can't do this job?</h2>
+              <p className="mt-1 text-sm text-ink-secondary">You can cancel until work starts. A penalty is added to your dues.</p>
+              <Button variant="secondary" onClick={openCancel} className="mt-3 w-full text-red-700">
+                Cancel job
+              </Button>
+            </Card>
+          )}
           <JobTimeline history={job.history} />
         </aside>
       </div>
+      <CancelJobDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        feeText={fee == null ? null : fee > 0 ? `Cancelling adds Rs ${fee.toLocaleString("en-PK")} to your dues.` : "Cancelling is recorded against your business."}
+        onCancel={async (body) => setJob(await cancelProviderJob(id, body))}
+      />
     </div>
   );
 }

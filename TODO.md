@@ -1,6 +1,6 @@
 # ProntoGo Implementation Progress
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-13_
 
 ## Completed
 - Phase 1 inspection (no code written yet):
@@ -187,6 +187,7 @@ _Last updated: 2026-12-10_
 - Document upload speed (2026-12-13): OCR and the private Cloudinary upload run in parallel; the OCR engine is loaded at server start. The upload box shows what is happening step by step with elapsed seconds, and a note says the provider can keep filling in the form.
 - Live worker tracking (2026-12-13, user choice "save in database"): while a job is ON_THE_WAY the worker's phone sends its GPS position every ~10 s (`POST /api/workers/me/jobs/:id/location`); saved on the job and pushed to the customer and provider (`job:worker_location`). The customer's request page shows a live map with distance and last update. Shared only while on the way; cleared on arrival.
 - Recently visited shops (2026-12-13, user choice "in the database"): opening a shop records the visit (`recent_shop_views`, latest 10 kept per customer); Find shops shows the last 4 under "Recently visited" (`GET /api/shops/recent`).
+- Penalties and reports (2026-12-13, user choices: provider or worker may cancel before work starts; dues + blocking limit; automatic + manual; customers report from the job): the admin sets the rules (one `penalty_settings` row; defaults Rs 200 per cancellation, 3 cancellations in 30 days → extra Rs 1,000 and 3-day suspension, dues limit Rs 2,000). A job can be cancelled (with a reason) while ASSIGNED, ON_THE_WAY, INSPECTION or PRICE_APPROVAL_PENDING; the request becomes CANCELLED, the worker is freed and the customer sees why. Penalties are added in the same transaction. A suspended business, or one whose unpaid penalties are above the limit, is taken offline and cannot go online. The admin can add penalties (misuse, policy violation, other), mark them paid or waive them, and lift a suspension. Customers can report one problem per job (up to 7 days); the admin resolves (optionally with a penalty) or dismisses it. Payment of penalties is recorded by the admin (no online payment).
 
 ## Open Decisions (need user input)
 1. Dribbble screenshots to inspect visual reference (optional).
@@ -210,6 +211,7 @@ _Last updated: 2026-12-10_
 - Migration `20261210120000_broadcasting_and_description_languages`: enum `DescriptionLanguage`; provider_profiles.description_language (default ROMAN_URDU); service_requests + description_urdu, description_roman, current_round, search_ends_at; tables request_broadcasts (UNIQUE(request_id, round); CHECKs round ≥ 1, radius 1–50, window 5–30, ends_at > started_at; index (ended_at, ends_at)) and request_recipients (UNIQUE(request_id, provider_id); CHECK distance ≥ 0; indexes (provider_id, notified_at), (broadcast_id)); RLS on both. Applied with `migrate deploy`.
 - Migration `20261212090000_request_categories` (2026-12-12, user-approved, applied with `migrate deploy`): table request_categories (request_id, category_id, service_id nullable, position; PK (request_id, category_id); index category_id; FKs request CASCADE, category RESTRICT, service SET NULL); existing requests backfilled as position 0 (9/9 rows); RLS enabled. Additive: service_requests.category_id/service_id stay as the main service. Schema drift check after deploy: empty.
 - Migrations `20261213090000_job_worker_location` and `20261213090100_recent_shop_views` (2026-12-13, user-approved, applied with `migrate deploy`): jobs.worker_latitude / worker_longitude / worker_location_at (nullable); new table recent_shop_views (user_id, provider_id, viewed_at; PK (user_id, provider_id); indexes (user_id, viewed_at) and provider_id; FKs CASCADE; RLS enabled). Additive only. Schema drift check after deploy: empty.
+- Migration `20261213120000_penalties_and_reports` (2026-12-13, user-approved, applied with `migrate deploy`, additive): enums `JobCancelReason`, `PenaltyReason`, `PenaltyStatus`, `ReportReason`, `ReportStatus`; jobs + cancelled_at, cancelled_by_id, cancel_reason, cancel_note; provider_profiles + suspended_until; tables job_reports (UNIQUE job_id), penalties, penalty_settings (single row); RLS enabled on the 3 new tables.
 - Migration `20261210055352_service_requests`: enums `RequestStatus`, `PreferredTime`; tables `service_requests` (CHECKs: radius 1–50, response window 5–30, preferred_at present only when SCHEDULED; indexes (customer_id, created_at), (status, created_at), (category_id, status), (latitude, longitude)) and `request_images` (nullable request_id until attached, uploaded_by_id, Cloudinary columns with UNIQUE public_id, sort_order; indexes (uploaded_by_id, request_id), (request_id, created_at)); RLS enabled on both.
 
 ## Integrations
@@ -272,7 +274,7 @@ _Last updated: 2026-12-10_
 - Orphaned Cloudinary files possible if a DB write fails after upload deletion fails (logged).
 - Worker temporary password is shown once; if lost, provider resets it. Workers are not forced to change it on first login.
 - Removing a service from the business does not remove matching worker skills (eligibility will use the intersection).
-- Cancelling or reassigning a job after acceptance is not built yet (no policy decided); disputes are not built. Payment is cash only, recorded by the worker; the customer does not confirm it in the app.
+- Job cancellation (with penalties) is built; reassigning a job to another worker is not. Disputes beyond customer reports are not built. Payment is cash only, recorded by the worker; the customer does not confirm it in the app.
 - With ~1 s per DB query, a customer has noticeably less than 59 s in practice on slow connections (each action takes seconds); fine when the server is near the database.
 - Timers are enforced by a 5 s server sweep, so an offer or hold may show as pending up to ~5 s after its deadline. Phase 8 acceptance must check the deadline itself (backend-authoritative).
 - Prisma interactive transactions now allow up to 20 s (default 5 s was exceeded with ~1 s per query to the remote DB; commit 9965646).

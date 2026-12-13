@@ -16,6 +16,7 @@ import { runVerificationChecks } from "./verification/documentMatching.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 import { isBusinessComplete, toProviderProfile } from "../utils/serializers.js";
+import { getStanding } from "./penalty.service.js";
 
 const ADDRESS_FIELDS = ["addressLine", "latitude", "longitude"];
 const EDITABLE_DOCUMENT_STATUSES = ["NOT_SUBMITTED", "REJECTED", "PENDING"];
@@ -142,6 +143,11 @@ export async function setMyOnlineStatus(userId, isOnline) {
   const profile = await loadOwnProfile(userId);
   if (isOnline && profile.verificationStatus !== "APPROVED") {
     throw httpError(403, "Your business must be verified before you can go online");
+  }
+  // Penalties: a suspended business, or one with unpaid dues over the limit, stays offline.
+  if (isOnline) {
+    const standing = await getStanding(profile.id);
+    if (standing.blocked) throw httpError(403, standing.blockedReason);
   }
   if (!(await setProviderOnline(userId, isOnline))) throw httpError(409, "Could not change your status. Please refresh.");
   const availableWorkers = await countAvailableWorkers(profile.id);

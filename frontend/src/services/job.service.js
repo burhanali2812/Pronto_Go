@@ -24,3 +24,6 @@ export const getProviderJob = (id) => api.get(`/providers/me/jobs/${id}`).then((
 
 // Customer: answer a revised price.
 export const decidePrice = (requestId, approve) => api.post(`/requests/${requestId}/price-decision`, { approve }).then((r) => r.data.data.request);
+
+// Worker: cancel before work starts (a penalty may apply to the business).
+export const cancelWorkerJob = (id, body) => api.post(`/workers/me/jobs/${id}/cancel`, body).then((r) => r.data.data.job);

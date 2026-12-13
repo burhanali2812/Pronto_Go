@@ -17,6 +17,7 @@ import {
   markRead,
   upsertDeviceToken,
 } from "../../repositories/notification.repository.js";
+import { findReport } from "../../repositories/penalty.repository.js";
 import { emitToUser } from "../../sockets/emitter.js";
 import { sendPush } from "./fcm.service.js";
 import { serviceTitle } from "../../utils/requestServices.js";
@@ -192,4 +193,70 @@ export const notifyAdminsOfVerification = safely(async (providerId) => {
       entityId: providerId,
     })),
   );
+});
+
+// ---- cancellations, penalties and reports (decision 2026-12-13) ----
+const dateText = (d) => new Date(d).toLocaleDateString("en-PK", { day: "numeric", month: "short" });
+
+// by: "PROVIDER" | "WORKER"
+export const notifyJobCancelled = safely(async (jobId, by) => {
+  const c = await findJobContext(jobId);
+  if (!c) return;
+  const items = [
+    {
+      userId: c.customerId,
+      type: "JOB_CANCELLED",
+      title: "Your job was cancelled",
+      body: `${c.provider.businessName} cancelled this job. You can send a new request.`,
+      link: requestLink(c.requestId),
+    },
+    by === "WORKER"
+      ? { userId: c.provider.userId, type: "JOB_CANCELLED", title: "A worker cancelled a job", body: `${c.worker.user.fullName} cancelled a job. A penalty may apply.`, link: `/provider/jobs/${jobId}` }
+      : { userId: c.worker.user.id, type: "JOB_CANCELLED", title: "Job cancelled", body: "Your business cancelled this job. You do not need to go.", link: `/worker/jobs/${jobId}` },
+  ];
+  await notify(items.map((i) => ({ ...i, entityType: "JOB", entityId: jobId })));
+});
+
+export const notifyPenalty = safely(async (providerId, { amount, reasons, suspendedUntil }) => {
+  const [userId] = await findProviderUserIds([providerId]);
+  const parts = [];
+  if (amount > 0) parts.push(`${rupees(amount)} added to your dues (${reasons.join(", ")}).`);
+  if (suspendedUntil) parts.push(`You cannot go online until ${dateText(suspendedUntil)}.`);
+  await notify({ userId, type: "PENALTY", title: suspendedUntil ? "Business suspended" : "Penalty added", body: parts.join(" "), link: "/provider/penalties", entityType: "PROVIDER", entityId: providerId });
+});
+
+export const notifyPenaltySettled = safely(async (providerId, { amount, status }) => {
+  const [userId] = await findProviderUserIds([providerId]);
+  const title = status === "PAID" ? "Penalty marked as paid" : "Penalty waived";
+  await notify({ userId, type: "PENALTY_SETTLED", title, body: `${rupees(amount)} is no longer in your dues.`, link: "/provider/penalties", entityType: "PROVIDER", entityId: providerId });
+});
+
+export const notifyAdminsOfReport = safely(async (reportId) => {
+  const [adminIds, r] = await Promise.all([findAdminIds(), findReport(reportId)]);
+  if (!r) return;
+  await notify(
+    adminIds.map((userId) => ({
+      userId,
+      type: "REPORT_OPENED",
+      title: "New problem report",
+      body: `${r.customer.fullName} reported ${r.provider.businessName}.`,
+      link: `/admin/reports/${reportId}`,
+      entityType: "REPORT",
+      entityId: reportId,
+    })),
+  );
+});
+
+export const notifyReportClosed = safely(async (reportId) => {
+  const r = await findReport(reportId);
+  if (!r) return;
+  await notify({
+    userId: r.customer.id,
+    type: "REPORT_CLOSED",
+    title: "Your report was reviewed",
+    body: r.status === "RESOLVED" ? "Thank you. We reviewed your report and took action." : "Thank you. We reviewed your report.",
+    link: requestLink(r.job.requestId),
+    entityType: "REPORT",
+    entityId: reportId,
+  });
 });

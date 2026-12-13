@@ -25,6 +25,10 @@ import {
   AdminHomePage,
   AdminProvidersPage,
   AdminProviderDetailPage,
+  AdminPenaltiesPage,
+  AdminReportsPage,
+  AdminReportDetailPage,
+  PenaltiesPage,
   NotFoundPage,
 } from "./pages/lazyPages.js";
 import PageSkeleton from "./components/ui/PageSkeleton.jsx";
@@ -93,6 +97,7 @@ export const router = createBrowserRouter([
                   { path: "/provider/jobs", element: <ProviderJobsPage /> },
                   { path: "/provider/shop", element: <MyShopPage /> },
                   { path: "/provider/jobs/:id", element: <ProviderJobDetailPage /> },
+                  { path: "/provider/penalties", element: <PenaltiesPage /> },
                   { path: "/provider/workers", element: <WorkersPage /> },
                   { path: "/provider/workers/new", element: <AddWorkerPage /> },
                   { path: "/provider/workers/:id", element: <WorkerDetailPage /> },
@@ -112,6 +117,9 @@ export const router = createBrowserRouter([
                   { path: "/admin", element: <AdminHomePage /> },
                   { path: "/admin/providers", element: <AdminProvidersPage /> },
                   { path: "/admin/providers/:id", element: <AdminProviderDetailPage /> },
+                  { path: "/admin/penalties", element: <AdminPenaltiesPage /> },
+                  { path: "/admin/reports", element: <AdminReportsPage /> },
+                  { path: "/admin/reports/:id", element: <AdminReportDetailPage /> },
                 ],
               },
             ],

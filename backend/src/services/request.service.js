@@ -259,7 +259,7 @@ export async function getMyRequest(customerId, id) {
   const [view, offers, job] = await Promise.all([
     withActivity(request),
     request.status === "SEARCHING" ? pendingOffersFor(id) : [],
-    ["ACCEPTED", "COMPLETED"].includes(request.status) ? customerJobForRequest(id) : null,
+    ["ACCEPTED", "COMPLETED", "CANCELLED"].includes(request.status) ? customerJobForRequest(id) : null, // cancelled: may have a cancelled job
   ]);
   return { ...view, offers, job };
 }

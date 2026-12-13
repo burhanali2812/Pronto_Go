@@ -84,6 +84,43 @@ enum OfferPriceType {
   ESTIMATE // final price after inspection; revision needs customer approval
 }
 
+// Penalties and reports (decision 2026-12-13).
+enum JobCancelReason {
+  WORKER_UNAVAILABLE
+  CANNOT_REACH_CUSTOMER
+  NOT_OUR_SERVICE
+  OTHER
+}
+
+enum PenaltyReason {
+  CANCELLATION // automatic: a job cancelled by the business or its worker
+  REPEATED_CANCELLATION // automatic: too many cancellations in the window
+  MISUSE
+  POLICY_VIOLATION
+  OTHER
+}
+
+enum PenaltyStatus {
+  UNPAID
+  PAID
+  WAIVED
+}
+
+enum ReportReason {
+  NO_SHOW
+  RUDE_BEHAVIOUR
+  OVERCHARGING
+  POOR_WORK
+  SAFETY
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
 enum PriceRevisionStatus {
   PENDING
   APPROVED
@@ -137,6 +174,12 @@ model User {
   deviceTokens   DeviceToken[]
   favoriteShops  FavoriteShop[]
   recentShops    RecentShopView[]
+
+  jobsCancelled     Job[]       @relation("JobCancelledBy")
+  jobReports        JobReport[] @relation("ReportCustomer")
+  reportsResolved   JobReport[] @relation("ReportResolvedBy")
+  penaltiesIssued   Penalty[]   @relation("PenaltyIssuedBy")
+  penaltiesResolved Penalty[]   @relation("PenaltyResolvedBy")
 
   @@index([role])
   @@map("users")
@@ -218,6 +261,7 @@ model ProviderProfile {
   longitude           Float?
   coverageRadiusKm    Int                 @default(10) @map("coverage_radius_km")
   isOnline            Boolean             @default(false) @map("is_online")
+  suspendedUntil      DateTime?           @map("suspended_until") // penalty suspension: cannot go online before this
   verificationStatus  VerificationStatus  @default(NOT_SUBMITTED) @map("verification_status")
   verificationNote    String?             @map("verification_note") @db.VarChar(500) // rejection / review reason shown to provider
   cnicNumber          String?             @unique @map("cnic_number") @db.Char(13) // 13 digits, no dashes; one provider per CNIC
@@ -243,6 +287,8 @@ model ProviderProfile {
   catalogItems      ShopCatalogItem[]
   favoritedBy       FavoriteShop[]
   recentViews       RecentShopView[]
+  penalties         Penalty[]
+  reports           JobReport[]
 
   // Matching pre-filter: approved + online, then bounding box on lat/lng.
   jobs Job[]
@@ -542,19 +588,27 @@ model Job {
   worker   Worker             @relation(fields: [workerId], references: [id], onDelete: Restrict)
   history  JobStatusHistory[]
 
-  priceType          OfferPriceType  @default(FIXED) @map("price_type")
-  inspectionFee      Int?            @map("inspection_fee")
-  agreedPrice        Int             @map("agreed_price") // estimate, or the approved revised price
-  inspectionFindings String[]        @default([]) @map("inspection_findings") // quick-choice codes
-  inspectionNote     String?         @map("inspection_note") @db.VarChar(500)
-  confirmedAt        DateTime?       @map("confirmed_at")
-  completedAt        DateTime?       @map("completed_at")
-  paidAt             DateTime?       @map("paid_at")
-  amountPaid         Int?            @map("amount_paid") // cash collected by the worker
+  priceType          OfferPriceType   @default(FIXED) @map("price_type")
+  inspectionFee      Int?             @map("inspection_fee")
+  agreedPrice        Int              @map("agreed_price") // estimate, or the approved revised price
+  inspectionFindings String[]         @default([]) @map("inspection_findings") // quick-choice codes
+  inspectionNote     String?          @map("inspection_note") @db.VarChar(500)
+  confirmedAt        DateTime?        @map("confirmed_at")
+  completedAt        DateTime?        @map("completed_at")
+  paidAt             DateTime?        @map("paid_at")
+  amountPaid         Int?             @map("amount_paid") // cash collected by the worker
   // Live tracking (decision 2026-12-13): last position sent by the worker while ON_THE_WAY.
-  workerLatitude     Float?          @map("worker_latitude")
-  workerLongitude    Float?          @map("worker_longitude")
-  workerLocationAt   DateTime?       @map("worker_location_at")
+  workerLatitude     Float?           @map("worker_latitude")
+  workerLongitude    Float?           @map("worker_longitude")
+  workerLocationAt   DateTime?        @map("worker_location_at")
+  // Cancelled by the business or its worker before work started (decision 2026-12-13).
+  cancelledAt        DateTime?        @map("cancelled_at")
+  cancelledById      String?          @map("cancelled_by_id") @db.Uuid
+  cancelReason       JobCancelReason? @map("cancel_reason")
+  cancelNote         String?          @map("cancel_note") @db.VarChar(300)
+  cancelledBy        User?            @relation("JobCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  reports            JobReport[]
+  penalties          Penalty[]
   priceRevisions     PriceRevision[]
   photos             JobPhoto[]
 
@@ -709,4 +763,73 @@ model RecentShopView {
   @@index([userId, viewedAt])
   @@index([providerId])
   @@map("recent_shop_views")
+}
+
+// A customer's complaint about a job (one per job), reviewed by an admin.
+model JobReport {
+  id             String       @id @default(uuid()) @db.Uuid
+  jobId          String       @unique @map("job_id") @db.Uuid
+  customerId     String       @map("customer_id") @db.Uuid
+  providerId     String       @map("provider_id") @db.Uuid
+  reason         ReportReason
+  note           String?      @db.VarChar(500)
+  status         ReportStatus @default(OPEN)
+  resolvedAt     DateTime?    @map("resolved_at")
+  resolvedById   String?      @map("resolved_by_id") @db.Uuid
+  resolutionNote String?      @map("resolution_note") @db.VarChar(500)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  job        Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  customer   User            @relation("ReportCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  resolvedBy User?           @relation("ReportResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  penalties  Penalty[]
+
+  @@index([status, createdAt])
+  @@index([providerId])
+  @@map("job_reports")
+}
+
+// A charge against a business. Unpaid penalties are the business's dues (paid in cash / transfer,
+// marked by an admin). issuedById null = applied automatically by the cancellation rules.
+model Penalty {
+  id             String        @id @default(uuid()) @db.Uuid
+  providerId     String        @map("provider_id") @db.Uuid
+  jobId          String?       @map("job_id") @db.Uuid
+  reportId       String?       @map("report_id") @db.Uuid
+  reason         PenaltyReason
+  amount         Int // PKR
+  note           String?       @db.VarChar(500)
+  status         PenaltyStatus @default(UNPAID)
+  issuedById     String?       @map("issued_by_id") @db.Uuid
+  resolvedAt     DateTime?     @map("resolved_at") // paid or waived
+  resolvedById   String?       @map("resolved_by_id") @db.Uuid
+  resolutionNote String?       @map("resolution_note") @db.VarChar(300)
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  job        Job?            @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  report     JobReport?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  issuedBy   User?           @relation("PenaltyIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  resolvedBy User?           @relation("PenaltyResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([providerId, status])
+  @@index([status, createdAt])
+  @@index([jobId])
+  @@map("penalties")
+}
+
+// Penalty rules set by the admin. A single row (id = 1); defaults are used until it is saved.
+model PenaltySettings {
+  id               Int      @id @default(1)
+  cancellationFee  Int      @map("cancellation_fee") // PKR per cancelled job
+  repeatCount      Int      @map("repeat_count") // this many cancellations ...
+  repeatWindowDays Int      @map("repeat_window_days") // ... within this many days
+  repeatFee        Int      @map("repeat_fee") // extra charge when the limit is reached
+  suspensionDays   Int      @map("suspension_days") // 0 = no suspension
+  duesLimit        Int      @map("dues_limit") // unpaid dues above this block going online
+  updatedById      String?  @map("updated_by_id") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("penalty_settings")
 }

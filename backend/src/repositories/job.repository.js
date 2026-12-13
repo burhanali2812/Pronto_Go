@@ -30,6 +30,11 @@ const jobSelect = {
   workerLatitude: true,
   workerLongitude: true,
   workerLocationAt: true,
+  cancelledAt: true,
+  cancelReason: true,
+  cancelNote: true,
+  cancelledBy: { select: { fullName: true, role: true } },
+  reports: { select: { id: true, reason: true, status: true, createdAt: true } },
   createdAt: true,
   updatedAt: true,
   offer: { select: { arrivalMinutes: true, atPreferredTime: true, note: true, closedAt: true } },
@@ -83,6 +88,31 @@ export function transition({ jobId, workerId, actorUserId, from, to, data = {}, 
     if (moved.count !== 1) throw new JobError("STEP_NOT_ALLOWED");
     await tx.jobStatusHistory.create({ data: { jobId, fromStatus: from, toStatus: to, changedById: actorUserId, note } });
     if (workerStatus) await tx.worker.updateMany({ where: { id: workerId }, data: { status: workerStatus } });
+  });
+}
+
+// Before work starts the business or its worker may cancel (decision 2026-12-13).
+export const CANCELLABLE_JOB_STATUSES = ["ASSIGNED", "ON_THE_WAY", "INSPECTION", "PRICE_APPROVAL_PENDING"];
+
+// One transaction: job CANCELLED (+ history), pending price closed, worker freed, request closed.
+// `inTx(tx, job)` runs inside the same transaction (penalties), so the cancellation and its
+// penalties are saved together or not at all.
+export function cancelJob({ jobId, actorUserId, reason, note, historyNote, inTx }) {
+  return prisma.$transaction(async (tx) => {
+    const job = await tx.job.findUnique({ where: { id: jobId }, select: { id: true, status: true, workerId: true, requestId: true, providerId: true } });
+    if (!job || !CANCELLABLE_JOB_STATUSES.includes(job.status)) throw new JobError("NOT_CANCELLABLE");
+    const now = new Date();
+    const moved = await tx.job.updateMany({
+      where: { id: jobId, status: job.status },
+      data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorUserId, cancelReason: reason, cancelNote: note ?? null, workerLatitude: null, workerLongitude: null, workerLocationAt: null },
+    });
+    if (moved.count !== 1) throw new JobError("NOT_CANCELLABLE");
+    await tx.jobStatusHistory.create({ data: { jobId, fromStatus: job.status, toStatus: "CANCELLED", changedById: actorUserId, note: historyNote } });
+    await tx.priceRevision.updateMany({ where: { jobId, status: "PENDING" }, data: { status: "REJECTED", respondedAt: now } });
+    await tx.worker.updateMany({ where: { id: job.workerId, status: { in: ["ASSIGNED", "BUSY"] } }, data: { status: "AVAILABLE" } });
+    await tx.serviceRequest.updateMany({ where: { id: job.requestId, status: "ACCEPTED" }, data: { status: "CANCELLED" } });
+    const extra = inTx ? await inTx(tx, { ...job, cancelledAt: now }) : null;
+    return { job: { ...job, fromStatus: job.status, cancelledAt: now }, extra };
   });
 }
 

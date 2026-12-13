@@ -3,7 +3,9 @@
 // providers and admins can view. Every step is recorded in job_status_history.
 import {
   ACTIVE_JOB_STATUSES,
+  CANCELLABLE_JOB_STATUSES,
   JobError,
+  cancelJob,
   confirmAssignment,
   countJobPhotos,
   createJobPhoto,
@@ -23,7 +25,9 @@ import { findProviderByUserId } from "../repositories/provider.repository.js";
 import { deleteStoredImage, fetchPrivateImage, storePrivateImage } from "./storage/storage.service.js";
 import { descriptionFor } from "./language/description.service.js";
 import { emitToProviders, emitToUser } from "../sockets/emitter.js";
-import { notifyJobStep } from "./notifications/notification.service.js";
+import { notifyJobCancelled, notifyJobStep } from "./notifications/notification.service.js";
+import { announcePenalties, applyCancellationPenalties } from "./penalty.service.js";
+import { REPORT_WINDOW_DAYS, toCustomerReport } from "./report.service.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 import { serviceList } from "../utils/requestServices.js";
@@ -47,6 +51,14 @@ const MESSAGES = {
   STEP_NOT_ALLOWED: [409, "This step is not available right now. Refresh to see the latest job status."],
   NO_PENDING_PRICE: [409, "There is no new price waiting for your answer"],
   WRONG_AMOUNT: [400, "The amount does not match what the customer owes"],
+  NOT_CANCELLABLE: [409, "This job can no longer be cancelled: work has started or the job is finished."],
+};
+
+export const CANCEL_REASON_LABELS = {
+  WORKER_UNAVAILABLE: "Worker is not available",
+  CANNOT_REACH_CUSTOMER: "Could not reach the customer",
+  NOT_OUR_SERVICE: "This work is outside our services",
+  OTHER: "Other reason",
 };
 
 function translate(error) {
@@ -117,6 +129,10 @@ function baseJob(job) {
     photos: job.photos.map((p) => ({ id: p.id, url: photoUrl(p.id), width: p.width, height: p.height })),
     history: job.history.map((h) => ({ id: h.id, fromStatus: h.fromStatus, toStatus: h.toStatus, note: h.note, createdAt: h.createdAt, by: h.changedBy ? { fullName: h.changedBy.fullName, role: h.changedBy.role } : null })),
     worker: { fullName: job.worker.user.fullName },
+    canCancel: CANCELLABLE_JOB_STATUSES.includes(job.status),
+    cancellation: job.cancelledAt
+      ? { at: job.cancelledAt, reason: job.cancelReason, reasonLabel: CANCEL_REASON_LABELS[job.cancelReason], note: job.cancelNote, byRole: job.cancelledBy?.role ?? null }
+      : null,
     // Shared only while the worker is on the way (privacy).
     workerLocation:
       job.status === "ON_THE_WAY" && job.workerLocationAt
@@ -126,8 +142,15 @@ function baseJob(job) {
   };
 }
 
+const REPORT_WINDOW_MS = REPORT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
 export function toCustomerJobView(job) {
-  return { ...baseJob(job), provider: { businessName: job.provider.businessName, phone: job.provider.businessPhone || job.provider.user.phone } };
+  const report = toCustomerReport(job.reports?.[0]) ?? null;
+  return {
+    ...baseJob(job),
+    report,
+    canReport: !report && Date.now() - new Date(job.updatedAt).getTime() <= REPORT_WINDOW_MS,
+    provider: { businessName: job.provider.businessName, phone: job.provider.businessPhone || job.provider.user.phone } };
 }
 
 function requestDetails(job) {
@@ -330,6 +353,40 @@ export async function decideRevisedPrice(customerId, requestId, approve) {
   }
   announce(job.id, approve ? JOB_EVENTS.priceApproved : JOB_EVENTS.priceRejected);
   notifyJobStep(approve ? "PRICE_APPROVED" : "PRICE_REJECTED", job.id);
+}
+
+// ---- cancellation by the business or its worker (before work starts) ----
+async function cancel(job, { actorUserId, by, reason, note }) {
+  let result;
+  try {
+    result = await cancelJob({
+      jobId: job.id,
+      actorUserId,
+      reason,
+      note,
+      historyNote: by === "WORKER" ? "Job cancelled by the worker" : "Job cancelled by the business",
+      inTx: (tx, j) => applyCancellationPenalties(tx, { providerId: j.providerId, jobId: j.id, cancelledAt: j.cancelledAt }),
+    });
+  } catch (error) {
+    throw translate(error);
+  }
+  announce(job.id);
+  notifyJobCancelled(job.id, by);
+  announcePenalties(job.providerId, result.extra);
+}
+
+export async function cancelJobByWorker(userId, jobId, input) {
+  const { job } = await requireWorkerJob(userId, jobId);
+  await cancel(job, { actorUserId: userId, by: "WORKER", ...input });
+  return getWorkerJob(userId, jobId);
+}
+
+export async function cancelJobByProvider(userId, jobId, input) {
+  const provider = await findProviderByUserId(userId);
+  const job = await findJobById(jobId);
+  if (!provider || !job || job.providerId !== provider.id) throw httpError(404, "Job not found");
+  await cancel(job, { actorUserId: userId, by: "PROVIDER", ...input });
+  return getProviderJob(userId, jobId);
 }
 
 // ---- provider (view only) ----

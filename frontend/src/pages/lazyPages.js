@@ -25,6 +25,10 @@ export const ProviderJobDetailPage = lazyPage(() => import("./provider/jobs/Prov
 export const AdminHomePage = lazyPage(() => import("./admin/AdminHomePage.jsx"));
 export const AdminProvidersPage = lazyPage(() => import("./admin/AdminProvidersPage.jsx"));
 export const AdminProviderDetailPage = lazyPage(() => import("./admin/AdminProviderDetailPage.jsx"));
+export const AdminPenaltiesPage = lazyPage(() => import("./admin/AdminPenaltiesPage.jsx"));
+export const AdminReportsPage = lazyPage(() => import("./admin/AdminReportsPage.jsx"));
+export const AdminReportDetailPage = lazyPage(() => import("./admin/AdminReportDetailPage.jsx"));
+export const PenaltiesPage = lazyPage(() => import("./provider/PenaltiesPage.jsx"));
 export const NotFoundPage = lazyPage(() => import("./NotFoundPage.jsx"));
 
 // Used by the app shell to fetch the pages a user is most likely to open next.
@@ -45,4 +49,7 @@ export const PRELOAD = {
   "/worker/jobs/past": WorkerPastJobsPage,
   "/admin": AdminHomePage,
   "/admin/providers": AdminProvidersPage,
+  "/admin/penalties": AdminPenaltiesPage,
+  "/admin/reports": AdminReportsPage,
+  "/provider/penalties": PenaltiesPage,
 };

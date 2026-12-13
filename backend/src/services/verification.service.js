@@ -2,6 +2,7 @@
 import { findProviderById, listProvidersByStatus, transitionVerification } from "../repositories/provider.repository.js";
 import { httpError } from "../utils/httpError.js";
 import { toAdminProviderDetail } from "../utils/serializers.js";
+import { getStanding } from "./penalty.service.js";
 
 export async function listProviders({ status, page, pageSize }) {
   const { items, total } = await listProvidersByStatus(status, { skip: (page - 1) * pageSize, take: pageSize });
@@ -11,7 +12,7 @@ export async function listProviders({ status, page, pageSize }) {
 export async function getProviderForAdmin(id) {
   const profile = await findProviderById(id);
   if (!profile) throw httpError(404, "Provider not found");
-  return toAdminProviderDetail(profile);
+  return { ...toAdminProviderDetail(profile), standing: await getStanding(id) };
 }
 
 export async function approveProvider(id, adminId) {
