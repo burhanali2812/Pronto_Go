@@ -82,7 +82,7 @@ function PersonalDetails() {
       <SectionTitle icon={UserRound} title="Personal details" text="Your name and how we reach you." />
       <form onSubmit={form.onSubmit} noValidate className="space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
-        <TextField label="Full name" autoComplete="name" {...form.bind("fullName")} />
+        <TextField label="Full name" required autoComplete="name" {...form.bind("fullName")} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Email" type="email" autoComplete="email" {...form.bind("email")} />
           <TextField label="Phone number" {...phoneFieldProps} hint={PHONE_HINT} {...form.bind("phone")} />
@@ -123,7 +123,7 @@ function BusinessDetails() {
       <form onSubmit={form.onSubmit} noValidate className="space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Business name" autoComplete="organization" {...form.bind("businessName")} />
+          <TextField label="Business name" required autoComplete="organization" {...form.bind("businessName")} />
           <TextField label="Business phone" {...phoneFieldProps} autoComplete="off" hint={PHONE_HINT} {...form.bind("businessPhone")} />
         </div>
         <TextField label="Description" as="textarea" rows={3} maxLength={1000} hint="Optional. Tell customers what you do best." {...form.bind("description")} />
@@ -150,10 +150,10 @@ function ChangePassword() {
       <SectionTitle icon={KeyRound} title="Change password" text="Use at least 8 characters you don't use elsewhere." />
       <form onSubmit={form.onSubmit} noValidate className="space-y-4">
         <Alert type={form.feedback.type || "info"}>{form.feedback.text}</Alert>
-        <TextField label="Current password" type="password" autoComplete="current-password" {...form.bind("currentPassword")} />
+        <TextField label="Current password" required type="password" autoComplete="current-password" {...form.bind("currentPassword")} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="New password" type="password" autoComplete="new-password" hint="At least 8 characters" {...form.bind("newPassword")} />
-          <TextField label="Confirm new password" type="password" autoComplete="new-password" {...form.bind("confirmPassword")} />
+          <TextField label="New password" required type="password" autoComplete="new-password" hint="At least 8 characters" {...form.bind("newPassword")} />
+          <TextField label="Confirm new password" required type="password" autoComplete="new-password" {...form.bind("confirmPassword")} />
         </div>
         <Button type="submit" variant="secondary" loading={form.saving} className="w-full sm:w-auto">
           Update password

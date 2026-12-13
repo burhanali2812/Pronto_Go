@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import TextField from "../../../components/ui/TextField.jsx";
+import RequiredMark from "../../../components/ui/RequiredMark.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import { getErrorMessage, getFieldErrors } from "../../../services/api.js";
@@ -51,9 +52,9 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <Alert type="error">{formError}</Alert>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Full name" autoComplete="off" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
+        <TextField label="Full name" required autoComplete="off" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
         <TextField
-          label="Mobile number"
+          label="Mobile number" required
           {...phoneFieldProps}
           autoComplete="off"
           hint="11 digits starting with 03. The worker logs in with this number."
@@ -64,7 +65,7 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
       </div>
 
       <fieldset>
-        <legend className="text-sm font-medium">Skills</legend>
+        <legend className="text-sm font-medium">Skills<RequiredMark /></legend>
         <p className="mb-2 text-xs text-ink-muted">Requests for these services can be sent to this worker.</p>
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => {

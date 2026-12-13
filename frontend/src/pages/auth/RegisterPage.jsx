@@ -130,7 +130,7 @@ export default function RegisterPage() {
         <form onSubmit={handleVerify} noValidate className="mt-6 space-y-5">
           <Alert type="error">{formError}</Alert>
           <TextField
-            label="Code from the email"
+            label="Code from the email" required
             name="code"
             icon={KeyRound}
             inputMode="numeric"
@@ -195,14 +195,14 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5 lg:mt-5 lg:space-y-4">
         <Alert type="error">{formError}</Alert>
-        <TextField label="Full name" name="fullName" icon={UserRound} autoComplete="name" placeholder="e.g. Ali Khan" value={form.fullName} onChange={update("fullName")} error={errors.fullName} />
+        <TextField label="Full name" required name="fullName" icon={UserRound} autoComplete="name" placeholder="e.g. Ali Khan" value={form.fullName} onChange={update("fullName")} error={errors.fullName} />
         <div className="grid gap-5 sm:grid-cols-2 lg:gap-4">
-          <TextField label="Email" name="email" type="email" icon={AtSign} autoComplete="email" inputMode="email" placeholder="you@example.com" value={form.email} onChange={update("email")} error={errors.email} />
-          <TextField label="Mobile number" name="phone" icon={Phone} {...phoneFieldProps} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: phoneInput(e.target.value) }))} error={errors.phone} />
+          <TextField label="Email" required name="email" type="email" icon={AtSign} autoComplete="email" inputMode="email" placeholder="you@example.com" value={form.email} onChange={update("email")} error={errors.email} />
+          <TextField label="Mobile number" required name="phone" icon={Phone} {...phoneFieldProps} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: phoneInput(e.target.value) }))} error={errors.phone} />
         </div>
         <div>
           <TextField
-            label="Password"
+            label="Password" required
             name="password"
             icon={LockKeyhole}
             type={showPassword ? "text" : "password"}

@@ -162,7 +162,7 @@ function OfferForm({ request, onChange }) {
           </button>
         </p>
         <ChoiceChips
-          label="Price type"
+          label="Price type" required
           options={[
             { value: "FIXED", label: "Fixed price" },
             { value: "ESTIMATE", label: "Estimate (set after inspection)" },
@@ -177,6 +177,7 @@ function OfferForm({ request, onChange }) {
         />
         <TextField
           label={priceType === "FIXED" ? "Price (Rs)" : "Estimated price (Rs)"}
+          required
           inputMode="numeric"
           placeholder="e.g. 1500"
           value={price}
@@ -185,7 +186,7 @@ function OfferForm({ request, onChange }) {
         />
         {priceType === "ESTIMATE" && (
           <TextField
-            label="Inspection fee (Rs)"
+            label="Inspection fee (Rs)" required
             inputMode="numeric"
             placeholder="e.g. 300 (0 for free)"
             value={fee}
@@ -194,10 +195,10 @@ function OfferForm({ request, onChange }) {
             error={errors.inspectionFee}
           />
         )}
-        <ChoiceChips label="When will your worker arrive?" options={arrivalChoices} value={arrival} onChange={setArrival} error={arrival !== "other" ? errors.arrivalMinutes : undefined} />
+        <ChoiceChips label="When will your worker arrive?" required options={arrivalChoices} value={arrival} onChange={setArrival} error={arrival !== "other" ? errors.arrivalMinutes : undefined} />
         {arrival === "other" && (
           <TextField
-            label="Arrival time in minutes"
+            label="Arrival time in minutes" required
             inputMode="numeric"
             placeholder={`${opts.arrivalMin}–${opts.arrivalMax}`}
             value={customArrival}

@@ -3,6 +3,7 @@ import { Crosshair, MapPin } from "lucide-react";
 import LocationPicker from "../../../components/map/LocationPicker.jsx";
 import ChoiceChips from "../../../components/ChoiceChips.jsx";
 import TextField from "../../../components/ui/TextField.jsx";
+import RequiredMark from "../../../components/ui/RequiredMark.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import { reverseGeocode } from "../../../services/geocoding.service.js";
 
@@ -59,7 +60,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
   return (
     <div className="space-y-6">
       <div>
-        <p className="mb-1.5 text-sm font-medium">Where is the problem?</p>
+        <p className="mb-1.5 text-sm font-medium">Where is the problem?<RequiredMark /></p>
         {addresses.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
             {addresses.map((a) => (
@@ -87,7 +88,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField
           className="sm:col-span-2"
-          label="Address"
+          label="Address" required
           hint="House, street, area — so the worker can find you"
           value={loc.addressLine}
           onChange={(e) => set({ location: { ...loc, addressLine: e.target.value }, addressId: null })}
@@ -108,7 +109,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
       )}
 
       <ChoiceChips
-        label="How far should we look for providers?"
+        label="How far should we look for providers?" required
         options={options.radiusOptionsKm.map((r) => ({ value: r, label: `${r} km` }))}
         value={draft.radiusKm}
         onChange={(radiusKm) => set({ radiusKm })}
@@ -116,7 +117,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
 
       <div className="space-y-3">
         <ChoiceChips
-          label="When do you need it?"
+          label="When do you need it?" required
           options={[{ value: "ASAP", label: "As soon as possible" }, { value: "SCHEDULED", label: "Pick a time" }]}
           value={draft.preferredTime}
           onChange={(preferredTime) => set({ preferredTime })}
@@ -124,7 +125,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
         {draft.preferredTime === "SCHEDULED" && (
           <TextField
             className="sm:w-72"
-            label="Date and time"
+            label="Date and time" required
             type="datetime-local"
             min={toLocalInput(minSchedule)}
             max={toLocalInput(maxSchedule)}
@@ -136,7 +137,7 @@ export default function LocationStep({ draft, setDraft, addresses, options, erro
       </div>
 
       <ChoiceChips
-        label="How long should providers have to respond?"
+        label="How long should providers have to respond?" required
         options={options.responseWindowOptions.map((m) => ({ value: m, label: `${m} min` }))}
         value={draft.responseWindowMinutes}
         onChange={(responseWindowMinutes) => set({ responseWindowMinutes })}

@@ -79,6 +79,7 @@ export default function VerificationStep({ provider, userName, onSaved }) {
           <ImageUpload
             key={doc.key}
             label={doc.label}
+            required
             hint={doc.hint}
             uploaded={provider.setup.documents[doc.key]}
             reading={isReading(doc.key)}
@@ -99,14 +100,14 @@ export default function VerificationStep({ provider, userName, onSaved }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          label="Name as on CNIC"
+          label="Name as on CNIC" required
           autoComplete="name"
           value={form.cnicName}
           onChange={(e) => setForm((f) => ({ ...f, cnicName: e.target.value }))}
           error={errors.cnicName}
         />
         <TextField
-          label="CNIC number"
+          label="CNIC number" required
           inputMode="numeric"
           placeholder="35202-1234567-1"
           value={form.cnicNumber}

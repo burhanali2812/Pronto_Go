@@ -52,7 +52,7 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5 lg:mt-6 lg:space-y-4">
         <Alert type="error">{formError}</Alert>
         <TextField
-          label="Email or phone number"
+          label="Email or phone number" required
           name="identifier"
           icon={UserRound}
           autoComplete="username"
@@ -63,7 +63,7 @@ export default function LoginPage() {
           error={errors.identifier}
         />
         <TextField
-          label="Password"
+          label="Password" required
           name="password"
           icon={LockKeyhole}
           type={showPassword ? "text" : "password"}

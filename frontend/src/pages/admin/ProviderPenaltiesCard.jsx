@@ -108,9 +108,9 @@ export default function ProviderPenaltiesCard({ providerId, standing, onChanged 
 
       {form && (
         <form onSubmit={submit} noValidate className="mt-4 space-y-3 rounded-2xl bg-page p-4">
-          <ChoiceChips label="Reason" value={form.reason} onChange={(v) => setForm((f) => ({ ...f, reason: v }))} options={MANUAL_REASONS} error={errors.reason} />
-          <TextField label="Amount (Rs)" type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} error={errors.amount} />
-          <TextField label="Explain the penalty (the business sees this)" as="textarea" rows={2} maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} error={errors.note} />
+          <ChoiceChips label="Reason" required value={form.reason} onChange={(v) => setForm((f) => ({ ...f, reason: v }))} options={MANUAL_REASONS} error={errors.reason} />
+          <TextField label="Amount (Rs)" required type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} error={errors.amount} />
+          <TextField label="Explain the penalty (the business sees this)" required as="textarea" rows={2} maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} error={errors.note} />
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="secondary" onClick={() => setForm(null)} disabled={busy === "add"}>
               Cancel

@@ -40,7 +40,7 @@ function ItemForm({ initial = EMPTY, onSave, onCancel, saveLabel }) {
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <ChoiceChips
-        label="Type"
+        label="Type" required
         options={[
           { value: "SERVICE", label: "Service" },
           { value: "PRODUCT", label: "Product" },
@@ -48,7 +48,7 @@ function ItemForm({ initial = EMPTY, onSave, onCancel, saveLabel }) {
         value={form.type}
         onChange={(type) => set({ type })}
       />
-      <TextField label="Name" maxLength={120} placeholder="e.g. AC gas refill" value={form.name} onChange={(e) => set({ name: e.target.value })} error={errors.name} />
+      <TextField label="Name" required maxLength={120} placeholder="e.g. AC gas refill" value={form.name} onChange={(e) => set({ name: e.target.value })} error={errors.name} />
       <TextField as="textarea" rows={2} dir="auto" label="Description (optional)" maxLength={500} value={form.description} onChange={(e) => set({ description: e.target.value })} error={errors.description} />
       <TextField
         label="Price (Rs, optional)"

@@ -93,14 +93,14 @@ function Inspection({ job, run, busy }) {
       ) : (
         <div className="space-y-3 rounded-3xl bg-white p-4">
           <TextField
-            label="New price (Rs)"
+            label="New price (Rs)" required
             inputMode="numeric"
             placeholder="e.g. 2500"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 7))}
             className="text-lg"
           />
-          <TextField label="Why? (the customer will read this)" dir="auto" maxLength={300} placeholder="e.g. Pipe is broken, needs replacing" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <TextField label="Why? (the customer will read this)" required dir="auto" maxLength={300} placeholder="e.g. Pipe is broken, needs replacing" value={reason} onChange={(e) => setReason(e.target.value)} />
           <p className="text-sm text-ink-secondary">
             Do not start work. The customer must approve first. If they decline, collect only the inspection fee ({formatPrice(job.inspectionFee ?? 0)}).
           </p>

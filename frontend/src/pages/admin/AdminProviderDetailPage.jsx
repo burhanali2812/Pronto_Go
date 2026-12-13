@@ -132,7 +132,7 @@ export default function AdminProviderDetailPage() {
                 <TextField
                   as="textarea"
                   rows={3}
-                  label="Reason (shown to the provider)"
+                  label="Reason (shown to the provider)" required
                   placeholder="e.g. The name on the CNIC does not match the account holder."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

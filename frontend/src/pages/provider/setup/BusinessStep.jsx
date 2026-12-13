@@ -4,6 +4,7 @@ import LocationPicker from "../../../components/map/LocationPicker.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import CategorySearch, { NoCategoryMatch, filterCategories } from "../../../components/CategorySearch.jsx";
 import TextField from "../../../components/ui/TextField.jsx";
+import RequiredMark from "../../../components/ui/RequiredMark.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import Spinner from "../../../components/ui/Spinner.jsx";
@@ -112,11 +113,11 @@ export default function BusinessStep({ provider, onSaved }) {
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <Alert type="error">{formError}</Alert>
 
-      <TextField label="Business name" autoComplete="organization" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} error={errors.businessName} />
+      <TextField label="Business name" required autoComplete="organization" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} error={errors.businessName} />
 
       <fieldset>
         <legend className="mb-1.5 flex w-full items-center justify-between gap-2 text-sm font-medium">
-          <span>Services you offer</span>
+          <span>Services you offer<RequiredMark /></span>
           <span className={`text-xs ${form.categoryIds.length >= MAX_CATEGORIES ? "font-semibold text-brand-700" : "text-ink-muted"}`}>
             {form.categoryIds.length} of {MAX_CATEGORIES} chosen
           </span>
@@ -159,7 +160,7 @@ export default function BusinessStep({ provider, onSaved }) {
 
       <div>
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-medium">Shop location</p>
+          <p className="text-sm font-medium">Shop location<RequiredMark /></p>
           {addressLocked ? (
             <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
               <Lock aria-hidden="true" className="h-3.5 w-3.5" /> Verified — contact support to change
@@ -178,7 +179,7 @@ export default function BusinessStep({ provider, onSaved }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField
           className="sm:col-span-2"
-          label="Shop address"
+          label="Shop address" required
           hint={lookingUp ? "Finding address…" : "Write it the same way it appears on your utility bill."}
           value={form.addressLine}
           disabled={addressLocked}
@@ -190,7 +191,7 @@ export default function BusinessStep({ provider, onSaved }) {
 
       <div>
         <label htmlFor="radius" className="mb-1.5 block text-sm font-medium">
-          How far will you travel for jobs?
+          How far will you travel for jobs?<RequiredMark />
         </label>
         <select
           id="radius"

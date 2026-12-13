@@ -1,8 +1,13 @@
+import RequiredMark from "./ui/RequiredMark.jsx";
+
 // Single-choice chip group (radius, response window, problem type).
-export default function ChoiceChips({ label, options, value, onChange, error, hint }) {
+export default function ChoiceChips({ label, options, value, onChange, error, hint, required = false }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <legend className="mb-2 text-sm font-semibold">
+        {label}
+        {required && <RequiredMark />}
+      </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const selected = o.value === value;

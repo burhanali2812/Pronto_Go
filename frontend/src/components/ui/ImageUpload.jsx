@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Camera, CheckCircle2, RefreshCw } from "lucide-react";
 import { MAX_ORIGINAL_BYTES } from "../../utils/compressImage.js";
+import RequiredMark from "./RequiredMark.jsx";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
@@ -38,6 +39,7 @@ export default function ImageUpload({
   disabled,
   processingSteps = ["Processing…"],
   processingHint = "usually a few seconds",
+  required = false,
 }) {
   const id = useId();
   const inputRef = useRef(null);
@@ -63,6 +65,7 @@ export default function ImageUpload({
     <div>
       <p className="mb-1.5 text-sm font-medium" id={`${id}-label`}>
         {label}
+        {required && <RequiredMark />}
       </p>
       <button
         type="button"

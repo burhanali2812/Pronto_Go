@@ -65,7 +65,7 @@ function Decision({ report, onDone }) {
       <form onSubmit={submit} noValidate className="mt-3 space-y-4">
         <Alert type="error">{error}</Alert>
         <ChoiceChips
-          label="Outcome"
+          label="Outcome" required
           value={action}
           onChange={setAction}
           options={[
@@ -81,9 +81,9 @@ function Decision({ report, onDone }) {
             </label>
             {withPenalty && (
               <>
-                <ChoiceChips label="Penalty reason" value={penalty.reason} onChange={(v) => setPenalty((p) => ({ ...p, reason: v }))} options={MANUAL_REASONS} />
+                <ChoiceChips label="Penalty reason" required value={penalty.reason} onChange={(v) => setPenalty((p) => ({ ...p, reason: v }))} options={MANUAL_REASONS} />
                 <TextField
-                  label="Amount (Rs)"
+                  label="Amount (Rs)" required
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -95,7 +95,7 @@ function Decision({ report, onDone }) {
             )}
           </div>
         )}
-        <TextField label="Note (kept with the report)" as="textarea" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} error={errors.note} />
+        <TextField label="Note (kept with the report)" required as="textarea" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} error={errors.note} />
         <Button type="submit" loading={busy} variant={action === "DISMISS" ? "secondary" : "primary"} className="w-full sm:w-auto">
           {action === "DISMISS" ? "Dismiss report" : withPenalty ? "Resolve and add penalty" : "Resolve report"}
         </Button>

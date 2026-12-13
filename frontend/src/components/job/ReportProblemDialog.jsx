@@ -64,6 +64,7 @@ export default function ReportProblemDialog({ open, onClose, onReport }) {
         </fieldset>
         <TextField
           label={reason === "OTHER" ? "What happened?" : "Details (optional)"}
+          required={reason === "OTHER"}
           as="textarea"
           rows={3}
           maxLength={500}

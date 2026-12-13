@@ -70,6 +70,7 @@ export default function CancelJobDialog({ open, onClose, onCancel, feeText, larg
         </fieldset>
         <TextField
           label={reason === "OTHER" ? "What happened?" : "Note for the customer (optional)"}
+          required={reason === "OTHER"}
           as="textarea"
           rows={2}
           maxLength={300}

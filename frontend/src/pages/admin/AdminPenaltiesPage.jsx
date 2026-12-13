@@ -96,6 +96,7 @@ function SettingsForm() {
               <TextField
                 key={f.key}
                 label={f.label}
+                required
                 hint={f.hint}
                 type="number"
                 inputMode="numeric"

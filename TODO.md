@@ -193,6 +193,7 @@ _Last updated: 2026-12-13_
 - Request expiry (2026-12-13, user choice): when the response time ends without an accepted offer the request is "Expired" (NO_RESPONSE), listed under Past and not counted in the 3-active-request limit. "Search a wider area" still works and makes it active again (only if a slot is free).
 - Sign-up (2026-12-13): name, email AND mobile number, password (replaces the single email-or-phone field; login still accepts either). Names: English letters and spaces only, 3–60 characters (applies everywhere names are entered). Sign-up passwords need a letter and a number. Email code (OTP) through Supabase Auth (user choice): step 1 `POST /api/auth/register/send-code` checks the details and Supabase emails a code; step 2 the register call includes the code, checked with Supabase before the account is created. Only the code uses Supabase (it also keeps an entry in Supabase's auth users list); accounts, passwords and sessions stay in ProntoGo. Codes are off in tests and in development without `SUPABASE_URL` / `SUPABASE_ANON_KEY`; in production sign-up returns 503 until they are set.
 - Log out: labelled "Log out" button in the sidebar and the phone top bar, with a confirmation dialog and loading state.
+- Forms: every field the user must fill in shows a red * after its label (`RequiredMark`, `required` prop on TextField / ChoiceChips / ImageUpload); optional fields have no *.
 
 ## Open Decisions (need user input)
 1. Dribbble screenshots to inspect visual reference (optional).

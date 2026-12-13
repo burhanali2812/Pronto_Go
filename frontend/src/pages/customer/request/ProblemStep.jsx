@@ -4,6 +4,7 @@ import CategoryIcon from "../../../components/CategoryIcon.jsx";
 import CategorySearch, { NoCategoryMatch, filterCategories } from "../../../components/CategorySearch.jsx";
 import ChoiceChips from "../../../components/ChoiceChips.jsx";
 import TextField from "../../../components/ui/TextField.jsx";
+import RequiredMark from "../../../components/ui/RequiredMark.jsx";
 import VoiceRecorder from "../../../components/VoiceRecorder.jsx";
 import PhotoPicker from "../../../components/PhotoPicker.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
@@ -77,7 +78,7 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
   return (
     <div className="space-y-6">
       <fieldset>
-        <legend className="mb-1 text-sm font-semibold">What do you need help with?</legend>
+        <legend className="mb-1 text-sm font-semibold">What do you need help with?<RequiredMark /></legend>
         <p className="mb-2.5 text-xs text-ink-muted">
           {max > 1
             ? `Choose a service. You can add up to ${max - 1} more if one business does them together.`
@@ -155,7 +156,7 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
         <TextField
           as="textarea"
           rows={4}
-          label="Describe the problem"
+          label="Describe the problem" required
           dir="auto"
           placeholder="e.g. اے سی چل رہا ہے لیکن کولنگ نہیں کر رہا"
           hint={draft.services.length > 1 ? "Describe every problem here. Write in Urdu, Roman Urdu or English, or use your voice." : "Write in Urdu, Roman Urdu or English, or use your voice."}
