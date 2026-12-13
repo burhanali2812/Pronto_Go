@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, ArrowRight, AtSign, Check, KeyRound, LockKeyhole, Phone, Store, UserRound, Wrench } from "lucide-react";
 import PasswordToggle from "../../components/PasswordToggle.jsx";
 import Button from "../../components/ui/Button.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import Alert from "../../components/ui/Alert.jsx";
+import Spinner from "../../components/ui/Spinner.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { getErrorMessage, getFieldErrors } from "../../services/api.js";
 import { homeForRole } from "../../utils/roles.js";
@@ -52,6 +53,10 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+  // Blocks repeated taps at once: state updates are not instant, a ref is.
+  const resendLock = useRef(false);
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -79,19 +84,23 @@ export default function RegisterPage() {
     const local = validateLocally(form);
     setErrors(local);
     setFormError("");
-    if (Object.keys(local).length) return;
+    if (Object.keys(local).length || resendLock.current) return;
 
+    resendLock.current = true;
     setSubmitting(true);
     try {
       const { codeRequired } = await sendSignupCode(form);
       if (!codeRequired) return await createAccount(false); // codes switched off (development)
       setStep("code");
       setCode("");
+      setResent(false);
       setResendIn(RESEND_SECONDS);
       setSubmitting(false);
     } catch (error) {
       showError(error);
       setSubmitting(false);
+    } finally {
+      resendLock.current = false;
     }
   }
 
@@ -110,13 +119,21 @@ export default function RegisterPage() {
   }
 
   async function handleResend() {
+    if (resendLock.current || resendIn > 0) return;
+    resendLock.current = true;
+    setResending(true);
+    setResent(false);
     setFormError("");
     setErrors({});
     try {
       await sendSignupCode(form);
       setResendIn(RESEND_SECONDS);
+      setResent(true);
     } catch (error) {
       showError(error);
+    } finally {
+      resendLock.current = false;
+      setResending(false);
     }
   }
 
@@ -129,6 +146,7 @@ export default function RegisterPage() {
         </p>
         <form onSubmit={handleVerify} noValidate className="mt-6 space-y-5">
           <Alert type="error">{formError}</Alert>
+          {resent && !formError && <Alert type="success">A new code was sent. Use the newest code from your email.</Alert>}
           <TextField
             label="Code from the email" required
             name="code"
@@ -142,15 +160,22 @@ export default function RegisterPage() {
             error={errors.code}
             hint="Not there? Check your spam folder."
           />
-          <Button type="submit" fullWidth loading={submitting} className="min-h-12 text-base">
+          <Button type="submit" fullWidth loading={submitting} disabled={resending} className="min-h-12 text-base">
             {submitting ? "Creating account…" : "Verify and create account"}
           </Button>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <button type="button" onClick={() => setStep("details")} disabled={submitting} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-ink-secondary hover:text-ink">
+            <button type="button" onClick={() => setStep("details")} disabled={submitting || resending} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-ink-secondary hover:text-ink disabled:opacity-50">
               <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Change details
             </button>
-            <button type="button" onClick={handleResend} disabled={submitting || resendIn > 0} className="min-h-11 font-semibold text-brand-600 hover:text-brand-700 disabled:text-ink-muted">
-              {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={submitting || resending || resendIn > 0}
+              aria-busy={resending || undefined}
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:text-ink-muted"
+            >
+              {resending && <Spinner className="h-4 w-4" />}
+              {resending ? "Sending a new code…" : resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
             </button>
           </div>
         </form>
