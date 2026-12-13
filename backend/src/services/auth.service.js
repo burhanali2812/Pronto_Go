@@ -10,24 +10,37 @@ import { signAccessToken } from "../utils/jwt.js";
 import { normalizePhone } from "../utils/phone.js";
 import { httpError } from "../utils/httpError.js";
 import { toPublicUser } from "../utils/serializers.js";
+import { sendSignupCode, verifySignupCode } from "./auth/emailOtp.service.js";
 
 async function assertIdentifiersAvailable({ email, phone }) {
-  if (email && (await findUserByEmail(email))) throw httpError(409, "An account with this email already exists");
-  if (phone && (await findUserByPhone(phone))) throw httpError(409, "An account with this phone number already exists");
+  const taken = [];
+  if (email && (await findUserByEmail(email))) taken.push({ field: "email", message: "An account with this email already exists" });
+  if (phone && (await findUserByPhone(phone))) taken.push({ field: "phone", message: "An account with this mobile number already exists" });
+  if (taken.length) throw httpError(409, taken[0].message, taken);
+}
+
+// Sign-up step 1: details are valid and free → email a code. codeRequired is false only in dev/tests.
+export async function startSignup({ email, phone }) {
+  await assertIdentifiersAvailable({ email, phone });
+  const { sent } = await sendSignupCode(email);
+  return { email, codeRequired: sent };
 }
 
 function buildSession(user) {
   return { user: toPublicUser(user), token: signAccessToken(user) };
 }
 
-export async function registerCustomer({ fullName, email, phone, password }) {
+// Sign-up step 2: the emailed code is checked before the account is created.
+export async function registerCustomer({ fullName, email, phone, password, code }) {
   await assertIdentifiersAvailable({ email, phone });
+  await verifySignupCode(email, code);
   const user = await createCustomerUser({ fullName, email, phone, passwordHash: await hashPassword(password) });
   return buildSession(user);
 }
 
-export async function registerProvider({ fullName, email, phone, password }) {
+export async function registerProvider({ fullName, email, phone, password, code }) {
   await assertIdentifiersAvailable({ email, phone });
+  await verifySignupCode(email, code);
   const user = await createProviderUser({ fullName, email, phone, passwordHash: await hashPassword(password) });
   return buildSession(user);
 }

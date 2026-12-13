@@ -1,5 +1,6 @@
 import { REQUEST_OPTIONS as O } from "../config/requestOptions.js";
 import {
+  CUSTOMER_CANCELLABLE_REQUEST_STATUSES,
   cancelCustomerRequest,
   countOpenRequests,
   countPendingImages,
@@ -25,7 +26,7 @@ import { findCurrentBroadcast, getActivityCounts, isRecipient } from "../reposit
 import { countOffers } from "../repositories/offer.repository.js";
 import { isAssignedWorkerForRequest } from "../repositories/job.repository.js";
 import { acceptCustomerOffer, pendingOffersFor, rejectCustomerOffer } from "./customerOffer.service.js";
-import { customerJobForRequest, decideRevisedPrice } from "./job.service.js";
+import { cancelJobByCustomer, customerJobForRequest, decideRevisedPrice } from "./job.service.js";
 import { sanitizeImage } from "../utils/image.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -228,6 +229,10 @@ export async function expandMyRequest(customerId, id, radiusKm) {
   if (!request) throw httpError(404, "Request not found");
   const { activity } = await withActivity(request);
   if (!activity.canExpand) throw httpError(409, "The search area can't be widened right now");
+  // An expired request becomes active again, so it must fit within the active-request limit.
+  if (request.status === "NO_RESPONSE" && (await countOpenRequests(customerId)) >= O.maxOpenRequests) {
+    throw httpError(409, `You can have only ${O.maxOpenRequests} active requests at a time. Cancel one or wait until a job is finished.`);
+  }
   if (!activity.expandOptionsKm.includes(radiusKm)) {
     throw httpError(400, "Choose a larger search area", [{ field: "radiusKm", message: `Choose one of ${activity.expandOptionsKm.join(", ")} km` }]);
   }
@@ -261,7 +266,9 @@ export async function getMyRequest(customerId, id) {
     request.status === "SEARCHING" ? pendingOffersFor(id) : [],
     ["ACCEPTED", "COMPLETED", "CANCELLED"].includes(request.status) ? customerJobForRequest(id) : null, // cancelled: may have a cancelled job
   ]);
-  return { ...view, offers, job };
+  // Cancel: before an offer is accepted, or after it until the worker sets off.
+  const canCancel = CUSTOMER_CANCELLABLE_REQUEST_STATUSES.includes(request.status) || Boolean(request.status === "ACCEPTED" && job?.canCancel);
+  return { ...view, offers, job, canCancel };
 }
 
 export async function acceptMyOffer(customerId, requestId, offerId) {
@@ -280,9 +287,13 @@ export async function decideMyRevisedPrice(customerId, requestId, approve) {
   return getMyRequest(customerId, requestId);
 }
 
-export async function cancelMyRequest(customerId, id) {
+export async function cancelMyRequest(customerId, id, { note } = {}) {
   const request = await findCustomerRequest(id, customerId);
   if (!request) throw httpError(404, "Request not found");
+  if (request.status === "ACCEPTED") {
+    await cancelJobByCustomer(customerId, id, note);
+    return getMyRequest(customerId, id);
+  }
   if (!(await cancelCustomerRequest(id, customerId))) throw httpError(409, "This request can no longer be cancelled");
   await stopBroadcasting(id, customerId);
   return getMyRequest(customerId, id);

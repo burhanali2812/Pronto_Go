@@ -27,6 +27,10 @@ const envSchema = z.object({
   FIREBASE_PROJECT_ID: z.string().min(1).optional(),
   FIREBASE_CLIENT_EMAIL: z.string().min(1).optional(),
   FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
+  // Email code (OTP) at sign-up, sent and checked by Supabase Auth (decision 2026-12-13).
+  // Project URL + anon/publishable key (Supabase → Project Settings → API). Required in production.
+  SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_ANON_KEY: z.string().min(1).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

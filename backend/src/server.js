@@ -3,6 +3,7 @@ import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { createApp } from "./app.js";
 import { shutdownOcr, warmUpOcr } from "./services/ocr/ocr.service.js";
+import { resumeDocumentReading } from "./services/provider.service.js";
 import { cleanupOrphanImages, retryStaleSubmittedRequests } from "./services/request.service.js";
 import { closeDueBroadcasts } from "./services/matching/broadcast.service.js";
 import { expireDueOffersAndReservations } from "./services/offer.service.js";
@@ -20,6 +21,10 @@ server.listen(env.PORT, () => {
 prisma.$queryRaw`SELECT 1`.catch((error) => console.error("Database warm-up failed:", error.message));
 // Load the document reader now; otherwise the first CNIC/bill upload waits several extra seconds.
 warmUpOcr();
+// Documents are read in the background; finish any that a restart interrupted.
+resumeDocumentReading()
+  .then((n) => n && console.log(`Resumed reading ${n} verification documents`))
+  .catch((error) => console.error("Resuming document reading failed:", error.message));
 
 // Remove problem photos that were uploaded but never attached to a request.
 const ORPHAN_CLEANUP_MS = 60 * 60 * 1000;

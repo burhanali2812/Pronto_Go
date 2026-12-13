@@ -148,6 +148,7 @@ export function toCustomerJobView(job) {
   const report = toCustomerReport(job.reports?.[0]) ?? null;
   return {
     ...baseJob(job),
+    canCancel: CUSTOMER_CANCELLABLE_JOB_STATUSES.includes(job.status), // until the worker sets off
     report,
     canReport: !report && Date.now() - new Date(job.updatedAt).getTime() <= REPORT_WINDOW_MS,
     provider: { businessName: job.provider.businessName, phone: job.provider.businessPhone || job.provider.user.phone } };
@@ -353,6 +354,24 @@ export async function decideRevisedPrice(customerId, requestId, approve) {
   }
   announce(job.id, approve ? JOB_EVENTS.priceApproved : JOB_EVENTS.priceRejected);
   notifyJobStep(approve ? "PRICE_APPROVED" : "PRICE_REJECTED", job.id);
+}
+
+// ---- cancellation by the customer (decision 2026-12-13: until the worker sets off; no fee) ----
+export const CUSTOMER_CANCELLABLE_JOB_STATUSES = ["ASSIGNED"];
+
+export async function cancelJobByCustomer(customerId, requestId, note) {
+  const job = await findJobForRequest(requestId);
+  if (!job || job.customerId !== customerId) throw httpError(404, "Job not found");
+  const tooLate = httpError(409, "The worker is already on the way, so this job can't be cancelled in the app. Please call the business.");
+  if (!CUSTOMER_CANCELLABLE_JOB_STATUSES.includes(job.status)) throw tooLate;
+  try {
+    await cancelJob({ jobId: job.id, actorUserId: customerId, reason: null, note, historyNote: "Job cancelled by the customer", statuses: CUSTOMER_CANCELLABLE_JOB_STATUSES });
+  } catch (error) {
+    if (error instanceof JobError) throw tooLate;
+    throw error;
+  }
+  announce(job.id);
+  notifyJobCancelled(job.id, "CUSTOMER");
 }
 
 // ---- cancellation by the business or its worker (before work starts) ----

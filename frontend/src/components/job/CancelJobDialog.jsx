@@ -93,16 +93,20 @@ export default function CancelJobDialog({ open, onClose, onCancel, feeText, larg
 // Shown on a cancelled job. audience: "customer" | "provider" | "worker".
 export function CancellationNotice({ cancellation, audience, className = "" }) {
   if (!cancellation) return null;
-  const who = cancellation.byRole === "WORKER" ? (audience === "worker" ? "You" : "The worker") : audience === "customer" ? "The business" : "Your business";
+  const who =
+    cancellation.byRole === "CUSTOMER"
+      ? audience === "customer" ? "You" : "The customer"
+      : cancellation.byRole === "WORKER"
+        ? audience === "worker" ? "You" : "The worker"
+        : audience === "customer" ? "The business" : "Your business";
+  // Customers cancel without a fixed reason; they may leave a note.
+  const reason = [cancellation.reasonLabel, cancellation.note && `“${cancellation.note}”`].filter(Boolean).join(" — ");
   return (
     <div role="status" className={`rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 ${className}`}>
       <p className="font-semibold">
         {who} cancelled this job on {new Date(cancellation.at).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" })}.
       </p>
-      <p className="mt-0.5">
-        Reason: {cancellation.reasonLabel}
-        {cancellation.note ? ` — “${cancellation.note}”` : ""}
-      </p>
+      {reason && <p className="mt-0.5">Reason: {reason}</p>}
     </div>
   );
 }

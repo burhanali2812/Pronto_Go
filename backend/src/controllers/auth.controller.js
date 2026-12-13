@@ -13,6 +13,14 @@ function sendSession(res, session, statusCode) {
   sendSuccess(res, session, statusCode);
 }
 
+export async function startSignup(req, res, next) {
+  try {
+    sendSuccess(res, await authService.startSignup(req.body), 200);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function registerCustomer(req, res, next) {
   try {
     sendSession(res, await authService.registerCustomer(req.body), 201);

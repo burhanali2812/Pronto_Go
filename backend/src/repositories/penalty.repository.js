@@ -70,7 +70,8 @@ export async function sumUnpaid(providerId, db = prisma) {
 }
 
 export function countCancelledJobs(providerId, since, db = prisma) {
-  return db.job.count({ where: { providerId, status: "CANCELLED", cancelledAt: { gte: since } } });
+  // Only cancellations by the business or its workers; customers cancelling do not count.
+  return db.job.count({ where: { providerId, status: "CANCELLED", cancelledAt: { gte: since }, NOT: { cancelledBy: { is: { role: "CUSTOMER" } } } } });
 }
 
 // ---- suspension / online blocking ----

@@ -79,3 +79,6 @@ export const combinableQuerySchema = z
   .strict();
 
 export const offerParams = z.object({ id: z.uuid("Invalid id"), offerId: z.uuid("Invalid offer id") });
+
+// Customer cancelling a request (or its job before the worker sets off). The note goes to the business.
+export const cancelRequestSchema = z.object({ note: optionalText(300) }).strict().default({}); // the body is optional

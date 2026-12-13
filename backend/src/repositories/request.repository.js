@@ -19,7 +19,8 @@ export function findActiveServiceInCategory(serviceId, categoryId) {
 // Every request that is not finished holds one of the customer's slots: searching, no response yet,
 // or accepted with a job in progress (decision 2026-12-13).
 export function countOpenRequests(customerId) {
-  return prisma.serviceRequest.count({ where: { customerId, status: { notIn: ["COMPLETED", "CANCELLED"] } } });
+  // Expired requests (NO_RESPONSE) are in Past and do not count (decision 2026-12-13).
+  return prisma.serviceRequest.count({ where: { customerId, status: { notIn: ["COMPLETED", "CANCELLED", "NO_RESPONSE"] } } });
 }
 
 // Creates the request and attaches the customer's own unattached images atomically.
@@ -58,9 +59,12 @@ export function findCustomerRequest(id, customerId) {
   return prisma.serviceRequest.findFirst({ where: { id, customerId }, include: requestInclude });
 }
 
+// Before an offer is accepted (searching, or expired with no response).
+export const CUSTOMER_CANCELLABLE_REQUEST_STATUSES = ["SUBMITTED", "SEARCHING", "NO_RESPONSE"];
+
 export async function cancelCustomerRequest(id, customerId) {
   const result = await prisma.serviceRequest.updateMany({
-    where: { id, customerId, status: { in: ["SUBMITTED", "SEARCHING"] } },
+    where: { id, customerId, status: { in: CUSTOMER_CANCELLABLE_REQUEST_STATUSES } },
     data: { status: "CANCELLED", searchEndsAt: null },
   });
   return result.count === 1;

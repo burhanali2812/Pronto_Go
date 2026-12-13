@@ -5,7 +5,11 @@ import sharp from "sharp";
 // External services are mocked: no real Cloudinary uploads or OCR in tests.
 const ocrQueue = [];
 vi.mock("../src/services/ocr/ocr.service.js", () => ({
-  recognizeText: vi.fn(async () => ocrQueue.shift() ?? { text: "", confidence: 0 }),
+  // An entry may be a result, a promise (to control when reading finishes) or a function (e.g. one that throws).
+  recognizeText: vi.fn(async () => {
+    const next = ocrQueue.shift();
+    return typeof next === "function" ? next() : (next ?? { text: "", confidence: 0 });
+  }),
   shutdownOcr: vi.fn(),
 }));
 let uploadCounter = 0;
@@ -24,7 +28,7 @@ vi.setConfig({ testTimeout: 180000, hookTimeout: 180000 });
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
 const { hashPassword } = await import("../src/utils/password.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 
 const app = createApp();
 const PASSWORD = "Secret#1234";
@@ -37,7 +41,7 @@ const ADDRESS = { addressLine: "Shop No 12, Street 5, G-10 Markaz", city: "Islam
 let image, categoryId, adminToken, customerToken;
 
 async function registerProvider() {
-  const res = await request(app).post("/api/auth/register/provider").send({ fullName: "Muhammad Ali Khan", contact: uniqueEmail("vprov"), password: PASSWORD });
+  const res = await request(app).post("/api/auth/register/provider").send({ fullName: "Muhammad Ali Khan", email: uniqueEmail("vprov"), phone: uniquePhone(), password: PASSWORD });
   return res.body.data.token;
 }
 
@@ -52,11 +56,31 @@ async function upload(token, type, ocr) {
   return res;
 }
 
+const me = async (token) => (await request(app).get("/api/providers/me").set(auth(token))).body.data.provider;
+
+// Documents are read in the background after the upload returns; wait until `done(provider)`.
+async function waitFor(token, done, what) {
+  for (let i = 0; i < 60; i += 1) {
+    const provider = await me(token);
+    if (done(provider)) return provider;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+const waitForReading = (token) => waitFor(token, (p) => p.documents.every((d) => !d.reading), "documents to be read");
+
+function deferred() {
+  let resolve;
+  const promise = new Promise((r) => (resolve = r));
+  return { promise, resolve };
+}
+
 async function readyProvider({ cnicText = CNIC_TEXT, billText = BILL_TEXT, confidence = 85 } = {}) {
   const token = await registerProvider();
   await completeBusiness(token);
   await upload(token, "cnic-front", { text: cnicText, confidence });
   await upload(token, "utility-bill", { text: billText, confidence });
+  await waitForReading(token);
   return token;
 }
 
@@ -72,7 +96,7 @@ beforeAll(async () => {
   const adminEmail = uniqueEmail("admin");
   await prisma.user.create({ data: { role: "ADMIN", fullName: "Test Admin", email: adminEmail, passwordHash: await hashPassword(PASSWORD) } });
   adminToken = (await request(app).post("/api/auth/login").send({ identifier: adminEmail, password: PASSWORD })).body.data.token;
-  customerToken = (await request(app).post("/api/auth/register/customer").send({ fullName: "Cust", contact: uniqueEmail("vcust"), password: PASSWORD })).body.data.token;
+  customerToken = (await request(app).post("/api/auth/register/customer").send({ fullName: "Cust", email: uniqueEmail("vcust"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
 });
 
 afterAll(async () => {
@@ -200,6 +224,73 @@ describe("verification submission", () => {
     expect(res.status).toBe(409);
     expect(res.body.details[0].field).toBe("cnicNumber");
     await prisma.providerProfile.updateMany({ where: { cnicNumber: "3520212345671" }, data: { cnicNumber: null } });
+  });
+});
+
+describe("background document reading", () => {
+  it("the upload returns before the document is read; the text is saved when reading finishes", async () => {
+    const token = await registerProvider();
+    await completeBusiness(token);
+    const read = deferred();
+    const res = await upload(token, "cnic-front", read.promise);
+    expect(res.status).toBe(201);
+    expect(res.body.data.provider.documents).toEqual([expect.objectContaining({ type: "CNIC_FRONT", reading: true })]);
+    expect(res.body.data.provider.setup.documents.CNIC_FRONT).toBe(true);
+
+    read.resolve({ text: CNIC_TEXT, confidence: 88 });
+    await waitForReading(token);
+    const doc = await prisma.verificationDocument.findFirst({ where: { id: res.body.data.provider.documents[0].id } });
+    expect(doc).toMatchObject({ ocrText: CNIC_TEXT, ocrConfidence: 88 });
+  });
+
+  it("submitting while documents are being read waits, then approves automatically", async () => {
+    const token = await registerProvider();
+    await completeBusiness(token);
+    await upload(token, "cnic-front", { text: CNIC_TEXT, confidence: 85 });
+    const bill = deferred();
+    await upload(token, "utility-bill", bill.promise);
+
+    const res = await submit(token);
+    expect(res.status).toBe(200);
+    const waiting = res.body.data.provider;
+    expect(waiting).toMatchObject({ verificationStatus: "PENDING", verificationChecking: true, verificationChecks: null });
+    expect(waiting.verificationNote).toMatch(/reading your documents/);
+    expect(waiting.setup.submitted).toBe(true);
+
+    bill.resolve({ text: BILL_TEXT, confidence: 85 });
+    const done = await waitFor(token, (p) => p.verificationStatus === "APPROVED", "approval");
+    expect(done).toMatchObject({ autoApproved: true, verificationChecking: false, cnicNumberLast4: "5671" });
+    const note = await prisma.notification.findFirst({ where: { entityId: done.id, type: "VERIFICATION_APPROVED" } });
+    expect(note).toMatchObject({ title: "Your business is verified", link: "/provider/setup" });
+    await prisma.providerProfile.updateMany({ where: { cnicNumber: "3520212345671" }, data: { cnicNumber: null } });
+  });
+
+  it("a document that cannot be read sends the submission to admin review", async () => {
+    const token = await registerProvider();
+    await completeBusiness(token);
+    await upload(token, "cnic-front", { text: CNIC_TEXT, confidence: 85 });
+    await upload(token, "utility-bill", () => {
+      throw new Error("OCR engine crashed");
+    });
+    await waitForReading(token);
+    const res = await submit(token);
+    expect(res.body.data.provider).toMatchObject({ verificationStatus: "PENDING", verificationChecking: false });
+    expect(res.body.data.provider.verificationChecks.address.status).not.toBe("MATCH");
+    await prisma.providerProfile.updateMany({ where: { cnicNumber: "3520212345671" }, data: { cnicNumber: null } });
+  });
+
+  it("a slow read of a replaced photo does not overwrite the new photo's text", async () => {
+    const token = await registerProvider();
+    await completeBusiness(token);
+    const old = deferred();
+    await upload(token, "cnic-front", old.promise);
+    await upload(token, "cnic-front", { text: "NEW PHOTO TEXT", confidence: 90 });
+    await waitForReading(token);
+    old.resolve({ text: "OLD PHOTO TEXT", confidence: 50 });
+    await new Promise((r) => setTimeout(r, 1500));
+    const provider = await me(token);
+    const doc = await prisma.verificationDocument.findFirst({ where: { providerId: provider.id, type: "CNIC_FRONT" } });
+    expect(doc.ocrText).toBe("NEW PHOTO TEXT");
   });
 });
 

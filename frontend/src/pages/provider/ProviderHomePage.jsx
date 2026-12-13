@@ -11,10 +11,12 @@ import { listProviderJobs } from "../../services/job.service.js";
 import { getErrorMessage } from "../../services/api.js";
 import { HERO_PHOTOS } from "../../utils/servicePhotos.js";
 import { peek } from "../../utils/cache.js";
+import { useVerificationUpdates } from "../../hooks/useVerificationUpdates.js";
 
 const VERIFICATION = {
   NOT_SUBMITTED: { icon: FileWarning, tone: "bg-peach text-peach-ink", title: "Not verified yet", text: "Finish setup to start receiving customer requests." },
   PENDING: { icon: Clock, tone: "bg-lilac text-lilac-ink", title: "Under review", text: "An admin is reviewing your documents." },
+  CHECKING: { icon: Clock, tone: "bg-lilac text-lilac-ink", title: "Checking your documents", text: "We are reading your documents. This usually takes 1–2 minutes." },
   APPROVED: { icon: BadgeCheck, tone: "bg-sky-50 text-teal", title: "Verified business", text: "You can receive eligible customer requests." },
   REJECTED: { icon: ShieldAlert, tone: "bg-red-50 text-red-700", title: "Verification rejected", text: "Check the reason below, fix your details and resubmit." },
 };
@@ -170,7 +172,8 @@ function useCounts() {
 export default function ProviderHomePage() {
   const { user, provider, setSession } = useAuth();
   const counts = useCounts();
-  const v = VERIFICATION[provider.verificationStatus] ?? VERIFICATION.NOT_SUBMITTED;
+  useVerificationUpdates();
+  const v = provider.verificationChecking ? VERIFICATION.CHECKING : (VERIFICATION[provider.verificationStatus] ?? VERIFICATION.NOT_SUBMITTED);
   const Icon = v.icon;
   const needsSetup = provider.verificationStatus === "NOT_SUBMITTED" || provider.verificationStatus === "REJECTED";
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });

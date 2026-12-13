@@ -101,5 +101,5 @@ export function findJobContext(jobId) {
 }
 
 export function findProviderContext(providerId) {
-  return prisma.providerProfile.findUnique({ where: { id: providerId }, select: { id: true, businessName: true } });
+  return prisma.providerProfile.findUnique({ where: { id: providerId }, select: { id: true, userId: true, businessName: true } });
 }

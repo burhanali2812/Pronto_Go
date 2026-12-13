@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
   Bell,
@@ -22,6 +22,7 @@ import {
   Wrench,
 } from "lucide-react";
 import Logo from "../components/Logo.jsx";
+import LogoutDialog from "../components/LogoutDialog.jsx";
 import NotificationBell from "../components/NotificationBell.jsx";
 import { NotificationsProvider, useNotifications } from "../context/NotificationsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -261,17 +262,15 @@ function Sidebar({ config, user, dark, onLogout, loggingOut }) {
             <span className={`block text-[10px] ${dark ? "text-sidebar-muted" : "text-ink-muted"}`}>{config.account}</span>
           </span>
         </NavLink>
-        <button
-          type="button"
-          onClick={onLogout}
-          disabled={loggingOut}
-          aria-label="Log out"
-          title="Log out"
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50 ${dark ? "text-sidebar-muted hover:bg-white/10 hover:text-white" : "text-ink-muted hover:bg-white hover:text-red-600"}`}
-        >
-          <LogOut aria-hidden="true" className="h-[17px] w-[17px]" />
-        </button>
       </div>
+      <button
+        type="button"
+        onClick={onLogout}
+        disabled={loggingOut}
+        className={`mt-2 flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors disabled:opacity-50 ${dark ? "text-sidebar-muted ring-1 ring-white/10 hover:bg-white/10 hover:text-white" : "border border-line/80 bg-white text-ink-secondary hover:border-red-200 hover:bg-red-50 hover:text-red-600"}`}
+      >
+        <LogOut aria-hidden="true" className="h-4 w-4" /> Log out
+      </button>
     </aside>
   );
 }
@@ -291,6 +290,7 @@ export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [askLogout, setAskLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const config = NAV[user.role];
   const dark = user.role === "CUSTOMER";
@@ -308,16 +308,24 @@ export default function AppShell() {
   const CurrentIcon = current.icon;
   const promo = PROMO[user.role];
 
+  const openLogout = useCallback(() => setAskLogout(true), []);
+  const closeLogout = useCallback(() => setAskLogout(false), []);
+
+  // The session is cleared even if the server call fails, so always go to the sign-in page.
   async function handleLogout() {
     setLoggingOut(true);
-    await logout();
+    try {
+      await logout();
+    } catch {
+      // already signed out locally
+    }
     navigate("/login", { replace: true });
   }
 
   return (
     <NotificationsProvider>
       <div className={`min-h-dvh ${dark ? "theme-customer" : ""}`}>
-        <Sidebar config={config} user={user} dark={dark} onLogout={handleLogout} loggingOut={loggingOut} />
+        <Sidebar config={config} user={user} dark={dark} onLogout={openLogout} loggingOut={loggingOut} />
 
         <div className="relative isolate lg:pl-[264px]">
           <PageBackdrop />
@@ -360,13 +368,11 @@ export default function AppShell() {
                 </NavLink>
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  onClick={openLogout}
                   disabled={loggingOut}
-                  aria-label="Log out"
-                  title="Log out"
-                  className="grid h-11 w-11 place-items-center rounded-full border border-line/70 bg-white text-ink-secondary hover:text-ink disabled:opacity-50 lg:hidden"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line/70 bg-white px-3.5 text-sm font-semibold text-ink-secondary hover:border-red-200 hover:text-red-600 disabled:opacity-50 lg:hidden"
                 >
-                  <LogOut aria-hidden="true" className="h-5 w-5" />
+                  <LogOut aria-hidden="true" className="h-[18px] w-[18px]" /> Log out
                 </button>
               </div>
             </div>
@@ -417,6 +423,8 @@ export default function AppShell() {
             );
           })}
         </nav>
+
+        <LogoutDialog open={askLogout} onClose={closeLogout} onConfirm={handleLogout} busy={loggingOut} large={user.role === "WORKER"} />
       </div>
     </NotificationsProvider>
   );

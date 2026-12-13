@@ -32,7 +32,7 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { isUrduScriptOnly } = await import("../src/services/speech/speech.service.js");
 const { cleanupOrphanImages } = await import("../src/services/request.service.js");
 
@@ -44,7 +44,7 @@ let customer, other, providerToken, adminToken, plumbing, leakingPipe, electrica
 const LOCATION = { addressLine: "House 4, Street 9, G-10/2", city: "Islamabad", latitude: 33.68, longitude: 73.01 };
 
 async function register(path, prefix) {
-  const res = await request(app).post(`/api/auth/register/${path}`).send({ fullName: "Request Tester", contact: uniqueEmail(prefix), password: PASSWORD });
+  const res = await request(app).post(`/api/auth/register/${path}`).send({ fullName: "Request Tester", email: uniqueEmail(prefix), phone: uniquePhone(), password: PASSWORD });
   return res.body.data.token;
 }
 
@@ -205,16 +205,29 @@ describe("creating requests", () => {
     expect((await options()).activeRequests).toBe(3);
     expect((await createRequest(customer)).status).toBe(409);
 
-    // "No response yet" and accepted (worker assigned / working) still hold a slot.
-    await prisma.serviceRequest.update({ where: { id: ids[0] }, data: { status: "NO_RESPONSE" } });
+    // Accepted (worker assigned / working) still holds a slot.
     await prisma.serviceRequest.update({ where: { id: ids[1] }, data: { status: "ACCEPTED" } });
     expect((await createRequest(customer)).status).toBe(409);
 
-    // A finished request frees its slot.
-    await prisma.serviceRequest.update({ where: { id: ids[2] }, data: { status: "COMPLETED" } });
+    // An expired request (no response in time) moves to Past and frees its slot...
+    await prisma.serviceRequest.update({ where: { id: ids[0] }, data: { status: "NO_RESPONSE", searchEndsAt: null } });
     const fourth = await createRequest(customer);
     expect(fourth.status).toBe(201);
     ids.push(fourth.body.data.request.id);
+    expect((await options()).activeRequests).toBe(3);
+    // ...but searching again makes it active, so it needs a free slot.
+    const again = await request(app).post(`/api/requests/${ids[0]}/expand`).set(auth(customer)).send({ radiusKm: 10 });
+    expect(again.status).toBe(409);
+    expect(again.body.message).toMatch(/3 active requests/);
+    // An expired request can be cancelled.
+    const cancelled = await request(app).post(`/api/requests/${ids[0]}/cancel`).set(auth(customer));
+    expect(cancelled.body.data.request.status).toBe("CANCELLED");
+
+    // A finished request frees its slot.
+    await prisma.serviceRequest.update({ where: { id: ids[2] }, data: { status: "COMPLETED" } });
+    const fifth = await createRequest(customer);
+    expect(fifth.status).toBe(201);
+    ids.push(fifth.body.data.request.id);
     await prisma.serviceRequest.updateMany({ where: { id: { in: ids } }, data: { status: "CANCELLED" } });
   });
 

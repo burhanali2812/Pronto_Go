@@ -15,7 +15,8 @@ import { ListSkeleton } from "../../components/ui/PageSkeleton.jsx";
 import { peek } from "../../utils/cache.js";
 import { serviceTitle } from "../../utils/requestServices.js";
 
-const OPEN = ["SUBMITTED", "SEARCHING", "NO_RESPONSE", "ACCEPTED"];
+// Expired requests (NO_RESPONSE) are listed under Past; they can still be searched again.
+const OPEN = ["SUBMITTED", "SEARCHING", "ACCEPTED"];
 const TONES = ["bg-tone-mint", "bg-tone-blue", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
 export default function RequestsPage() {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Crosshair, Lock } from "lucide-react";
 import LocationPicker from "../../../components/map/LocationPicker.jsx";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
+import CategorySearch, { NoCategoryMatch, filterCategories } from "../../../components/CategorySearch.jsx";
 import TextField from "../../../components/ui/TextField.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
@@ -17,6 +18,7 @@ const MAX_CATEGORIES = 5; // same limit as the backend
 export default function BusinessStep({ provider, onSaved }) {
   const addressLocked = provider.verificationStatus === "APPROVED";
   const [categories, setCategories] = useState({ status: "loading", items: [] });
+  const [categoryQuery, setCategoryQuery] = useState("");
   const [form, setForm] = useState({
     businessName: provider.businessName ?? "",
     categoryIds: provider.categories.map((c) => c.id),
@@ -123,8 +125,16 @@ export default function BusinessStep({ provider, onSaved }) {
         {categories.status === "loading" && <Spinner label="Loading services…" />}
         {categories.status === "error" && <Alert type="error">Could not load services. Refresh the page to try again.</Alert>}
         {categories.status === "ready" && (
+          <CategorySearch value={categoryQuery} onChange={setCategoryQuery} />
+        )}
+        {categories.status === "ready" && categoryQuery.trim() && filterCategories(categories.items, categoryQuery).length === 0 && (
+          <div className="mb-2.5">
+            <NoCategoryMatch query={categoryQuery} onClear={() => setCategoryQuery("")} />
+          </div>
+        )}
+        {categories.status === "ready" && (
           <div className="flex flex-wrap gap-2">
-            {categories.items.map((c) => {
+            {filterCategories(categories.items, categoryQuery, form.categoryIds).map((c) => {
               const selected = form.categoryIds.includes(c.id);
               const full = !selected && form.categoryIds.length >= MAX_CATEGORIES;
               return (

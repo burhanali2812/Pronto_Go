@@ -107,8 +107,8 @@ beforeAll(async () => {
   passwordHash = await hashPassword(PASSWORD);
   plumbing = (await prisma.serviceCategory.findUnique({ where: { slug: "plumbing" } })).id;
   customerPhone = uniquePhone();
-  customer = (await request(app).post("/api/auth/register/customer").send({ fullName: "Accept Customer", contact: customerPhone, password: PASSWORD })).body.data.token;
-  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Customer", contact: uniqueEmail("aother"), password: PASSWORD })).body.data.token;
+  customer = (await request(app).post("/api/auth/register/customer").send({ fullName: "Accept Customer", email: uniqueEmail("acust"), phone: customerPhone, password: PASSWORD })).body.data.token;
+  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Customer", email: uniqueEmail("aother"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
   await makeProvider("Alpha", 1);
   await makeProvider("Beta", 2);
   await makeProvider("Gamma", 3);
@@ -214,10 +214,14 @@ describe("comparing, rejecting and accepting offers", () => {
     expect(JSON.stringify(theirs.body)).not.toContain(customerPhone.slice(1));
   });
 
-  it("cannot accept twice, withdraw an accepted offer, or cancel after acceptance", async () => {
+  it("cannot accept twice, withdraw an accepted offer, or cancel once the worker is on the way", async () => {
     expect((await accept(customer, requestId, offers.Alpha)).status).toBe(409);
     expect((await request(app).post(`/api/providers/me/requests/${requestId}/offer/withdraw`).set(auth(P.Alpha.token))).status).toBe(409);
-    expect((await request(app).post(`/api/requests/${requestId}/cancel`).set(auth(customer))).status).toBe(409);
+    await prisma.job.updateMany({ where: { requestId }, data: { status: "ON_THE_WAY" } });
+    const late = await request(app).post(`/api/requests/${requestId}/cancel`).set(auth(customer));
+    expect(late.status).toBe(409);
+    expect(late.body.message).toMatch(/on the way/);
+    await prisma.job.updateMany({ where: { requestId }, data: { status: "ASSIGNED" } });
     expect(await prisma.job.count({ where: { requestId } })).toBe(1);
   });
 });

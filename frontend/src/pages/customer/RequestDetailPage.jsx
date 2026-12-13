@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router";
 import { CalendarClock, Clock, Flag, MapPin, Plus, Radar, Timer } from "lucide-react";
 import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer, reportJob } from "../../services/request.service.js";
 import ReportProblemDialog from "../../components/job/ReportProblemDialog.jsx";
+import CancelRequestDialog from "../../components/CancelRequestDialog.jsx";
 import { CancellationNotice } from "../../components/job/CancelJobDialog.jsx";
 import OfferCards from "../../components/OfferCards.jsx";
 import JobSummaryCard from "../../components/JobSummaryCard.jsx";
@@ -29,6 +30,8 @@ export default function RequestDetailPage() {
   const location = useLocation();
   const [state, setState] = useState({ status: "loading", request: null, error: "" });
   const [cancelling, setCancelling] = useState(false);
+  const [askCancel, setAskCancel] = useState(false);
+  const [cancelError, setCancelError] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [actionError, setActionError] = useState("");
 
@@ -85,14 +88,14 @@ export default function RequestDetailPage() {
     }
   }
 
-  async function handleCancel() {
-    if (!window.confirm("Cancel this request?")) return;
+  async function handleCancel(note) {
     setCancelling(true);
-    setActionError("");
+    setCancelError("");
     try {
-      setState({ status: "ready", request: await cancelRequest(id), error: "" });
+      setState({ status: "ready", request: await cancelRequest(id, note), error: "" });
+      setAskCancel(false);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setCancelError(getErrorMessage(error));
     } finally {
       setCancelling(false);
     }
@@ -108,7 +111,8 @@ export default function RequestDetailPage() {
   if (state.status === "error") return <Alert type="error">{state.error}</Alert>;
 
   const r = state.request;
-  const canCancel = r.status === "SUBMITTED" || r.status === "SEARCHING";
+  const canCancel = Boolean(r.canCancel); // before acceptance, or until the worker sets off
+  const jobAssigned = r.status === "ACCEPTED";
 
   const details = [
     { icon: MapPin, label: "Location", value: [r.location.addressLine, r.location.city].filter(Boolean).join(", ") },
@@ -128,8 +132,8 @@ export default function RequestDetailPage() {
         subtitle={serviceNames(r)}
         actions={
           canCancel && (
-            <Button variant="secondary" onClick={handleCancel} loading={cancelling}>
-              Cancel request
+            <Button variant="secondary" onClick={() => (setCancelError(""), setAskCancel(true))}>
+              {jobAssigned ? "Cancel job" : "Cancel request"}
             </Button>
           )
         }
@@ -238,6 +242,9 @@ export default function RequestDetailPage() {
           await load();
         }}
       />
+      {askCancel && (
+        <CancelRequestDialog open onClose={() => setAskCancel(false)} onConfirm={handleCancel} busy={cancelling} error={cancelError} jobAssigned={jobAssigned} />
+      )}
     </div>
   );
 }

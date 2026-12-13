@@ -12,7 +12,7 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { hashPassword } = await import("../src/utils/password.js");
 
 const app = createApp();
@@ -103,8 +103,8 @@ beforeAll(async () => {
   passwordHash = await hashPassword(PASSWORD);
   plumbing = (await prisma.serviceCategory.findUnique({ where: { slug: "plumbing" } })).id;
   savedSettings = await prisma.penaltySettings.findUnique({ where: { id: 1 } });
-  customer = (await request(app).post("/api/auth/register/customer").send({ fullName: "Penalty Customer", contact: uniqueEmail("pcust"), password: PASSWORD })).body.data.token;
-  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Customer", contact: uniqueEmail("pother"), password: PASSWORD })).body.data.token;
+  customer = (await request(app).post("/api/auth/register/customer").send({ fullName: "Penalty Customer", email: uniqueEmail("pcust"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
+  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Customer", email: uniqueEmail("pother"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
   const adminEmail = uniqueEmail("padmin");
   await prisma.user.create({ data: { role: "ADMIN", fullName: "Penalty Admin", email: adminEmail, passwordHash } });
   adminToken = await login(adminEmail);
@@ -299,5 +299,52 @@ describe("customer reports", () => {
     expect(penalty).toMatchObject({ providerId: P.Delta.id, jobId: job.jobId, amount: 700 });
     const customerSees = (await request(app).get(`/api/requests/${job.requestId}`).set(auth(customer))).body.data.request.job.report;
     expect(customerSees.status).toBe("RESOLVED");
+  });
+});
+
+describe("customer cancels (until the worker sets off)", () => {
+  let job;
+  const customerCancel = (token, requestId, body) => request(app).post(`/api/requests/${requestId}/cancel`).set(auth(token)).send(body);
+  const view = async (requestId) => (await request(app).get(`/api/requests/${requestId}`).set(auth(customer))).body.data.request;
+
+  beforeAll(async () => {
+    await makeProvider("Epsilon", 1);
+    job = await acceptedJob("Epsilon", 0);
+  });
+
+  it("cancels an assigned job with an optional note; no penalty for the business", async () => {
+    const before = await view(job.requestId);
+    expect(before.canCancel).toBe(true);
+    expect(before.job.canCancel).toBe(true);
+    expect((await customerCancel(other, job.requestId, {})).status).toBe(404);
+    expect((await customerCancel(customer, job.requestId, { note: "x".repeat(301) })).status).toBe(400);
+
+    const res = await customerCancel(customer, job.requestId, { note: "Fixed it myself" });
+    expect(res.status).toBe(200);
+    const r = res.body.data.request;
+    expect(r.status).toBe("CANCELLED");
+    expect(r.canCancel).toBe(false);
+    expect(r.job.cancellation).toMatchObject({ byRole: "CUSTOMER", note: "Fixed it myself", reason: null });
+    expect((await prisma.worker.findUnique({ where: { id: P.Epsilon.workers[0].id } })).status).toBe("AVAILABLE");
+
+    const mine = await myPenalties("Epsilon");
+    expect(mine.penalties).toHaveLength(0);
+    expect(mine.standing.recentCancellations).toBe(0); // customer cancellations do not count against the business
+
+    const note = await prisma.notification.findFirst({ where: { entityId: job.jobId, title: "The customer cancelled a job" } });
+    expect(note).not.toBeNull();
+    expect((await customerCancel(customer, job.requestId, {})).status).toBe(409);
+  });
+
+  it("cannot cancel once the worker is on the way", async () => {
+    const second = await acceptedJob("Epsilon", 0);
+    await prisma.job.update({ where: { id: second.jobId }, data: { status: "ON_THE_WAY" } });
+    const r = await view(second.requestId);
+    expect(r.canCancel).toBe(false);
+    const res = await customerCancel(customer, second.requestId, {});
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/on the way/);
+    await prisma.job.update({ where: { id: second.jobId }, data: { status: "PAID", paidAt: new Date() } });
+    await prisma.serviceRequest.update({ where: { id: second.requestId }, data: { status: "COMPLETED" } });
   });
 });

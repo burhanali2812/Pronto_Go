@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Info } from "lucide-react";
 import CategoryIcon from "../../../components/CategoryIcon.jsx";
+import CategorySearch, { NoCategoryMatch, filterCategories } from "../../../components/CategorySearch.jsx";
 import ChoiceChips from "../../../components/ChoiceChips.jsx";
 import TextField from "../../../components/ui/TextField.jsx";
 import VoiceRecorder from "../../../components/VoiceRecorder.jsx";
@@ -38,6 +39,7 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const max = options.maxServices ?? 1;
   const selectedIds = draft.services.map((s) => s.categoryId);
+  const [categoryQuery, setCategoryQuery] = useState("");
   const combinable = useCombinable(selectedIds, max);
   const [notice, setNotice] = useState("");
   const nameOf = (id) => categories.find((c) => c.id === id)?.name ?? "this service";
@@ -81,8 +83,14 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
             ? `Choose a service. You can add up to ${max - 1} more if one business does them together.`
             : "Choose a service."}
         </p>
+        <CategorySearch value={categoryQuery} onChange={setCategoryQuery} />
+        {categoryQuery.trim() && filterCategories(categories, categoryQuery).length === 0 && (
+          <div className="mb-2.5">
+            <NoCategoryMatch query={categoryQuery} onClear={() => setCategoryQuery("")} />
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {categories.map((c) => {
+          {filterCategories(categories, categoryQuery, selectedIds).map((c) => {
             const position = selectedIds.indexOf(c.id);
             const selected = position !== -1;
             const canAdd = selected || selectedIds.length === 0 || (combinable.allowed?.has(c.id) ?? false);

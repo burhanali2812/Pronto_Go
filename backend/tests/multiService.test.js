@@ -14,7 +14,7 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { hashPassword } = await import("../src/utils/password.js");
 
 const app = createApp();
@@ -103,7 +103,7 @@ beforeAll(async () => {
   const taken = new Set([plumbing, electrical, ...paired.map((p) => p.categoryId)]);
   lonely = cats.find((c) => !taken.has(c.id))?.id;
 
-  const res = await request(app).post("/api/auth/register/customer").send({ fullName: "Multi Customer", contact: uniqueEmail("ms-c"), password: PASSWORD });
+  const res = await request(app).post("/api/auth/register/customer").send({ fullName: "Multi Customer", email: uniqueEmail("ms-c"), phone: uniquePhone(), password: PASSWORD });
   customer = res.body.data.token;
 
   // Offers both, with one worker who can do both (and one who can only do plumbing).

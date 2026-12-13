@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../config/prisma.js";
 
 const providerInclude = {
@@ -97,4 +98,40 @@ export async function setProviderOnline(userId, isOnline) {
 
 export function setDescriptionLanguage(userId, descriptionLanguage) {
   return prisma.providerProfile.update({ where: { userId }, data: { descriptionLanguage } });
+}
+
+// ---- background document reading (decision 2026-12-13) ----
+// A document with ocr_text NULL is still being read. The text is saved only if the same file is
+// still there and unread (the provider may have replaced it meanwhile).
+export async function saveDocumentText(id, publicId, { text, confidence }) {
+  const result = await prisma.verificationDocument.updateMany({
+    where: { id, publicId, ocrText: null },
+    data: { ocrText: text, ocrConfidence: confidence },
+  });
+  return result.count === 1;
+}
+
+export function findUnreadDocuments() {
+  return prisma.verificationDocument.findMany({ where: { ocrText: null }, orderBy: { updatedAt: "asc" } });
+}
+
+// Submitted while documents were still being read: PENDING with no checks yet.
+const WAITING = { verificationStatus: "PENDING", submittedAt: { not: null }, verificationChecks: { equals: Prisma.DbNull } };
+
+export async function startWaitingVerification(providerId, fromStatuses, data) {
+  const result = await prisma.providerProfile.updateMany({
+    where: { id: providerId, verificationStatus: { in: fromStatuses } },
+    data: { ...data, verificationStatus: "PENDING", verificationChecks: Prisma.DbNull },
+  });
+  return result.count === 1;
+}
+
+// Saves the check result only if the submission is still waiting (only one caller wins).
+export async function completeWaitingVerification(providerId, data) {
+  const result = await prisma.providerProfile.updateMany({ where: { id: providerId, ...WAITING }, data });
+  return result.count === 1;
+}
+
+export function findWaitingVerificationIds() {
+  return prisma.providerProfile.findMany({ where: WAITING, select: { id: true } }).then((rows) => rows.map((r) => r.id));
 }

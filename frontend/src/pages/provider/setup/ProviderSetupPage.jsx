@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { BadgeCheck, Check, Clock, Settings2 } from "lucide-react";
+import { BadgeCheck, Check, Clock, RefreshCw, Settings2 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import Card from "../../../components/ui/Card.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
@@ -9,6 +9,7 @@ import VerificationChecks from "../../../components/VerificationChecks.jsx";
 import BusinessStep from "./BusinessStep.jsx";
 import VerificationStep from "./VerificationStep.jsx";
 import PageHeader from "../../../components/ui/PageHeader.jsx";
+import { useVerificationUpdates } from "../../../hooks/useVerificationUpdates.js";
 
 const STEPS = [
   { label: "Business", hint: "Services, shop location and area" },
@@ -52,27 +53,30 @@ function StepIndicator({ current }) {
 
 function Result({ provider, onFix }) {
   const approved = provider.verificationStatus === "APPROVED";
+  const checking = provider.verificationChecking; // documents still being read; updates live
   return (
     <div className="space-y-5">
-      <div className="text-center">
+      <div className="text-center" aria-live="polite">
         {approved ? (
           <BadgeCheck aria-hidden="true" className="mx-auto h-14 w-14 text-teal" />
+        ) : checking ? (
+          <RefreshCw aria-hidden="true" className="mx-auto h-14 w-14 animate-spin text-brand-600" />
         ) : (
           <Clock aria-hidden="true" className="mx-auto h-14 w-14 text-brand-600" />
         )}
-        <h2 className="mt-3 text-xl font-bold">{approved ? "Your business is verified" : "Sent for review"}</h2>
+        <h2 className="mt-3 text-xl font-bold">{approved ? "Your business is verified" : checking ? "Checking your documents" : "Sent for review"}</h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
           {approved
             ? "You can now receive customer requests in your service area."
             : provider.verificationNote || "An admin will review your documents."}
         </p>
       </div>
-      {!approved && <VerificationChecks checks={provider.verificationChecks} />}
+      {!approved && !checking && <VerificationChecks checks={provider.verificationChecks} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link to="/provider" className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
           Go to dashboard
         </Link>
-        {!approved && (
+        {!approved && !checking && (
           <Button variant="secondary" onClick={onFix}>
             Fix details and resubmit
           </Button>
@@ -86,6 +90,7 @@ export default function ProviderSetupPage() {
   const { user, provider, setSession } = useAuth();
   const [params] = useSearchParams();
   const [step, setStep] = useState(() => (params.get("step") === "business" ? 0 : initialStep(provider)));
+  useVerificationUpdates();
 
   function handleSaved(updated, { stay } = {}) {
     setSession((s) => ({ ...s, provider: updated }));

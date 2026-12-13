@@ -17,11 +17,11 @@ function formatCnic(value) {
 const DOCS = [
   {
     key: "CNIC_FRONT", type: "cnic-front", label: "CNIC — front side", hint: "Whole card visible, no glare",
-    steps: ["Checking the photo is clear…", "Reading the text on your card…", "Finding your name and CNIC number…", "Saving it securely…", "Almost done…"],
+    steps: ["Checking the photo is clear…", "Saving it securely…", "Almost done…"],
   },
   {
     key: "UTILITY_BILL", type: "utility-bill", label: "Shop utility bill", hint: "Electricity, gas or water bill showing the shop address",
-    steps: ["Checking the photo is clear…", "Reading the bill…", "Finding the shop address…", "Saving it securely…", "Almost done…"],
+    steps: ["Checking the photo is clear…", "Saving it securely…", "Almost done…"],
   },
 ];
 
@@ -67,6 +67,8 @@ export default function VerificationStep({ provider, userName, onSaved }) {
   }
 
   const anyUploading = Object.values(upload).some((u) => u?.uploading);
+  const isReading = (key) => Boolean(provider.documents?.find((d) => d.type === key)?.reading);
+  const anyReading = DOCS.some((doc) => isReading(doc.key));
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -79,6 +81,7 @@ export default function VerificationStep({ provider, userName, onSaved }) {
             label={doc.label}
             hint={doc.hint}
             uploaded={provider.setup.documents[doc.key]}
+            reading={isReading(doc.key)}
             uploading={upload[doc.key]?.uploading}
             progress={upload[doc.key]?.progress ?? 0}
             error={upload[doc.key]?.error || errors[doc.key]}
@@ -87,10 +90,10 @@ export default function VerificationStep({ provider, userName, onSaved }) {
           />
         ))}
       </div>
-      {anyUploading && (
+      {(anyUploading || anyReading) && (
         <Alert type="info">
-          We are reading your document — this usually takes 10–20 seconds. No need to wait: you can upload the other document
-          and fill in your name and CNIC number below meanwhile.
+          We read your documents in the background, which can take 1–2 minutes. No need to wait: upload the other document,
+          fill in your name and CNIC number, and submit. We will finish the check automatically and let you know.
         </Alert>
       )}
 
@@ -118,7 +121,7 @@ export default function VerificationStep({ provider, userName, onSaved }) {
       </p>
 
       <Button type="submit" fullWidth loading={submitting} disabled={anyUploading} className="sm:w-auto">
-        {submitting ? "Checking your documents…" : "Submit for verification"}
+        {submitting ? "Submitting…" : "Submit for verification"}
       </Button>
     </form>
   );

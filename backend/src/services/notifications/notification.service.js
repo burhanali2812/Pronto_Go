@@ -195,6 +195,23 @@ export const notifyAdminsOfVerification = safely(async (providerId) => {
   );
 });
 
+// Result of a check that ran after the documents were read in the background.
+export const notifyVerificationChecked = safely(async (providerId, approved) => {
+  const p = await findProviderContext(providerId);
+  if (!p) return;
+  await notify({
+    userId: p.userId,
+    type: approved ? "VERIFICATION_APPROVED" : "VERIFICATION_REVIEW",
+    title: approved ? "Your business is verified" : "Documents sent for review",
+    body: approved
+      ? "Your documents matched. You can now go online and receive requests."
+      : "Some details could not be confirmed automatically. An admin will review your documents.",
+    link: "/provider/setup",
+    entityType: "PROVIDER",
+    entityId: providerId,
+  });
+});
+
 // ---- cancellations, penalties and reports (decision 2026-12-13) ----
 const dateText = (d) => new Date(d).toLocaleDateString("en-PK", { day: "numeric", month: "short" });
 
@@ -202,18 +219,18 @@ const dateText = (d) => new Date(d).toLocaleDateString("en-PK", { day: "numeric"
 export const notifyJobCancelled = safely(async (jobId, by) => {
   const c = await findJobContext(jobId);
   if (!c) return;
-  const items = [
-    {
-      userId: c.customerId,
-      type: "JOB_CANCELLED",
-      title: "Your job was cancelled",
-      body: `${c.provider.businessName} cancelled this job. You can send a new request.`,
-      link: requestLink(c.requestId),
-    },
-    by === "WORKER"
-      ? { userId: c.provider.userId, type: "JOB_CANCELLED", title: "A worker cancelled a job", body: `${c.worker.user.fullName} cancelled a job. A penalty may apply.`, link: `/provider/jobs/${jobId}` }
-      : { userId: c.worker.user.id, type: "JOB_CANCELLED", title: "Job cancelled", body: "Your business cancelled this job. You do not need to go.", link: `/worker/jobs/${jobId}` },
-  ];
+  const toCustomer = { userId: c.customerId, type: "JOB_CANCELLED", title: "Your job was cancelled", body: `${c.provider.businessName} cancelled this job. You can send a new request.`, link: requestLink(c.requestId) };
+  const toProvider = (title, body) => ({ userId: c.provider.userId, type: "JOB_CANCELLED", title, body, link: `/provider/jobs/${jobId}` });
+  const toWorker = (body) => ({ userId: c.worker.user.id, type: "JOB_CANCELLED", title: "Job cancelled", body, link: `/worker/jobs/${jobId}` });
+  const items = {
+    WORKER: [toCustomer, toProvider("A worker cancelled a job", `${c.worker.user.fullName} cancelled a job. A penalty may apply.`)],
+    PROVIDER: [toCustomer, toWorker("Your business cancelled this job. You do not need to go.")],
+    // The customer cancelled before the worker set off: no penalty for the business.
+    CUSTOMER: [
+      toProvider("The customer cancelled a job", "The customer cancelled before the worker set off. No penalty for you."),
+      toWorker("The customer cancelled this job. You do not need to go."),
+    ],
+  }[by];
   await notify(items.map((i) => ({ ...i, entityType: "JOB", entityId: jobId })));
 });
 

@@ -34,7 +34,8 @@ export const getRequest = (id) => api.get(`/requests/${id}`).then((r) => r.data.
 export const expandRequest = (id, radiusKm) => api.post(`/requests/${id}/expand`, { radiusKm }, { timeout: 45000 }).then((r) => r.data.data.request);
 export const acceptOffer = (id, offerId) => api.post(`/requests/${id}/offers/${offerId}/accept`, null, { timeout: 45000 }).then((r) => r.data.data.request);
 export const rejectOffer = (id, offerId) => api.post(`/requests/${id}/offers/${offerId}/reject`).then((r) => r.data.data.request);
-export const cancelRequest = (id) => api.post(`/requests/${id}/cancel`).then((r) => r.data.data.request);
+// note: optional, for the business when an assigned job is cancelled.
+export const cancelRequest = (id, note) => api.post(`/requests/${id}/cancel`, note ? { note } : {}).then((r) => r.data.data.request);
 
 // Customer: report a problem with the job on this request.
 export const reportJob = (requestId, body) => api.post(`/requests/${requestId}/report`, body).then((r) => r.data.data.report);

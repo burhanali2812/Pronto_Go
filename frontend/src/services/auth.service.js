@@ -3,6 +3,8 @@ import { remember } from "../utils/cache.js";
 
 export const fetchMe = () => api.get("/auth/me").then((r) => r.data.data);
 export const login = (body) => api.post("/auth/login", body).then((r) => r.data.data);
+// Sign-up step 1: checks the details and emails a code. { email, codeRequired }
+export const sendSignupCode = (body) => api.post("/auth/register/send-code", body).then((r) => r.data.data);
 export const registerCustomer = (body) => api.post("/auth/register/customer", body).then((r) => r.data.data);
 export const registerProvider = (body) => api.post("/auth/register/provider", body).then((r) => r.data.data);
 export const logout = () => api.post("/auth/logout");

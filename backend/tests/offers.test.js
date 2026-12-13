@@ -17,7 +17,7 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { hashPassword } = await import("../src/utils/password.js");
 const { expireDueOffersAndReservations } = await import("../src/services/offer.service.js");
 const { closeDueBroadcasts } = await import("../src/services/matching/broadcast.service.js");
@@ -101,7 +101,7 @@ beforeAll(async () => {
   plumbing = cats.find((c) => c.slug === "plumbing").id;
   electrical = cats.find((c) => c.slug === "electrical").id;
   for (const n of [1, 2]) {
-    const res = await request(app).post("/api/auth/register/customer").send({ fullName: "Offer Customer", contact: uniqueEmail(`oc${n}`), password: PASSWORD });
+    const res = await request(app).post("/api/auth/register/customer").send({ fullName: "Offer Customer", email: uniqueEmail(`oc${n}`), phone: uniquePhone(), password: PASSWORD });
     if (n === 1) customer = res.body.data.token;
     else customer2 = res.body.data.token;
   }

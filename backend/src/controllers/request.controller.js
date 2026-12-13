@@ -22,7 +22,7 @@ export const get = handle(async (req) => ({ request: await requestService.getMyR
 export const expand = handle(async (req) => ({ request: await requestService.expandMyRequest(req.user.id, req.params.id, req.body.radiusKm) }));
 export const acceptOffer = handle(async (req) => ({ request: await requestService.acceptMyOffer(req.user.id, req.params.id, req.params.offerId) }));
 export const rejectOffer = handle(async (req) => ({ request: await requestService.rejectMyOffer(req.user.id, req.params.id, req.params.offerId) }));
-export const cancel = handle(async (req) => ({ request: await requestService.cancelMyRequest(req.user.id, req.params.id) }));
+export const cancel = handle(async (req) => ({ request: await requestService.cancelMyRequest(req.user.id, req.params.id, req.body) }));
 
 export const combinable = handle(async (req) => requestService.getCombinableServices(req.validatedQuery.categoryIds));
 

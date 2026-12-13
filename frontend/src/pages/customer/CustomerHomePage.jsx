@@ -16,7 +16,8 @@ import { serviceTitle } from "../../utils/requestServices.js";
 
 // Layout follows the customer prototype dashboard, using only real data (categories and the customer's own requests).
 const TONES = ["bg-tone-blue", "bg-tone-lavender", "bg-tone-peach", "bg-tone-yellow", "bg-tone-mint", "bg-lilac"];
-const OPEN = ["SUBMITTED", "SEARCHING", "NO_RESPONSE", "ACCEPTED"];
+// Expired requests (NO_RESPONSE) are listed under Past; they can still be searched again.
+const OPEN = ["SUBMITTED", "SEARCHING", "ACCEPTED"];
 
 const STEPS = [
   { title: "Tell us what you need", text: "Type or speak your problem, add photos if you like." },

@@ -97,10 +97,10 @@ export const CANCELLABLE_JOB_STATUSES = ["ASSIGNED", "ON_THE_WAY", "INSPECTION",
 // One transaction: job CANCELLED (+ history), pending price closed, worker freed, request closed.
 // `inTx(tx, job)` runs inside the same transaction (penalties), so the cancellation and its
 // penalties are saved together or not at all.
-export function cancelJob({ jobId, actorUserId, reason, note, historyNote, inTx }) {
+export function cancelJob({ jobId, actorUserId, reason, note, historyNote, inTx, statuses = CANCELLABLE_JOB_STATUSES }) {
   return prisma.$transaction(async (tx) => {
     const job = await tx.job.findUnique({ where: { id: jobId }, select: { id: true, status: true, workerId: true, requestId: true, providerId: true } });
-    if (!job || !CANCELLABLE_JOB_STATUSES.includes(job.status)) throw new JobError("NOT_CANCELLABLE");
+    if (!job || !statuses.includes(job.status)) throw new JobError("NOT_CANCELLABLE");
     const now = new Date();
     const moved = await tx.job.updateMany({
       where: { id: jobId, status: job.status },

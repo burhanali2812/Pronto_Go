@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Check, LockKeyhole, Store, UserRound, Wrench, AtSign } from "lucide-react";
+import { ArrowLeft, ArrowRight, AtSign, Check, KeyRound, LockKeyhole, Phone, Store, UserRound, Wrench } from "lucide-react";
 import PasswordToggle from "../../components/PasswordToggle.jsx";
 import Button from "../../components/ui/Button.jsx";
 import TextField from "../../components/ui/TextField.jsx";
@@ -8,14 +8,16 @@ import Alert from "../../components/ui/Alert.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { getErrorMessage, getFieldErrors } from "../../services/api.js";
 import { homeForRole } from "../../utils/roles.js";
-import { contactError } from "../../utils/phone.js";
+import { phoneFieldProps, phoneInput } from "../../utils/phone.js";
+import { emailError, nameError, newPasswordError, phoneError } from "../../utils/validation.js";
+import { sendSignupCode } from "../../services/auth.service.js";
 
 const ROLES = [
   { value: "CUSTOMER", title: "I need a service", text: "Get offers from verified pros near you", icon: Wrench },
   { value: "PROVIDER", title: "I offer services", text: "Run your business and get new customers", icon: Store },
 ];
 
-// Simple guidance only; the server enforces the real rule (8+ characters).
+// Simple guidance only; the server enforces the real rule (8+ characters with a letter and a number).
 function strength(pw) {
   if (!pw) return null;
   let score = 0;
@@ -27,28 +29,50 @@ function strength(pw) {
   return score >= 4 ? { label: "Strong", bars: 4, cls: "bg-teal" } : score >= 3 ? { label: "Good", bars: 3, cls: "bg-brand-600" } : { label: "Fair", bars: 2, cls: "bg-accent" };
 }
 
+const RESEND_SECONDS = 60;
+const FORM_FIELDS = ["fullName", "email", "phone", "password"];
+
 function validateLocally(form) {
-  const e = {};
-  if (form.fullName.trim().length < 2) e.fullName = "Enter your full name";
-  const contact = contactError(form.contact);
-  if (contact) e.contact = contact;
-  if (form.password.length < 8) e.password = "Use at least 8 characters";
-  return e;
+  const checks = { fullName: nameError(form.fullName), email: emailError(form.email), phone: phoneError(form.phone), password: newPasswordError(form.password) };
+  return Object.fromEntries(Object.entries(checks).filter(([, message]) => message));
 }
 
-// Sign-up is three fields. Everything else is collected after login.
+// Sign-up: name, email, mobile number and password, then the code emailed by Supabase.
+// Everything else is collected after login.
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [role, setRole] = useState(params.get("as") === "provider" ? "PROVIDER" : "CUSTOMER");
-  const [form, setForm] = useState({ fullName: "", contact: "", password: "" });
+  const [form, setForm] = useState({ fullName: "", email: "", phone: "", password: "" });
+  const [step, setStep] = useState("details"); // details → code
+  const [code, setCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  async function createAccount(withCode) {
+    const session = await register(role, { ...form, ...(withCode && { code: code.trim() }) });
+    navigate(session.user.role === "PROVIDER" ? "/provider/setup" : homeForRole(session.user.role), { replace: true });
+  }
+
+  // Server errors on the details (e.g. email already used) send the user back to the form.
+  function showError(error) {
+    const fields = getFieldErrors(error);
+    setErrors(fields);
+    setFormError(getErrorMessage(error));
+    if (FORM_FIELDS.some((f) => fields[f])) setStep("details");
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -59,13 +83,79 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const session = await register(role, form);
-      navigate(session.user.role === "PROVIDER" ? "/provider/setup" : homeForRole(session.user.role), { replace: true });
+      const { codeRequired } = await sendSignupCode(form);
+      if (!codeRequired) return await createAccount(false); // codes switched off (development)
+      setStep("code");
+      setCode("");
+      setResendIn(RESEND_SECONDS);
+      setSubmitting(false);
     } catch (error) {
-      setErrors(getFieldErrors(error));
-      setFormError(getErrorMessage(error));
+      showError(error);
       setSubmitting(false);
     }
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault();
+    setFormError("");
+    if (!/^\d{6,10}$/.test(code.trim())) return setErrors({ code: "Enter the code from the email" });
+    setErrors({});
+    setSubmitting(true);
+    try {
+      await createAccount(true);
+    } catch (error) {
+      showError(error);
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    setFormError("");
+    setErrors({});
+    try {
+      await sendSignupCode(form);
+      setResendIn(RESEND_SECONDS);
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  if (step === "code") {
+    return (
+      <>
+        <h1 className="text-3xl font-extrabold tracking-tight lg:text-[30px]">Check your email</h1>
+        <p className="mt-1.5 text-ink-secondary">
+          We sent a code to <span className="font-semibold text-ink">{form.email.trim().toLowerCase()}</span>. Enter it to finish creating your account.
+        </p>
+        <form onSubmit={handleVerify} noValidate className="mt-6 space-y-5">
+          <Alert type="error">{formError}</Alert>
+          <TextField
+            label="Code from the email"
+            name="code"
+            icon={KeyRound}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={10}
+            placeholder="6-digit code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            error={errors.code}
+            hint="Not there? Check your spam folder."
+          />
+          <Button type="submit" fullWidth loading={submitting} className="min-h-12 text-base">
+            {submitting ? "Creating account…" : "Verify and create account"}
+          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button type="button" onClick={() => setStep("details")} disabled={submitting} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-ink-secondary hover:text-ink">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Change details
+            </button>
+            <button type="button" onClick={handleResend} disabled={submitting || resendIn > 0} className="min-h-11 font-semibold text-brand-600 hover:text-brand-700 disabled:text-ink-muted">
+              {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
+            </button>
+          </div>
+        </form>
+      </>
+    );
   }
 
   const pw = strength(form.password);
@@ -106,17 +196,10 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5 lg:mt-5 lg:space-y-4">
         <Alert type="error">{formError}</Alert>
         <TextField label="Full name" name="fullName" icon={UserRound} autoComplete="name" placeholder="e.g. Ali Khan" value={form.fullName} onChange={update("fullName")} error={errors.fullName} />
-        <TextField
-          label="Email or phone number"
-          name="contact"
-          icon={AtSign}
-          autoComplete="username"
-          inputMode="email"
-          placeholder="you@example.com or 03001234567"
-          value={form.contact}
-          onChange={update("contact")}
-          error={errors.contact}
-        />
+        <div className="grid gap-5 sm:grid-cols-2 lg:gap-4">
+          <TextField label="Email" name="email" type="email" icon={AtSign} autoComplete="email" inputMode="email" placeholder="you@example.com" value={form.email} onChange={update("email")} error={errors.email} />
+          <TextField label="Mobile number" name="phone" icon={Phone} {...phoneFieldProps} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: phoneInput(e.target.value) }))} error={errors.phone} />
+        </div>
         <div>
           <TextField
             label="Password"
@@ -124,7 +207,7 @@ export default function RegisterPage() {
             icon={LockKeyhole}
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="8+ characters, letters and numbers"
             value={form.password}
             onChange={update("password")}
             error={errors.password}
@@ -142,7 +225,7 @@ export default function RegisterPage() {
           )}
         </div>
         <Button type="submit" fullWidth loading={submitting} className="min-h-12 text-base">
-          {submitting ? "Creating account…" : role === "PROVIDER" ? "Create business account" : "Create account"}
+          {submitting ? "Please wait…" : role === "PROVIDER" ? "Create business account" : "Create account"}
           {!submitting && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
         </Button>
         {role === "PROVIDER" && <p className="text-center text-xs text-ink-muted">Next you will add your business details and verification documents.</p>}

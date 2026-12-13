@@ -39,7 +39,8 @@ export function setupProgress(profile) {
 }
 
 function toDocumentSummary(doc) {
-  return { id: doc.id, type: doc.type, uploadedAt: doc.updatedAt, fileUrl: `/api/documents/${doc.id}/file` };
+  // reading: the text is still being read in the background (OCR).
+  return { id: doc.id, type: doc.type, uploadedAt: doc.updatedAt, reading: doc.ocrText == null, fileUrl: `/api/documents/${doc.id}/file` };
 }
 
 // Provider sees pass/fail per check, not the extracted text.
@@ -69,6 +70,8 @@ export function toProviderProfile(profile) {
     verificationStatus: profile.verificationStatus,
     verificationNote: profile.verificationNote,
     verificationChecks: toCheckSummary(profile.verificationChecks),
+    // Submitted while documents were still being read; the result comes automatically.
+    verificationChecking: profile.verificationStatus === "PENDING" && Boolean(profile.submittedAt) && profile.verificationChecks == null,
     autoApproved: profile.autoApproved,
     cnicName: profile.cnicName,
     cnicNumberLast4: profile.cnicNumber ? profile.cnicNumber.slice(-4) : null,

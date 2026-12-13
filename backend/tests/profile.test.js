@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/config/prisma.js";
-import { cleanupTestUsers, uniqueEmail } from "./helpers.js";
+import { cleanupTestUsers, uniqueEmail, uniquePhone } from "./helpers.js";
 
 const app = createApp();
 const PASSWORD = "Secret#1234";
@@ -11,7 +11,7 @@ let customer, otherCustomer, provider;
 async function register(path, extra = {}) {
   const res = await request(app)
     .post(`/api/auth/register/${path}`)
-    .send({ fullName: "Profile Tester", contact: uniqueEmail(path), password: PASSWORD, ...extra });
+    .send({ fullName: "Profile Tester", email: uniqueEmail(path), phone: uniquePhone(), password: PASSWORD, ...extra });
   return { token: res.body.data.token, user: res.body.data.user };
 }
 const auth = (t) => ({ Authorization: `Bearer ${t}` });

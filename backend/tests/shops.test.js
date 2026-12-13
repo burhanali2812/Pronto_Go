@@ -5,7 +5,7 @@ vi.setConfig({ testTimeout: 120000, hookTimeout: 300000 });
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { hashPassword } = await import("../src/utils/password.js");
 
 const app = createApp();
@@ -63,10 +63,10 @@ async function visit(id) {
 beforeAll(async () => {
   passwordHash = await hashPassword(PASSWORD);
   plumbing = (await prisma.serviceCategory.findUnique({ where: { slug: "plumbing" } })).id;
-  const reg = await request(app).post("/api/auth/register/customer").send({ fullName: "Shop Visitor", contact: uniqueEmail("visitor"), password: PASSWORD });
+  const reg = await request(app).post("/api/auth/register/customer").send({ fullName: "Shop Visitor", email: uniqueEmail("visitor"), phone: uniquePhone(), password: PASSWORD });
   customer = reg.body.data.token;
   customerId = reg.body.data.user.id;
-  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Visitor", contact: uniqueEmail("visitor2"), password: PASSWORD })).body.data.token;
+  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Visitor", email: uniqueEmail("visitor2"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
   for (const name of ["One", "Two", "Three", "Four", "Five"]) shops.push(await makeShop(name));
   pendingShop = await makeShop("Pending", "PENDING");
 });

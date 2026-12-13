@@ -6,7 +6,7 @@ const ACCEPT = "image/jpeg,image/png,image/webp";
 
 // After the upload finishes the server is still working (e.g. reading a document). Cycle through
 // what is happening and show the seconds passed, so the wait never looks frozen.
-function ProcessingStatus({ steps }) {
+function ProcessingStatus({ steps, hint }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -16,7 +16,7 @@ function ProcessingStatus({ steps }) {
   return (
     <>
       <span className="text-sm font-semibold" aria-live="polite">{step}</span>
-      <span className="text-xs text-ink-secondary">{seconds}s · usually 10–20 seconds</span>
+      <span className="text-xs text-ink-secondary">{seconds}s · {hint}</span>
       <span aria-hidden="true" className="mt-1 h-1.5 w-40 overflow-hidden rounded-full bg-line">
         <span className="block h-full rounded-full bg-brand-600 transition-[width] duration-1000" style={{ width: `${Math.min(95, 10 + seconds * 5)}%` }} />
       </span>
@@ -25,7 +25,20 @@ function ProcessingStatus({ steps }) {
 }
 
 // Shows a preview, validates type/size, and lets the user retake. Upload is done by the parent.
-export default function ImageUpload({ label, hint, uploaded, uploading, progress, error, onSelect, disabled, processingSteps = ["Processing…"] }) {
+// `reading`: uploaded, and the server is still reading the text in the background.
+export default function ImageUpload({
+  label,
+  hint,
+  uploaded,
+  reading = false,
+  uploading,
+  progress,
+  error,
+  onSelect,
+  disabled,
+  processingSteps = ["Processing…"],
+  processingHint = "usually a few seconds",
+}) {
   const id = useId();
   const inputRef = useRef(null);
   const [preview, setPreview] = useState(null);
@@ -63,13 +76,19 @@ export default function ImageUpload({ label, hint, uploaded, uploading, progress
           {uploading ? (
             <>
               <RefreshCw aria-hidden="true" className="h-7 w-7 animate-spin text-brand-600" />
-              {progress < 100 ? <span className="text-sm font-semibold">Uploading… {progress}%</span> : <ProcessingStatus steps={processingSteps} />}
+              {progress < 100 ? <span className="text-sm font-semibold">Uploading… {progress}%</span> : <ProcessingStatus steps={processingSteps} hint={processingHint} />}
             </>
           ) : uploaded ? (
             <>
               <CheckCircle2 aria-hidden="true" className="h-7 w-7 text-teal" />
               <span className="text-sm font-semibold">Uploaded</span>
-              <span className="text-xs text-ink-secondary">Tap to replace</span>
+              {reading ? (
+                <span className="inline-flex items-center gap-1.5 text-xs text-ink-secondary" aria-live="polite">
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 animate-spin text-brand-600" /> Reading the text in the background…
+                </span>
+              ) : (
+                <span className="text-xs text-ink-secondary">Tap to replace</span>
+              )}
             </>
           ) : (
             <>

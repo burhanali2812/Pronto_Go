@@ -12,7 +12,7 @@ const auth = (t) => ({ Authorization: `Bearer ${t}` });
 let providerToken, otherProviderToken, customerToken, providerId, electrical, plumbing, cleaning;
 
 async function registerProvider() {
-  const res = await request(app).post("/api/auth/register/provider").send({ fullName: "Worker Boss", contact: uniqueEmail("wprov"), password: PASSWORD });
+  const res = await request(app).post("/api/auth/register/provider").send({ fullName: "Worker Boss", email: uniqueEmail("wprov"), phone: uniquePhone(), password: PASSWORD });
   return res.body.data.token;
 }
 
@@ -36,7 +36,7 @@ beforeAll(async () => {
   otherProviderToken = await registerProvider();
   await request(app).patch("/api/providers/me").set(auth(otherProviderToken)).send({ categoryIds: [electrical] });
 
-  customerToken = (await request(app).post("/api/auth/register/customer").send({ fullName: "Worker Test Customer", contact: uniqueEmail("wcust"), password: PASSWORD })).body.data.token;
+  customerToken = (await request(app).post("/api/auth/register/customer").send({ fullName: "Worker Test Customer", email: uniqueEmail("wcust"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
 });
 
 afterAll(async () => {

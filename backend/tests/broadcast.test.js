@@ -29,7 +29,7 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { hashPassword } = await import("../src/utils/password.js");
 const { closeDueBroadcasts } = await import("../src/services/matching/broadcast.service.js");
 const { retryStaleSubmittedRequests } = await import("../src/services/request.service.js");
@@ -129,7 +129,7 @@ beforeAll(async () => {
   electrical = cats.find((c) => c.slug === "electrical").id;
 
   for (const [name, path] of [["c1", "customer"], ["c2", "customer"]]) {
-    const res = await request(app).post(`/api/auth/register/${path}`).send({ fullName: "Broadcast Customer", contact: uniqueEmail(`b${name}`), password: PASSWORD });
+    const res = await request(app).post(`/api/auth/register/${path}`).send({ fullName: "Broadcast Customer", email: uniqueEmail(`b${name}`), phone: uniquePhone(), password: PASSWORD });
     if (name === "c1") customer = res.body.data.token;
     else customer2 = res.body.data.token;
   }

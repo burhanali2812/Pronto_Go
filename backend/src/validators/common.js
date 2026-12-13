@@ -30,7 +30,18 @@ export const passwordField = z
   .min(8, "Password must be at least 8 characters")
   .refine((v) => Buffer.byteLength(v, "utf8") <= 72, "Password is too long");
 
-export const nameField = z.string().trim().min(2, "Name is too short").max(120);
+// Names: English letters and single spaces only, 3–60 characters (decision 2026-12-13).
+export const nameField = z
+  .string({ error: "Enter your full name" })
+  .trim()
+  .transform((v) => v.replace(/\s+/g, " "))
+  .pipe(
+    z
+      .string()
+      .min(3, "Name must be at least 3 letters")
+      .max(60, "Name must be 60 characters or fewer")
+      .regex(/^[A-Za-z]+( [A-Za-z]+)*$/, "Use English letters and spaces only"),
+  );
 
 export const optionalText = (max) =>
   z.preprocess(blankToUndefined, z.string().trim().max(max).optional());

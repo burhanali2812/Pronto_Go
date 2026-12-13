@@ -22,7 +22,7 @@ vi.mock("../src/services/speech/groq.service.js", () => ({
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
-const { cleanupTestUsers, uniqueEmail } = await import("./helpers.js");
+const { cleanupTestUsers, uniqueEmail, uniquePhone } = await import("./helpers.js");
 const { hashPassword } = await import("../src/utils/password.js");
 
 const app = createApp();
@@ -112,8 +112,8 @@ beforeAll(async () => {
   passwordHash = await hashPassword(PASSWORD);
   photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: "#abc" } }).jpeg().toBuffer();
   plumbing = (await prisma.serviceCategory.findUnique({ where: { slug: "plumbing" } })).id;
-  customer = (await request(app).post("/api/auth/register/customer").send({ fullName: "Job Customer", contact: uniqueEmail("jcust"), password: PASSWORD })).body.data.token;
-  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Customer", contact: uniqueEmail("jother"), password: PASSWORD })).body.data.token;
+  customer = (await request(app).post("/api/auth/register/customer").send({ fullName: "Job Customer", email: uniqueEmail("jcust"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
+  other = (await request(app).post("/api/auth/register/customer").send({ fullName: "Other Customer", email: uniqueEmail("jother"), phone: uniquePhone(), password: PASSWORD })).body.data.token;
   await makeProvider("Alpha", 3);
   await makeProvider("Beta", 1);
 });

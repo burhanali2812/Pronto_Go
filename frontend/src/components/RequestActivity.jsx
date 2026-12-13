@@ -45,7 +45,7 @@ export default function RequestActivity({ request, onExpand }) {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{status === "SEARCHING" ? "Finding providers" : "No provider has responded yet"}</h2>
+        <h2 className="font-semibold">{status === "SEARCHING" ? "Finding providers" : "Expired: no provider responded in time"}</h2>
         {countdown && !nobodyNearby && (
           <span className="rounded-full bg-peach px-2.5 py-0.5 text-sm font-medium text-peach-ink tabular-nums" aria-label={`${countdown.label} left`}>
             {countdown.label} left
