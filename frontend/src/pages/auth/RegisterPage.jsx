@@ -136,7 +136,7 @@ export default function RegisterPage() {
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={10}
-            placeholder="6-digit code"
+            placeholder="Type the code from the email"
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             error={errors.code}
