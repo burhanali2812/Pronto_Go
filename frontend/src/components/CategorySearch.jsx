@@ -34,7 +34,7 @@ export default function CategorySearch({ value, onChange, label = "Search servic
         placeholder="Search, e.g. plumber, AC, leak"
         maxLength={60}
         autoComplete="off"
-        className="min-h-11 w-full rounded-full border border-line/80 bg-white pr-11 pl-10 text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none"
+        className="min-h-11 w-full rounded-full border border-line/80 bg-surface pr-11 pl-10 text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none"
       />
       {value && (
         <button

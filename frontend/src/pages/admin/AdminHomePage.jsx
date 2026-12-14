@@ -88,7 +88,7 @@ export default function AdminHomePage() {
           <Link
             key={status}
             to={`/admin/providers?status=${status}`}
-            className="lift group relative overflow-hidden rounded-3xl border border-line/70 bg-white p-5 shadow-card"
+            className="lift group relative overflow-hidden rounded-3xl border border-line/70 bg-surface p-5 shadow-card"
           >
             <span className="flex items-center justify-between">
               <span className={`grid h-10 w-10 place-items-center rounded-full ${tone}`}>
@@ -105,7 +105,7 @@ export default function AdminHomePage() {
         ))}
       </div>
 
-      <section className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card">
+      <section className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card">
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight">

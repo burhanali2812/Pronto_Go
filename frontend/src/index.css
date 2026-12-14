@@ -3,6 +3,9 @@
 /* desktop screens with little height (e.g. 1366x768 laptops): used to keep sign-in/sign-up on one screen */
 @custom-variant short (@media (min-width: 64rem) and (max-height: 820px));
 
+/* dark mode: on when <html> has the "dark" class (set by src/utils/theme.js and index.html) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Design tokens (redesign 2026-12, from the user's references):
  * - App screens: Airportr + delivery-app style: deep indigo panels, violet primary, lavender chips,
@@ -64,6 +67,15 @@
   --color-ink-secondary: #4b4a63;
   --color-ink-muted: #6e6d85;
   --color-line: #e6e5ef;
+  /* cards, inputs, dialogs and other raised surfaces */
+  --color-surface: #ffffff;
+
+  /* status pill colours */
+  --color-ok-50: #dcfce7;
+  --color-ok-ink: #166534;
+  --color-bad-50: #fee2e2;
+  --color-bad-ink: #b91c1c;
+  --color-chip: #ececf3;
 
   /* Roomier, rounder corners */
   --radius-md: 0.625rem;
@@ -75,6 +87,100 @@
   --shadow-card: 0 1px 2px rgb(22 15 92 / 0.04), 0 8px 24px -14px rgb(22 15 92 / 0.12);
   --shadow-lift: 0 2px 6px rgb(22 15 92 / 0.05), 0 22px 44px -20px rgb(22 15 92 / 0.32);
   --shadow-brand: 0 10px 22px -10px rgb(91 71 235 / 0.6);
+}
+
+/*
+ * Dark mode: the same design tokens with dark values, so every screen switches without per-component changes.
+ * Deep indigo panels (bg-hero) stay as they are; tints become dark tints and accent text gets lighter for contrast.
+ */
+@layer base {
+  :root {
+    --skeleton-edge: rgb(226 232 240 / 0.7);
+    --skeleton-mid: rgb(241 245 249);
+    --dot-color: rgb(100 116 139 / 0.22);
+  }
+  .dark {
+    --color-page: #0f0e1a;
+    --color-surface: #1a1930;
+    --color-ink: #ecebf7;
+    --color-ink-secondary: #b9b7d0;
+    --color-ink-muted: #8f8daa;
+    --color-line: #302e4c;
+
+    --color-brand-50: #221d48;
+    --color-brand-100: #2b2460;
+    --color-brand-200: #3d3482;
+    --color-brand-400: #9b8ffb;
+    --color-brand-500: #7f70f8;
+    --color-brand-600: #7464f7;
+    --color-brand-700: #a49afc;
+
+    --color-teal: #5b9cf2;
+    --color-mint: #6aa1f8;
+    --color-mint-50: #15233f;
+    --color-mint-100: #1c2f55;
+    --color-mint-700: #8fb8ff;
+
+    --color-lilac: #2a2152;
+    --color-lilac-ink: #c6b3ff;
+    --color-sky-50: #15233f;
+    --color-peach: #3a2216;
+    --color-peach-ink: #ffb28a;
+
+    --color-tone-mint: #132838;
+    --color-tone-blue: #172344;
+    --color-tone-peach: #36231b;
+    --color-tone-yellow: #342d15;
+    --color-tone-lavender: #241f45;
+
+    --color-navy-900: #2b2193;
+    --color-navy-800: #3a2fb0;
+    --color-accent-50: #33270f;
+
+    --color-red-50: #3a1519;
+    --color-red-200: #6b2a30;
+    --color-red-400: #f87171;
+    --color-red-500: #ef4444;
+    --color-red-600: #f05252;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-orange-700: #fdba74;
+
+    --color-ok-50: #12301f;
+    --color-ok-ink: #86efac;
+    --color-bad-50: #3a1519;
+    --color-bad-ink: #fca5a5;
+    --color-chip: #2a2944;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -14px rgb(0 0 0 / 0.7);
+    --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.35), 0 22px 44px -20px rgb(0 0 0 / 0.85);
+
+    --skeleton-edge: rgb(42 41 68 / 0.8);
+    --skeleton-mid: rgb(56 55 86);
+    --dot-color: rgb(148 146 190 / 0.16);
+  }
+
+  /* map tiles: darken OpenStreetMap so it matches the page; controls and popups use the surface colours */
+  .dark .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88);
+  }
+  .dark .leaflet-container {
+    background: var(--color-page);
+  }
+  .dark .leaflet-bar a,
+  .dark .leaflet-popup-content-wrapper,
+  .dark .leaflet-popup-tip {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border-color: var(--color-line);
+  }
+  .dark .leaflet-control-attribution {
+    background: rgb(26 25 48 / 0.8) !important;
+    color: var(--color-ink-muted);
+  }
+  .dark .leaflet-control-attribution a {
+    color: var(--color-brand-700);
+  }
 }
 
 /* Customer screens share the same palette; the class remains for page colours */
@@ -265,7 +371,7 @@
 
 /* Loading placeholder */
 @utility skeleton {
-  background: linear-gradient(90deg, rgb(226 232 240 / 0.7) 0%, rgb(241 245 249) 50%, rgb(226 232 240 / 0.7) 100%);
+  background: linear-gradient(90deg, var(--skeleton-edge) 0%, var(--skeleton-mid) 50%, var(--skeleton-edge) 100%);
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
   border-radius: 0.375rem;
@@ -273,7 +379,7 @@
 
 /* ---------- Background graphics ---------- */
 @utility bg-dots {
-  background-image: radial-gradient(rgb(100 116 139 / 0.22) 1px, transparent 1.2px);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1.2px);
   background-size: 18px 18px;
 }
 @utility bg-dots-light {
@@ -328,15 +434,15 @@
   color: var(--color-peach-ink);
 }
 @utility badge-green {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-ok-50);
+  color: var(--color-ok-ink);
 }
 @utility badge-red {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-bad-50);
+  color: var(--color-bad-ink);
 }
 @utility badge-gray {
-  background: #ececf3;
+  background: var(--color-chip);
   color: var(--color-ink-secondary);
 }
 

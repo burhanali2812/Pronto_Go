@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { BadgeCheck, LockKeyhole, MapPinned, Timer, Wrench, Zap, Snowflake, Droplets, Paintbrush } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import PhotoCollage from "../components/illustrations/PhotoCollage.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 
 const POINTS = [
   { icon: BadgeCheck, title: "Verified providers only", text: "Every business is checked with CNIC and shop documents." },
@@ -27,9 +28,12 @@ export default function AuthLayout() {
         <div className="bg-hero relative mx-3 mt-3 overflow-hidden rounded-[2rem] px-5 pt-6 pb-16 text-white lg:hidden">
           <div className="bg-grid pointer-events-none absolute inset-0" />
           <div className="relative mx-auto max-w-md">
-            <Link to="/" aria-label="ProntoGo home">
-              <Logo light />
-            </Link>
+            <div className="flex items-center justify-between gap-3">
+              <Link to="/" aria-label="ProntoGo home">
+                <Logo light />
+              </Link>
+              <ThemeToggle onDark />
+            </div>
             <p className="mt-6 text-[26px] leading-tight font-extrabold tracking-tight">Home services you can trust, at your door.</p>
             <ul className="mt-4 flex flex-wrap gap-2">
               {SERVICES.slice(0, 4).map(({ icon: Icon, label }) => (
@@ -46,16 +50,19 @@ export default function AuthLayout() {
           <Link to="/" aria-label="ProntoGo home">
             <Logo tagline />
           </Link>
-          <p className="text-sm text-ink-muted">
-            {onRegister ? "Already have an account?" : "New to ProntoGo?"}{" "}
-            <Link to={onRegister ? "/login" : "/register"} className="ml-1 inline-flex min-h-10 items-center rounded-full border border-line/70 bg-white px-4 font-semibold text-ink shadow-card transition-colors hover:bg-brand-50 hover:text-brand-700">
-              {onRegister ? "Log in" : "Create an account"}
-            </Link>
-          </p>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <p className="text-sm text-ink-muted">
+              {onRegister ? "Already have an account?" : "New to ProntoGo?"}{" "}
+              <Link to={onRegister ? "/login" : "/register"} className="ml-1 inline-flex min-h-10 items-center rounded-full border border-line/70 bg-surface px-4 font-semibold text-ink shadow-card transition-colors hover:bg-brand-50 hover:text-brand-700">
+                {onRegister ? "Log in" : "Create an account"}
+              </Link>
+            </p>
+          </div>
         </div>
 
         <main className="relative -mt-10 flex flex-1 justify-center px-4 pb-8 lg:mt-0 lg:min-h-0 lg:overflow-y-auto lg:px-10 lg:py-4 short:py-2">
-          <div className="animate-rise w-full max-w-[440px] rounded-3xl bg-white p-6 shadow-lift ring-1 ring-line/70 sm:p-8 lg:my-auto lg:px-8 lg:py-7 short:py-5">
+          <div className="animate-rise w-full max-w-[440px] rounded-3xl bg-surface p-6 shadow-lift ring-1 ring-line/70 sm:p-8 lg:my-auto lg:px-8 lg:py-7 short:py-5">
             <Outlet />
           </div>
         </main>
@@ -77,7 +84,7 @@ export default function AuthLayout() {
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" /> Request · Compare · Relax
           </p>
           <h2 className="mt-5 max-w-md text-4xl leading-[1.05] font-extrabold tracking-tight xl:text-5xl">
-            Home services you can trust, <span className="bg-linear-to-r from-[#9ec2ff] to-brand-200 bg-clip-text text-transparent">at your door.</span>
+            Home services you can trust, <span className="bg-linear-to-r from-[#9ec2ff] to-[#cec7ff] bg-clip-text text-transparent">at your door.</span>
           </h2>
         </div>
         {/* collage shrinks with the screen height so the page never scrolls */}

@@ -171,10 +171,10 @@ function IdentityCard({ user, provider }) {
     .join("")
     .toUpperCase();
   return (
-    <div className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card">
+    <div className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card">
       <div className="h-16 bg-hero" />
       <div className="-mt-8 px-5 pb-5">
-        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-white text-xl font-bold text-brand-600 ring-4 ring-white shadow-card">
+        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-surface text-xl font-bold text-brand-600 ring-4 ring-surface shadow-card">
           {initials}
         </span>
         <p className="mt-3 text-lg font-semibold break-words">{user.fullName}</p>

@@ -134,7 +134,7 @@ export default function NotificationsPage() {
       {status === "error" && <Alert type="error">Could not load notifications. Check your connection and refresh.</Alert>}
       {status === "ready" && items.length === 0 && <EmptyState icon={Bell} title="No notifications yet" text="Offers, job updates and price changes will show up here." />}
       {items.length > 0 && (
-        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card stagger">
           {items.map((n) => {
             const { Icon, cls } = kindOf(n.type);
             const unread = !n.readAt;

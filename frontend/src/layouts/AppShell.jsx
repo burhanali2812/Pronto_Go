@@ -24,6 +24,7 @@ import {
 import Logo from "../components/Logo.jsx";
 import LogoutDialog from "../components/LogoutDialog.jsx";
 import NotificationBell from "../components/NotificationBell.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 import { NotificationsProvider, useNotifications } from "../context/NotificationsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { PRELOAD } from "../pages/lazyPages.js";
@@ -212,7 +213,7 @@ function Sidebar({ config, user, dark, onLogout, loggingOut }) {
 
   return (
     <aside
-      className={`fixed top-3 bottom-3 left-3 z-30 hidden w-[248px] no-scrollbar flex-col overflow-y-auto rounded-3xl px-4 pt-6 pb-4 lg:flex ${dark ? "bg-hero text-white shadow-lift" : "border border-line/70 bg-white shadow-card"}`}
+      className={`fixed top-3 bottom-3 left-3 z-30 hidden w-[248px] no-scrollbar flex-col overflow-y-auto rounded-3xl px-4 pt-6 pb-4 lg:flex ${dark ? "bg-hero text-white shadow-lift" : "border border-line/70 bg-surface shadow-card"}`}
     >
       {dark && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
@@ -267,7 +268,7 @@ function Sidebar({ config, user, dark, onLogout, loggingOut }) {
         type="button"
         onClick={onLogout}
         disabled={loggingOut}
-        className={`mt-2 flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors disabled:opacity-50 ${dark ? "text-sidebar-muted ring-1 ring-white/10 hover:bg-white/10 hover:text-white" : "border border-line/80 bg-white text-ink-secondary hover:border-red-200 hover:bg-red-50 hover:text-red-600"}`}
+        className={`mt-2 flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors disabled:opacity-50 ${dark ? "text-sidebar-muted ring-1 ring-white/10 hover:bg-white/10 hover:text-white" : "border border-line/80 bg-surface text-ink-secondary hover:border-red-200 hover:bg-red-50 hover:text-red-600"}`}
       >
         <LogOut aria-hidden="true" className="h-4 w-4" /> Log out
       </button>
@@ -334,7 +335,7 @@ export default function AppShell() {
               <NavLink to={allItems[0].to} aria-label="ProntoGo home" className="lg:hidden">
                 <Logo compact />
               </NavLink>
-              <div className="hidden min-w-0 items-center gap-3 rounded-full border border-line/70 bg-white/80 py-1.5 pr-5 pl-1.5 shadow-card backdrop-blur-xl lg:flex">
+              <div className="hidden min-w-0 items-center gap-3 rounded-full border border-line/70 bg-surface/80 py-1.5 pr-5 pl-1.5 shadow-card backdrop-blur-xl lg:flex">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-gradient text-white">
                   <CurrentIcon aria-hidden="true" className="h-[18px] w-[18px]" />
                 </span>
@@ -358,11 +359,12 @@ export default function AppShell() {
                     <promo.icon aria-hidden="true" className="h-4 w-4" /> {promo.cta}
                   </NavLink>
                 )}
+                <ThemeToggle />
                 <NotificationBell />
                 <NavLink
                   to="/profile"
                   aria-label="Your profile"
-                  className="hidden h-11 w-11 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white ring-4 ring-white transition-transform hover:scale-105 sm:grid"
+                  className="hidden h-11 w-11 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white ring-4 ring-surface transition-transform hover:scale-105 sm:grid"
                 >
                   {initials(user.fullName)}
                 </NavLink>
@@ -370,9 +372,9 @@ export default function AppShell() {
                   type="button"
                   onClick={openLogout}
                   disabled={loggingOut}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line/70 bg-white px-3.5 text-sm font-semibold text-ink-secondary hover:border-red-200 hover:text-red-600 disabled:opacity-50 lg:hidden"
+                  className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line/70 bg-surface px-3 text-sm sm:px-3.5 font-semibold text-ink-secondary hover:border-red-200 hover:text-red-600 disabled:opacity-50 lg:hidden"
                 >
-                  <LogOut aria-hidden="true" className="h-[18px] w-[18px]" /> Log out
+                  <LogOut aria-hidden="true" className="h-[18px] w-[18px]" /> <span className="max-sm:sr-only">Log out</span>
                 </button>
               </div>
             </div>
@@ -390,7 +392,7 @@ export default function AppShell() {
         {/* Phones and tablets: floating pill navigation */}
         <nav
           aria-label="Main"
-          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex h-[66px] items-center rounded-full border border-white/60 bg-white/90 px-1.5 shadow-lift backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex h-[66px] items-center rounded-full border border-line/60 bg-surface/90 px-1.5 shadow-lift backdrop-blur-xl lg:hidden"
         >
           {mobileItems.map(({ to, label, icon: Icon, end }) => {
             const raised = to === "/app/request/new";
@@ -401,7 +403,7 @@ export default function AppShell() {
                 end={end}
                 onTouchStart={() => preload(to)}
                 className={({ isActive: active }) =>
-                  `relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] transition-colors ${active ? "font-bold text-navy-900" : "font-medium text-ink-muted"}`
+                  `relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] transition-colors ${active ? "font-bold text-ink" : "font-medium text-ink-muted"}`
                 }
               >
                 {({ isActive: active }) => (

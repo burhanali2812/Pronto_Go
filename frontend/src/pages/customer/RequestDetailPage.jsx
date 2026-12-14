@@ -159,7 +159,7 @@ export default function RequestDetailPage() {
           {r.job?.cancellation && (
             <div className="space-y-3">
               <CancellationNotice cancellation={r.job.cancellation} audience="customer" />
-              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-brand hover:bg-brand-700">
+              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-brand hover:bg-brand-700 dark:hover:bg-brand-500">
                 <Plus aria-hidden="true" className="h-4 w-4" /> Send a new request
               </Link>
             </div>

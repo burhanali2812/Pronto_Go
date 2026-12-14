@@ -17,7 +17,7 @@ export default function ChoiceChips({ label, options, value, onChange, error, hi
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(o.value)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition-all duration-200 ${selected ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line/80 bg-white text-ink-secondary hover:-translate-y-px hover:border-brand-200 hover:text-ink"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition-all duration-200 ${selected ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line/80 bg-surface text-ink-secondary hover:-translate-y-px hover:border-brand-200 hover:text-ink"}`}
             >
               {o.label}
             </button>

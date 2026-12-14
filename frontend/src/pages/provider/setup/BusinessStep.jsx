@@ -146,7 +146,7 @@ export default function BusinessStep({ provider, onSaved }) {
                   disabled={full}
                   title={full ? `You can choose up to ${MAX_CATEGORIES} services. Remove one to pick this.` : undefined}
                   onClick={() => toggleCategory(c.id)}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-surface text-ink hover:border-brand-200"}`}
                 >
                   <CategoryIcon name={c.icon} className="h-4 w-4" />
                   {c.name}
@@ -197,7 +197,7 @@ export default function BusinessStep({ provider, onSaved }) {
           id="radius"
           value={form.coverageRadiusKm}
           onChange={(e) => set("coverageRadiusKm", Number(e.target.value))}
-          className="block min-h-11 w-full rounded-2xl border border-line/80 bg-white px-3.5 text-base sm:w-48 sm:text-sm"
+          className="block min-h-11 w-full rounded-2xl border border-line/80 bg-surface px-3.5 text-base sm:w-48 sm:text-sm"
         >
           {RADIUS_OPTIONS.map((r) => (
             <option key={r} value={r}>

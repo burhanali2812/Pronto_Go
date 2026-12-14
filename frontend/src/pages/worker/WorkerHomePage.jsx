@@ -82,7 +82,7 @@ export default function WorkerHomePage() {
           <ul className="space-y-3">
             {jobs.map((job) => (
               <li key={job.id}>
-                <Link to={`/worker/jobs/${job.id}`} className="block rounded-3xl border border-line/70 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+                <Link to={`/worker/jobs/${job.id}`} className="block rounded-3xl border border-line/70 bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
                   <div className="flex items-center gap-3">
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white shadow-brand">
                       <Wrench aria-hidden="true" className="h-6 w-6" />
@@ -105,7 +105,7 @@ export default function WorkerHomePage() {
         </section>
       ) : onJob ? (
         <section className="rounded-3xl bg-tone-lavender p-7 text-center">
-          <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-white text-brand-600 shadow-card">
+          <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-surface text-brand-600 shadow-card">
             <Wrench aria-hidden="true" className="h-10 w-10" />
           </span>
           <h2 className="mt-4 text-xl font-bold">{status === "RESERVED" ? "You are reserved for an offer" : "You have a job"}</h2>
@@ -114,8 +114,8 @@ export default function WorkerHomePage() {
           </p>
         </section>
       ) : (
-        <section className={`rounded-3xl p-7 text-center transition-colors ${available ? "bg-tone-blue" : "border border-line/70 bg-white shadow-card"}`}>
-          <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full shadow-card ${available ? "bg-white text-teal motion-safe:animate-float" : "bg-page text-ink-muted"}`}>
+        <section className={`rounded-3xl p-7 text-center transition-colors ${available ? "bg-tone-blue" : "border border-line/70 bg-surface shadow-card"}`}>
+          <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full shadow-card ${available ? "bg-surface text-teal motion-safe:animate-float" : "bg-page text-ink-muted"}`}>
             {available ? <Briefcase aria-hidden="true" className="h-10 w-10" /> : <Coffee aria-hidden="true" className="h-10 w-10" />}
           </span>
           <h2 className="mt-4 text-xl font-bold">{available ? "You are ready for jobs" : "You are off duty"}</h2>
@@ -126,7 +126,7 @@ export default function WorkerHomePage() {
             type="button"
             onClick={toggle}
             disabled={busy}
-            className={`mt-6 min-h-14 w-full rounded-full text-lg font-bold transition-all disabled:opacity-60 ${available ? "border border-line bg-white text-ink hover:bg-page" : "bg-navy-900 text-white shadow-lift hover:-translate-y-0.5 hover:bg-navy-800"}`}
+            className={`mt-6 min-h-14 w-full rounded-full text-lg font-bold transition-all disabled:opacity-60 ${available ? "border border-line bg-surface text-ink hover:bg-page" : "bg-navy-900 text-white shadow-lift hover:-translate-y-0.5 hover:bg-navy-800"}`}
           >
             {busy ? "Please wait…" : available ? "Go off duty" : "I am ready for jobs"}
           </button>
@@ -134,7 +134,7 @@ export default function WorkerHomePage() {
       )}
 
       <Alert type="error">{error}</Alert>
-      <Link to="/worker/jobs/past" className="group flex min-h-16 items-center gap-3 rounded-3xl border border-line/70 bg-white px-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+      <Link to="/worker/jobs/past" className="group flex min-h-16 items-center gap-3 rounded-3xl border border-line/70 bg-surface px-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
         <span className="grid h-11 w-11 place-items-center rounded-2xl bg-peach text-peach-ink">
           <History aria-hidden="true" className="h-5 w-5" />
         </span>

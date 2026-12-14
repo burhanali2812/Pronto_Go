@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router";
 import { ArrowUpRight, BadgeCheck, BellRing, ClipboardPenLine, HandCoins, MapPinned, Mic, ShieldCheck, Store, Timer, Users } from "lucide-react";
 import Logo from "../components/Logo.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 import FullPageLoader from "../components/FullPageLoader.jsx";
 import CategoryIcon from "../components/CategoryIcon.jsx";
 import { FEATURED, HERO_PHOTOS, photoFor } from "../utils/servicePhotos.js";
@@ -101,7 +102,7 @@ export default function HomePage() {
           <Link to="/" aria-label="ProntoGo home" className="shrink-0">
             <Logo compact />
           </Link>
-          <nav aria-label="Sections" className="hidden items-center gap-1 rounded-full border border-line/70 bg-white p-1 shadow-card lg:flex">
+          <nav aria-label="Sections" className="hidden items-center gap-1 rounded-full border border-line/70 bg-surface p-1 shadow-card lg:flex">
             {NAV.map((n) => (
               <a key={n.href} href={n.href} className="rounded-full px-4 py-2 text-sm font-semibold text-ink-secondary transition-colors hover:bg-page hover:text-ink">
                 {n.label}
@@ -109,7 +110,8 @@ export default function HomePage() {
             ))}
           </nav>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link to="/login" className="inline-flex min-h-11 items-center rounded-full border border-line/70 bg-white px-3.5 text-sm whitespace-nowrap font-semibold text-ink shadow-card transition-colors hover:bg-brand-50 sm:px-5">
+            <ThemeToggle className="max-sm:hidden" />
+            <Link to="/login" className="inline-flex min-h-11 items-center rounded-full border border-line/70 bg-surface px-3.5 text-sm whitespace-nowrap font-semibold text-ink shadow-card transition-colors hover:bg-brand-50 sm:px-5">
               Log in
             </Link>
             <Link to="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-navy-900 px-3.5 text-sm whitespace-nowrap font-semibold text-white shadow-lift transition-all hover:-translate-y-0.5 hover:bg-navy-800 sm:px-5">
@@ -176,7 +178,7 @@ export default function HomePage() {
               <Reveal as="li" key={c.id} delay={(i % 6) * 50}>
                 <Link to="/register" className={`group flex h-full flex-col justify-between gap-6 rounded-3xl p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-5 ${TONES[i % TONES.length]}`}>
                   <span className="flex items-start justify-between">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
                       <CategoryIcon name={c.icon} />
                     </span>
                     <ArrowUpRight aria-hidden="true" className="h-4 w-4 text-ink-muted opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
@@ -202,7 +204,7 @@ export default function HomePage() {
                 <Link to="/register" className={`group relative block overflow-hidden rounded-[1.75rem] shadow-card h-[190px] md:h-[250px]`}>
                   <img src={photoFor(c.name)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                   <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-950/70 via-navy-950/10 to-transparent" />
-                  <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-full bg-white/90 py-1.5 pr-1.5 pl-4 backdrop-blur-md sm:inset-x-3 sm:bottom-3">
+                  <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-full bg-surface/90 py-1.5 pr-1.5 pl-4 backdrop-blur-md sm:inset-x-3 sm:bottom-3">
                     <span className="truncate text-sm font-bold text-ink sm:text-base">{c.name}</span>
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-900 text-white transition-transform group-hover:rotate-45 sm:h-9 sm:w-9">
                       <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -223,7 +225,7 @@ export default function HomePage() {
         </Reveal>
         <ol className="mt-12 grid gap-4 md:grid-cols-3">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
-            <Reveal as="li" key={title} delay={i * 100} className="group relative overflow-hidden rounded-[1.75rem] border border-line/70 bg-white p-6 shadow-card transition-shadow hover:shadow-lift sm:p-8">
+            <Reveal as="li" key={title} delay={i * 100} className="group relative overflow-hidden rounded-[1.75rem] border border-line/70 bg-surface p-6 shadow-card transition-shadow hover:shadow-lift sm:p-8">
               <span aria-hidden="true" className="block text-7xl leading-none font-extralight tracking-tighter text-sky/50 sm:text-8xl">
                 {String(i + 1).padStart(2, "0")}
               </span>
@@ -243,7 +245,7 @@ export default function HomePage() {
           <Reveal className="relative min-h-[320px] overflow-hidden rounded-[2rem] sm:min-h-[420px]">
             <img src={HERO_PHOTOS.handyman} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-950/60 to-transparent" />
-            <div className="animate-float-slow absolute top-5 left-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-ink shadow-lift">
+            <div className="animate-float-slow absolute top-5 left-5 inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-bold text-ink shadow-lift">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-lime text-lime-ink">
                 <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
               </span>
@@ -260,7 +262,7 @@ export default function HomePage() {
             </Reveal>
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
               {FEATURES.map(({ icon: Icon, title, text, tile }, i) => (
-                <Reveal as="li" key={title} delay={i * 80} className="rounded-3xl border border-line/70 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+                <Reveal as="li" key={title} delay={i * 80} className="rounded-3xl border border-line/70 bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
                   <span className={`grid h-11 w-11 place-items-center rounded-2xl ${tile}`}>
                     <Icon aria-hidden="true" className="h-5 w-5" />
                   </span>
@@ -303,7 +305,7 @@ export default function HomePage() {
         </Reveal>
       </section>
 
-      <footer className="border-t border-line/70 bg-white">
+      <footer className="border-t border-line/70 bg-surface">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 py-8 text-sm text-ink-muted sm:px-6 md:flex-row">
           <Logo />
           <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-2 font-semibold text-ink-secondary">

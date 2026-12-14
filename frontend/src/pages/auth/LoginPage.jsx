@@ -83,7 +83,7 @@ export default function LoginPage() {
       <div className="my-7 flex items-center lg:my-5 gap-3 text-xs font-medium tracking-wide text-ink-muted uppercase">
         <span className="h-px flex-1 bg-line" /> New to ProntoGo? <span className="h-px flex-1 bg-line" />
       </div>
-      <Link to="/register" className="flex min-h-12 items-center justify-center rounded-full border border-line/80 bg-white font-semibold text-ink shadow-card transition-all hover:-translate-y-px hover:border-brand-200 hover:bg-brand-50">
+      <Link to="/register" className="flex min-h-12 items-center justify-center rounded-full border border-line/80 bg-surface font-semibold text-ink shadow-card transition-all hover:-translate-y-px hover:border-brand-200 hover:bg-brand-50">
         Create a free account
       </Link>
 

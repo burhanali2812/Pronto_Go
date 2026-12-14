@@ -76,7 +76,7 @@ export default function WorkerForm({ categories, initial, submitLabel, onSubmit 
                 type="button"
                 aria-pressed={selected}
                 onClick={() => toggle(c.id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-all transition-colors ${selected ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line bg-white text-ink-secondary hover:border-brand-200 hover:text-ink"}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-all transition-colors ${selected ? "border-navy-900 bg-navy-900 text-white shadow-lift" : "border-line bg-surface text-ink-secondary hover:border-brand-200 hover:text-ink"}`}
               >
                 <CategoryIcon name={c.icon} className="h-4 w-4" /> {c.name}
               </button>

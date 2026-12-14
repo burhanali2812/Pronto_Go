@@ -55,7 +55,7 @@ export default function PhotoPicker({ value, onChange, max }) {
             <img src={p.preview} alt="Problem photo" className={`h-full w-full object-cover ${p.id ? "" : "opacity-60"}`} />
             {!p.id && !p.error && (
               <span className="absolute inset-0 grid place-items-center text-xs font-semibold text-ink">
-                <span className="flex flex-col items-center gap-1 rounded-full bg-white/80 px-2 py-1">
+                <span className="flex flex-col items-center gap-1 rounded-full bg-surface/80 px-2 py-1">
                   <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> {p.progress}%
                 </span>
               </span>
@@ -65,7 +65,7 @@ export default function PhotoPicker({ value, onChange, max }) {
               type="button"
               onClick={() => remove(p)}
               aria-label="Remove photo"
-              className="absolute top-1 right-1 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-ink shadow hover:bg-white"
+              className="absolute top-1 right-1 grid h-8 w-8 place-items-center rounded-full bg-surface/90 text-ink shadow hover:bg-surface"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -76,7 +76,7 @@ export default function PhotoPicker({ value, onChange, max }) {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line bg-white text-xs font-medium text-ink-secondary hover:border-brand-600 hover:text-brand-700"
+              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line bg-surface text-xs font-medium text-ink-secondary hover:border-brand-600 hover:text-brand-700"
             >
               <ImagePlus aria-hidden="true" className="h-6 w-6" />
               Add photo

@@ -60,7 +60,7 @@ export default function CancelJobDialog({ open, onClose, onCancel, feeText, larg
                 type="button"
                 aria-pressed={reason === r.value}
                 onClick={() => setReason(r.value)}
-                className={`rounded-2xl border px-4 text-left font-semibold transition-colors ${large ? "min-h-14 text-base" : "min-h-11 text-sm"} ${reason === r.value ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
+                className={`rounded-2xl border px-4 text-left font-semibold transition-colors ${large ? "min-h-14 text-base" : "min-h-11 text-sm"} ${reason === r.value ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-surface text-ink hover:border-brand-200"}`}
               >
                 {r.label}
               </button>

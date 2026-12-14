@@ -16,7 +16,7 @@ import { serviceTitle } from "../../utils/requestServices.js";
 
 // Worker job screen: one clear step at a time, big buttons, very little typing.
 function BigButton({ onClick, busy, disabled, tone = "brand", children }) {
-  const colors = tone === "teal" ? "bg-navy-900 shadow-lift hover:bg-navy-800" : "bg-brand-600 shadow-brand hover:bg-brand-700";
+  const colors = tone === "teal" ? "bg-navy-900 shadow-lift hover:bg-navy-800" : "bg-brand-600 shadow-brand hover:bg-brand-700 dark:hover:bg-brand-500";
   return (
     <button
       type="button"
@@ -66,7 +66,7 @@ function Inspection({ job, run, busy }) {
               type="button"
               aria-pressed={on}
               onClick={() => toggle(key)}
-              className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-4 text-left text-base font-semibold ${on ? "border-brand-600 bg-white text-brand-700" : "border-line bg-white text-ink"}`}
+              className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-4 text-left text-base font-semibold ${on ? "border-brand-600 bg-surface text-brand-700" : "border-line bg-surface text-ink"}`}
             >
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border-2 ${on ? "border-brand-600 bg-brand-600 text-white" : "border-line"}`}>
                 {on && <Check aria-hidden="true" className="h-4 w-4" />}
@@ -84,14 +84,14 @@ function Inspection({ job, run, busy }) {
             Start work at {formatPrice(job.agreedPrice)}
           </BigButton>
           {job.priceType === "ESTIMATE" && (
-            <button type="button" disabled={noFindings} onClick={() => setMode("REVISE")} className="min-h-14 w-full rounded-full border-2 border-line bg-white text-lg font-bold disabled:opacity-50">
+            <button type="button" disabled={noFindings} onClick={() => setMode("REVISE")} className="min-h-14 w-full rounded-full border-2 border-line bg-surface text-lg font-bold disabled:opacity-50">
               Price is different — enter new price
             </button>
           )}
           {noFindings && <p className="text-center text-sm text-ink-secondary">Tap what you found first.</p>}
         </div>
       ) : (
-        <div className="space-y-3 rounded-3xl bg-white p-4">
+        <div className="space-y-3 rounded-3xl bg-surface p-4">
           <TextField
             label="New price (Rs)" required
             inputMode="numeric"
@@ -155,9 +155,9 @@ function Photos({ job, setJob, run, busy }) {
       {job.photos.length > 0 && (
         <ul className="grid grid-cols-3 gap-2">
           {job.photos.map((p) => (
-            <li key={p.id} className="relative aspect-square overflow-hidden rounded-2xl border border-line/70 bg-white">
+            <li key={p.id} className="relative aspect-square overflow-hidden rounded-2xl border border-line/70 bg-surface">
               <img src={apiFileUrl(p.url)} alt="Finished work" className="h-full w-full object-cover" />
-              <button type="button" onClick={() => remove(p.id)} aria-label="Remove photo" className="absolute top-1 right-1 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-red-600 shadow">
+              <button type="button" onClick={() => remove(p.id)} aria-label="Remove photo" className="absolute top-1 right-1 grid h-10 w-10 place-items-center rounded-full bg-surface/90 text-red-600 shadow">
                 <Trash2 aria-hidden="true" className="h-5 w-5" />
               </button>
             </li>
@@ -170,7 +170,7 @@ function Photos({ job, setJob, run, busy }) {
           type="button"
           onClick={() => input.current?.click()}
           disabled={uploading}
-          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-brand-400 bg-white text-lg font-bold text-brand-700 disabled:opacity-60"
+          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-brand-400 bg-surface text-lg font-bold text-brand-700 disabled:opacity-60"
         >
           {uploading ? <Spinner className="h-5 w-5" /> : <Camera aria-hidden="true" className="h-6 w-6" />}
           {uploading ? "Uploading…" : job.photos.length ? "Add another photo" : "Take photo"}
@@ -336,7 +336,7 @@ export default function WorkerJobPage() {
   const { latitude, longitude } = job.location;
   return (
     <div className="mx-auto max-w-lg space-y-5">
-      <Link to="/worker" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-4 text-base font-semibold text-ink-secondary shadow-card ring-1 ring-line/70">
+      <Link to="/worker" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-surface px-4 text-base font-semibold text-ink-secondary shadow-card ring-1 ring-line/70">
         <ArrowLeft aria-hidden="true" className="h-5 w-5" /> Home
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -366,7 +366,7 @@ export default function WorkerJobPage() {
         }}
       />
 
-      <section className="space-y-3 rounded-3xl border border-line/70 bg-white p-5 text-base shadow-card">
+      <section className="space-y-3 rounded-3xl border border-line/70 bg-surface p-5 text-base shadow-card">
         <div>
           <p className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Customer</p>
           <p className="text-lg font-semibold">{job.customer.fullName}</p>
@@ -392,7 +392,7 @@ export default function WorkerJobPage() {
         </a>
       </section>
 
-      <section className="space-y-3 rounded-3xl border border-line/70 bg-white p-5 shadow-card">
+      <section className="space-y-3 rounded-3xl border border-line/70 bg-surface p-5 shadow-card">
         <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Problem</h2>
         <p dir="auto" className="text-left text-base whitespace-pre-line">{job.description}</p>
         {job.images.length > 0 && (

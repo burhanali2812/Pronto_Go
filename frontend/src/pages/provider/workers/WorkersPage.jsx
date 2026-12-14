@@ -46,7 +46,7 @@ export default function WorkersPage() {
   const available = active.filter((w) => w.status === "AVAILABLE").length;
   const onJobs = active.filter((w) => ["RESERVED", "ASSIGNED", "BUSY"].includes(w.status)).length;
   const addButton = (
-    <Link to="/provider/workers/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
+    <Link to="/provider/workers/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700 dark:hover:bg-brand-500">
       <UserPlus aria-hidden="true" className="h-4 w-4" /> Add worker
     </Link>
   );
@@ -68,7 +68,7 @@ export default function WorkersPage() {
             ["Available now", available, "text-teal"],
             ["On jobs", onJobs, "text-brand-600"],
           ].map(([label, value, cls]) => (
-            <div key={label} className="rounded-3xl border border-line/70 bg-white px-4 py-3 shadow-card">
+            <div key={label} className="rounded-3xl border border-line/70 bg-surface px-4 py-3 shadow-card">
               <dt className="text-xs text-ink-muted">{label}</dt>
               <dd className={`mt-1 text-2xl font-bold ${cls}`}>{value}</dd>
             </div>
@@ -103,7 +103,7 @@ export default function WorkersPage() {
         <ul className="stagger grid gap-3 md:grid-cols-2">
           {state.workers.map((w, i) => (
             <li key={w.id}>
-              <Link to={`/provider/workers/${w.id}`} className={`flex h-full items-center gap-4 rounded-3xl border border-line/70 bg-white p-4 shadow-card lift hover:border-brand-200 sm:p-5 ${w.isActive ? "" : "opacity-70"}`}>
+              <Link to={`/provider/workers/${w.id}`} className={`flex h-full items-center gap-4 rounded-3xl border border-line/70 bg-surface p-4 shadow-card lift hover:border-brand-200 sm:p-5 ${w.isActive ? "" : "opacity-70"}`}>
                 <span aria-hidden="true" className={`grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-bold text-brand-700 ${AVATAR_TONES[i % AVATAR_TONES.length]}`}>
                   {w.fullName.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
                 </span>

@@ -110,7 +110,7 @@ export default function ProblemStep({ draft, setDraft, categories, options, erro
                     ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200"
                     : muted
                       ? "border-dashed border-line bg-page/60 text-ink-muted"
-                      : "border-line bg-white hover:border-brand-200"
+                      : "border-line bg-surface hover:border-brand-200"
                 } ${checking ? "opacity-60" : ""}`}
               >
                 <CategoryIcon name={c.icon} className={`h-5 w-5 shrink-0 ${muted ? "text-ink-muted/60" : "text-brand-600"}`} />

@@ -61,7 +61,7 @@ export default function AdminReportsPage() {
         <ul className="space-y-3">
           {reports.map((r) => (
             <li key={r.id}>
-              <Link to={`/admin/reports/${r.id}`} className="flex items-center gap-3 rounded-3xl border border-line/70 bg-white p-4 shadow-card transition-colors hover:border-brand-200">
+              <Link to={`/admin/reports/${r.id}`} className="flex items-center gap-3 rounded-3xl border border-line/70 bg-surface p-4 shadow-card transition-colors hover:border-brand-200">
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{r.reasonLabel}</span>

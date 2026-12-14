@@ -31,7 +31,7 @@ function SetupCard({ setup }) {
     <Card className="border-brand-100 bg-brand-50">
       <h2 className="font-bold">Complete your profile</h2>
       <p className="mt-1 text-sm text-ink-secondary">{doneCount} of 2 steps done</p>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white" aria-hidden="true">
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
         <div className="h-full rounded-full bg-brand-gradient transition-all duration-500" style={{ width: `${(doneCount / 2) * 100}%` }} />
       </div>
       <ul className="mt-3 space-y-1 text-sm">
@@ -126,7 +126,7 @@ const QUICK = [
 
 function Stat({ label, value, detail, icon: Icon, tone }) {
   return (
-    <div className="lift relative overflow-hidden rounded-3xl border border-line/70 bg-white p-5 shadow-card">
+    <div className="lift relative overflow-hidden rounded-3xl border border-line/70 bg-surface p-5 shadow-card">
       <span aria-hidden="true" className={`absolute -top-10 -right-10 h-28 w-28 rounded-full opacity-60 ${tone}`} />
       <span className={`relative grid h-10 w-10 place-items-center rounded-full ${tone}`}>
         <Icon aria-hidden="true" className="h-5 w-5" />
@@ -188,7 +188,7 @@ export default function ProviderHomePage() {
           <h1 className="mt-2 text-[30px] font-extrabold tracking-tight sm:text-[38px]">Dashboard</h1>
           <p className="mt-1 text-sm text-ink-secondary sm:text-base">Your requests, team and jobs — all in one place.</p>
         </div>
-        <span className="hidden items-center gap-2 rounded-full border border-line/70 bg-white px-4 py-2 text-xs font-semibold text-ink-secondary shadow-card sm:flex">
+        <span className="hidden items-center gap-2 rounded-full border border-line/70 bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary shadow-card sm:flex">
           <CalendarDays aria-hidden="true" className="h-4 w-4" /> {today}
         </span>
       </div>
@@ -238,7 +238,7 @@ export default function ProviderHomePage() {
           <div className="absolute top-[125px] left-[40px] grid h-12 w-12 -rotate-[9deg] motion-safe:animate-float place-items-center rounded-2xl bg-peach text-peach-ink shadow-card">
             <Users className="h-6 w-6" />
           </div>
-          <div className="absolute top-[195px] left-[56px] flex items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2.5 text-ink shadow-card">
+          <div className="absolute top-[195px] left-[56px] flex items-center gap-2.5 rounded-full bg-surface py-2 pr-4 pl-2.5 text-ink shadow-card">
             <ShieldCheck className="h-5 w-5 text-teal" />
             <div>
               <strong className="block text-[11px]">Great service. Every time.</strong>
@@ -258,14 +258,14 @@ export default function ProviderHomePage() {
         <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
           {QUICK.map(({ to, icon: QIcon, tone, title, text }) => (
             <Link key={to} to={to} className={`group flex min-h-[96px] flex-col items-start gap-3 rounded-3xl px-4 py-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:flex-row sm:items-center ${tone}`}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
                 <QIcon aria-hidden="true" className="h-[22px] w-[22px]" />
               </span>
               <span className="min-w-0">
                 <strong className="block text-sm font-bold">{title}</strong>
                 <small className="mt-0.5 block text-xs text-ink-secondary">{text}</small>
               </span>
-              <span className="ml-auto hidden h-8 w-8 shrink-0 place-items-center rounded-full bg-white/70 text-ink transition-transform group-hover:rotate-45 sm:grid">
+              <span className="ml-auto hidden h-8 w-8 shrink-0 place-items-center rounded-full bg-surface/70 text-ink transition-transform group-hover:rotate-45 sm:grid">
                 <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
               </span>
             </Link>

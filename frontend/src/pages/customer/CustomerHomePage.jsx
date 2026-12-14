@@ -33,7 +33,7 @@ function SectionHeading({ title, to, linkText }) {
         {title}
       </h2>
       {to && (
-        <Link to={to} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-semibold text-ink shadow-card ring-1 ring-line/70 transition-colors hover:bg-brand-50 hover:text-brand-700">
+        <Link to={to} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-surface px-3.5 text-xs font-semibold text-ink shadow-card ring-1 ring-line/70 transition-colors hover:bg-brand-50 hover:text-brand-700">
           {linkText} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Link>
       )}
@@ -150,7 +150,7 @@ export default function CustomerHomePage() {
           e.preventDefault();
           document.getElementById("services")?.scrollIntoView({ behavior: "smooth" });
         }}
-        className="flex items-center gap-3 rounded-full border border-line/70 bg-white py-1.5 pr-1.5 pl-5 shadow-card transition-shadow focus-within:shadow-lift focus-within:ring-2 focus-within:ring-brand-200"
+        className="flex items-center gap-3 rounded-full border border-line/70 bg-surface py-1.5 pr-1.5 pl-5 shadow-card transition-shadow focus-within:shadow-lift focus-within:ring-2 focus-within:ring-brand-200"
       >
         <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
         <input
@@ -237,10 +237,10 @@ export default function CustomerHomePage() {
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                       />
                       <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-950/60 via-transparent to-transparent" />
-                      <span className="absolute top-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-white/85 text-brand-600 backdrop-blur-md">
+                      <span className="absolute top-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-surface/85 text-brand-600 backdrop-blur-md">
                         <CategoryIcon name={c.icon} className="h-4 w-4" />
                       </span>
-                      <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-full bg-white/90 py-1.5 pr-1.5 pl-4 backdrop-blur-md">
+                      <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-full bg-surface/90 py-1.5 pr-1.5 pl-4 backdrop-blur-md">
                         <span className="truncate text-sm font-bold text-ink">{c.name}</span>
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-900 text-white transition-transform group-hover:rotate-45">
                           <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -270,7 +270,7 @@ export default function CustomerHomePage() {
             </div>
           )}
           {cats.status === "ready" && shown.length === 0 && (
-            <p className="rounded-3xl border border-dashed border-line bg-white/60 py-10 text-center text-sm text-ink-muted">
+            <p className="rounded-3xl border border-dashed border-line bg-surface/60 py-10 text-center text-sm text-ink-muted">
               {query ? `No service matches “${query}”.` : "No service categories are available yet."}
             </p>
           )}
@@ -282,7 +282,7 @@ export default function CustomerHomePage() {
                     to={`/app/request/new?category=${c.slug}`}
                     className={`group flex h-[116px] flex-col items-center justify-center gap-2.5 rounded-3xl px-2 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:h-[130px] sm:gap-3 ${TONES[i % TONES.length]}`}
                   >
-                    <span className="grid h-[46px] w-[46px] place-items-center rounded-2xl bg-white text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
+                    <span className="grid h-[46px] w-[46px] place-items-center rounded-2xl bg-surface text-brand-600 shadow-card transition-colors group-hover:bg-navy-900 group-hover:text-white">
                       <CategoryIcon name={c.icon} />
                     </span>
                     <span className="line-clamp-2 text-[11px] leading-tight font-bold sm:text-xs">{c.name}</span>
@@ -295,7 +295,7 @@ export default function CustomerHomePage() {
           <SectionHeading title="Shops near you" to="/app/shops" linkText="Browse shops" />
           <Link
             to="/app/shops"
-            className="group flex min-h-16 items-center justify-between gap-3 rounded-3xl border border-line/70 bg-white px-4 py-3 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift"
+            className="group flex min-h-16 items-center justify-between gap-3 rounded-3xl border border-line/70 bg-surface px-4 py-3 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-peach text-peach-ink">
@@ -313,7 +313,7 @@ export default function CustomerHomePage() {
         </div>
 
         <aside className="grid min-w-0 grid-cols-1 content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <section className="rounded-3xl border border-line/70 bg-white p-5 shadow-card sm:p-6">
+          <section className="rounded-3xl border border-line/70 bg-surface p-5 shadow-card sm:p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-bold">Your active request</h2>
               <Link to="/app/requests" className="rounded-full bg-page px-3 py-1.5 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-brand-50 hover:text-brand-700">
@@ -324,7 +324,7 @@ export default function CustomerHomePage() {
           </section>
 
           <div>
-            <section className="rounded-3xl border border-line/70 bg-white p-5 shadow-card sm:p-6">
+            <section className="rounded-3xl border border-line/70 bg-surface p-5 shadow-card sm:p-6">
               <h2 className="mb-2 text-[15px] font-bold">Good help, in 3 simple steps</h2>
               {STEPS.map((s, i) => (
                 <div key={s.title} className="my-4 flex gap-3">

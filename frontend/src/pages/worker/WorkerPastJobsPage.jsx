@@ -23,7 +23,7 @@ export default function WorkerPastJobsPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
-      <Link to="/worker" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-4 text-base font-semibold text-ink-secondary shadow-card ring-1 ring-line/70">
+      <Link to="/worker" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-surface px-4 text-base font-semibold text-ink-secondary shadow-card ring-1 ring-line/70">
         <ArrowLeft aria-hidden="true" className="h-5 w-5" /> Home
       </Link>
       <div>
@@ -40,7 +40,7 @@ export default function WorkerPastJobsPage() {
       <ul className="space-y-3">
         {jobs?.map((job) => (
           <li key={job.id}>
-            <Link to={`/worker/jobs/${job.id}`} className="flex items-center gap-4 rounded-3xl border border-line/70 bg-white p-4 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
+            <Link to={`/worker/jobs/${job.id}`} className="flex items-center gap-4 rounded-3xl border border-line/70 bg-surface p-4 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tone-lavender text-brand-600">
                 <CategoryIcon name={job.category?.icon} className="h-6 w-6" />
               </span>

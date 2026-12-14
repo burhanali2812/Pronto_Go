@@ -199,7 +199,7 @@ export default function RegisterPage() {
               role="radio"
               aria-checked={selected}
               onClick={() => setRole(value)}
-              className={`relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all sm:flex-col lg:gap-2 lg:p-3.5 ${selected ? "border-brand-500 bg-brand-50 shadow-brand" : "border-line/80 bg-white hover:-translate-y-px hover:border-brand-200"}`}
+              className={`relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all sm:flex-col lg:gap-2 lg:p-3.5 ${selected ? "border-brand-500 bg-brand-50 shadow-brand" : "border-line/80 bg-surface hover:-translate-y-px hover:border-brand-200"}`}
             >
               <span className={`grid h-11 w-11 shrink-0 lg:h-10 lg:w-10 place-items-center rounded-2xl ${selected ? "bg-brand-gradient text-white" : "bg-tone-lavender text-brand-600"}`}>
                 <Icon aria-hidden="true" className="h-5 w-5" />

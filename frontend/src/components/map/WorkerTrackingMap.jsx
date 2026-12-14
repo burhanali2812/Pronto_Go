@@ -67,7 +67,7 @@ export default function WorkerTrackingMap({ job, home }) {
   const km = worker ? distanceKm(worker, homePoint) : null;
 
   return (
-    <section aria-labelledby="track-worker" className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card">
+    <section aria-labelledby="track-worker" className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
         <h2 id="track-worker" className="flex items-center gap-2 text-base font-bold">
           <Navigation aria-hidden="true" className="h-5 w-5 text-brand-600" /> {job.worker.fullName} is on the way

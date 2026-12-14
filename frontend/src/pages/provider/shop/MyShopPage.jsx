@@ -108,12 +108,12 @@ function ItemRow({ item, onChange, onDelete }) {
   }
 
   return (
-    <li className={`rounded-3xl border border-line/70 bg-white p-4 shadow-card ${item.isActive ? "" : "opacity-70"}`}>
+    <li className={`rounded-3xl border border-line/70 bg-surface p-4 shadow-card ${item.isActive ? "" : "opacity-70"}`}>
       <div className="flex gap-3">
         <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-page">
           {item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full object-cover" /> : <ImageOff aria-hidden="true" className="m-7 h-6 w-6 text-ink-muted/40" />}
           {busy && (
-            <span className="absolute inset-0 grid place-items-center bg-white/70 text-brand-600">
+            <span className="absolute inset-0 grid place-items-center bg-surface/70 text-brand-600">
               <Spinner />
             </span>
           )}

@@ -158,7 +158,7 @@ export default function NewRequestPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:order-2 lg:block">
-        <ol aria-label="Request steps" className="rounded-3xl border border-line/70 bg-white p-5 shadow-card">
+        <ol aria-label="Request steps" className="rounded-3xl border border-line/70 bg-surface p-5 shadow-card">
           {STEPS.map((label, i) => {
             const done = i < step;
             const active = i === step;
@@ -176,7 +176,7 @@ export default function NewRequestPage() {
             );
           })}
         </ol>
-        <div className="rounded-3xl border border-line/70 bg-white p-5 shadow-card">
+        <div className="rounded-3xl border border-line/70 bg-surface p-5 shadow-card">
           <p className="text-sm font-semibold">What happens next</p>
           <ul className="mt-3 space-y-3 text-sm text-ink-secondary">
             <li className="flex gap-2.5">

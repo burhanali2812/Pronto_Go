@@ -105,7 +105,7 @@ export default function VoiceRecorder({ onTranscript }) {
           type="button"
           onClick={start}
           disabled={state === "requesting" || state === "processing"}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-brand-400 bg-white px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-brand-400 bg-surface px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 sm:w-auto"
         >
           {state === "processing" ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Mic aria-hidden="true" className="h-4 w-4" />}
           {state === "requesting" ? "Allow microphone…" : state === "processing" ? "Turning your voice into text…" : state === "error" ? "Try recording again" : "Speak instead (Urdu or English)"}

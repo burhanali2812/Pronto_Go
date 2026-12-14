@@ -286,7 +286,7 @@ function ChooseWorker({ request, onChange, onSkipped }) {
               role="radio"
               aria-checked={selected === w.id}
               onClick={() => setSelected(w.id)}
-              className={`flex min-h-12 items-center gap-3 rounded-2xl border p-3 transition-all text-left ${selected === w.id ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200" : "border-line bg-white hover:border-brand-200"}`}
+              className={`flex min-h-12 items-center gap-3 rounded-2xl border p-3 transition-all text-left ${selected === w.id ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200" : "border-line bg-surface hover:border-brand-200"}`}
             >
               <HardHat aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-600" />
               <span className="min-w-0">

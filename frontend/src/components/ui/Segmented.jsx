@@ -1,7 +1,7 @@
 // Segmented control (tabs / filters). options: [{ value, label, count? }]
 export default function Segmented({ options, value, onChange, label, className = "" }) {
   return (
-    <div role="tablist" aria-label={label} className={`no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line/80 bg-white p-1 shadow-card ${className}`}>
+    <div role="tablist" aria-label={label} className={`no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line/80 bg-surface p-1 shadow-card ${className}`}>
       {options.map((o) => {
         const active = o.value === value;
         return (

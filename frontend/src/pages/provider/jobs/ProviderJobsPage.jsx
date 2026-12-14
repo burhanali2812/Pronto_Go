@@ -65,7 +65,7 @@ export default function ProviderJobsPage() {
           text={scope === "active" ? "When a customer accepts one of your offers, the job appears here." : "Completed and closed jobs are kept here for your records."}
           action={
             scope === "active" && (
-              <Link to="/provider/requests" className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
+              <Link to="/provider/requests" className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700 dark:hover:bg-brand-500">
                 See incoming requests
               </Link>
             )
@@ -73,7 +73,7 @@ export default function ProviderJobsPage() {
         />
       )}
       {jobs?.length > 0 && (
-        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card stagger">
           {jobs.map((job, i) => (
             <li key={job.id} className="border-b border-line last:border-b-0">
               <Link to={`/provider/jobs/${job.id}`} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">

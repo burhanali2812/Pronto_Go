@@ -1,8 +1,10 @@
 import LogoMark from "./LogoMark.jsx";
+import { useTheme } from "../utils/theme.js";
 
 // Official ProntoGo logo (files in public/brand). `light` for dark backgrounds, `compact` for top bars,
-// `tagline` shows the full logo (height via `fullClass`) with "Find • Request • Get It Done" (phones get the short version).
-export default function Logo({ className = "", light = false, compact = false, tagline = false, fullClass = "h-11" }) {
+// Dark mode always uses the light artwork. `tagline` shows the full logo (height via `fullClass`) with "Find • Request • Get It Done" (phones get the short version).
+export default function Logo({ className = "", light: onDark = false, compact = false, tagline = false, fullClass = "h-11" }) {
+  const light = onDark || useTheme().theme === "dark";
   const sfx = light ? "-white" : "";
   const short = (
     <span className={`inline-flex items-center ${compact ? "gap-2" : "gap-2.5"}`}>

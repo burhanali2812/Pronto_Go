@@ -11,7 +11,7 @@ const ICON = {
 export default function VerificationChecks({ checks }) {
   if (!checks) return null;
   return (
-    <ul className="divide-y divide-line rounded-2xl border border-line/70 bg-white">
+    <ul className="divide-y divide-line rounded-2xl border border-line/70 bg-surface">
       {Object.entries(LABELS).map(([key, label]) => {
         const c = checks[key];
         if (!c) return null;

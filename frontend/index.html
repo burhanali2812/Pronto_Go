@@ -11,6 +11,16 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <title>ProntoGo</title>
+    <script>
+      // apply the saved light/dark theme before the page paints (same rule as src/utils/theme.js)
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("prontogo-theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        if (t === "dark") document.documentElement.classList.add("dark");
+        document.documentElement.style.colorScheme = t;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

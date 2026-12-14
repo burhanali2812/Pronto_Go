@@ -8,7 +8,7 @@ export default function PageHeader({ back, eyebrow, icon: Icon, title, badge, su
       {back && (
         <Link
           to={back.to}
-          className="mb-4 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line/70 bg-white px-3.5 text-sm font-semibold text-ink-secondary shadow-card transition-colors hover:text-ink"
+          className="mb-4 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line/70 bg-surface px-3.5 text-sm font-semibold text-ink-secondary shadow-card transition-colors hover:text-ink"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /> {back.label}
         </Link>
@@ -18,7 +18,7 @@ export default function PageHeader({ back, eyebrow, icon: Icon, title, badge, su
           {Icon && (
             <span className="relative mt-0.5 grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white shadow-brand">
               <Icon aria-hidden="true" className="h-6 w-6" />
-              <span aria-hidden="true" className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-lime" />
+              <span aria-hidden="true" className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-surface bg-lime" />
             </span>
           )}
           <div className="min-w-0">

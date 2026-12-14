@@ -108,6 +108,12 @@ _Last updated: 2026-12-13_
   - Customer API `/api/shops`: nearby search (distance from chosen point, 5/10/20 km, name/about search, category filter; approved + active + set-up businesses only, online not required), shop detail (about, address, phone, map, active catalog items), favorites list, add/remove favorite. Provider API `/api/providers/me/shop`: catalog list, add/edit/hide/delete items, set/remove item photo.
   - Frontend: customer "Shops" nav — Nearby/Favorites tabs, location from "My location" or saved addresses, search, distance chips, category filter, shop cards with heart; shop page with call/map buttons, services and products, "Request a service" link. Provider "Shop" nav — About editor, catalog manager with photos, hide/show, delete confirmation, "not visible until verified" notice.
 
+- Light/dark mode (2026-12-14), all roles:
+  - Sun/moon toggle in the app header, sign-in/sign-up pages and landing page (landing hides it below 640px to fit). Follows the device setting until the user picks one; the choice is saved per device (localStorage `prontogo-theme`). An inline script in `index.html` applies it before paint (no flash).
+  - Dark values for the design tokens in `index.css` (`.dark` class); new `surface` token replaces hard-coded `bg-white` on cards, inputs and dialogs. White buttons on the indigo hero panels stay white. Badges, skeletons, dots, shadows and Leaflet maps (darkened tiles, controls, popups) follow the theme; logo switches to its light artwork.
+  - Files: `src/utils/theme.js`, `src/components/ThemeToggle.jsx`, `index.css`, `index.html`, `Logo.jsx`, layouts and pages (class swap).
+  - Verified by screenshots of all four roles (desktop, 390px and 360px) in both themes; production build passes.
+
 ## In Progress
 - Phase 13 redesign to match the reference prototypes (not committed yet):
   - Theme: provider prototype palette by default (blue #2563eb, slate ink); customer prototype palette (navy #172b4d, mint #34c796, pastel tones) scoped with `theme-customer` on customer screens, landing and sign-in. 8–12 px corners, soft shadows.

@@ -104,7 +104,7 @@ export default function IncomingRequestsPage() {
         <EmptyState icon={Inbox} title="No open requests" text="New requests near you appear here automatically — keep this page open or turn on notifications." />
       )}
       {state.status === "ready" && state.requests.length > 0 && (
-        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card stagger">
           {state.requests.map((r, i) => (
             <li key={r.requestId} className="border-b border-line last:border-b-0">
               <Link to={`/provider/requests/${r.requestId}`} className="flex gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">

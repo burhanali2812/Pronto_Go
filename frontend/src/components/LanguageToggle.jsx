@@ -6,7 +6,7 @@ const OPTIONS = [
 // Segmented switch between Urdu script and Roman Urdu descriptions.
 export default function LanguageToggle({ value, onChange, disabled, label = "Description language" }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line/70 bg-white p-1 shadow-card">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line/70 bg-surface p-1 shadow-card">
       {OPTIONS.map((o) => {
         const selected = o.value === value;
         return (

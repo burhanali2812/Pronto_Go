@@ -20,7 +20,7 @@ export default function PhotoCollage({ className = "" }) {
         decoding="async"
         className="absolute bottom-[2%] left-[2%] h-[42%] w-[44%] -rotate-3 rounded-[22px] border-4 border-white object-cover shadow-2xl"
       />
-      <div className="absolute top-[12%] left-[4%] flex items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2 text-ink shadow-xl motion-safe:animate-float">
+      <div className="absolute top-[12%] left-[4%] flex items-center gap-2.5 rounded-full bg-surface py-2 pr-4 pl-2 text-ink shadow-xl motion-safe:animate-float">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-50 text-brand-600">
           <BadgeCheck className="h-5 w-5" />
         </span>
@@ -29,7 +29,7 @@ export default function PhotoCollage({ className = "" }) {
           <span className="block text-[10px] text-ink-muted">CNIC and shop checked</span>
         </span>
       </div>
-      <div className="absolute right-0 bottom-[10%] flex items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2 text-ink shadow-xl motion-safe:animate-float-slow">
+      <div className="absolute right-0 bottom-[10%] flex items-center gap-2.5 rounded-full bg-surface py-2 pr-4 pl-2 text-ink shadow-xl motion-safe:animate-float-slow">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-peach-ink">
           <HandCoins className="h-5 w-5" />
         </span>

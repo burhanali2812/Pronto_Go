@@ -54,7 +54,7 @@ export default function ReportProblemDialog({ open, onClose, onReport }) {
                 type="button"
                 aria-pressed={reason === r.value}
                 onClick={() => setReason(r.value)}
-                className={`min-h-11 rounded-2xl border px-4 py-2 text-left text-sm font-semibold transition-colors ${reason === r.value ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-white text-ink hover:border-brand-200"}`}
+                className={`min-h-11 rounded-2xl border px-4 py-2 text-left text-sm font-semibold transition-colors ${reason === r.value ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-surface text-ink hover:border-brand-200"}`}
               >
                 {r.label}
               </button>

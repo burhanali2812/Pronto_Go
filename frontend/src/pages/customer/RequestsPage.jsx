@@ -57,7 +57,7 @@ export default function RequestsPage() {
         title="My requests"
         subtitle="Follow offers, jobs and price approvals for everything you asked for."
         actions={
-          <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
+          <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700 dark:hover:bg-brand-500">
             <Plus aria-hidden="true" className="h-4 w-4" /> New request
           </Link>
         }
@@ -95,7 +95,7 @@ export default function RequestsPage() {
           text={state.items.length === 0 ? "Describe a problem and verified providers nearby can send you offers." : "Requests move here as they change status."}
           action={
             state.items.length === 0 && (
-              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700">
+              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 shadow-brand transition-all hover:-translate-y-px text-sm font-semibold text-white hover:bg-brand-700 dark:hover:bg-brand-500">
                 <Plus aria-hidden="true" className="h-4 w-4" /> Request a service
               </Link>
             )
@@ -103,7 +103,7 @@ export default function RequestsPage() {
         />
       )}
       {state.status === "ready" && shown.length > 0 && (
-        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card stagger">
+        <ul className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card stagger">
           {shown.map((r, i) => (
             <li key={r.id} className="border-b border-line last:border-b-0">
               <Link to={`/app/requests/${r.id}`} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-page sm:px-5">
