@@ -17,6 +17,18 @@ export function listNotifications(userId, { take, before }) {
   });
 }
 
+// What request and job notifications are about: Map of entityId -> { requestId, services }.
+export async function findNotificationRequests(items) {
+  const idsOf = (type) => [...new Set(items.filter((n) => n.entityType === type && n.entityId).map((n) => n.entityId))];
+  const [requestIds, jobIds] = [idsOf("REQUEST"), idsOf("JOB")];
+  const services = { id: true, category: { select: { name: true } }, service: { select: { name: true } }, categories: servicesSelect };
+  const [requests, jobs] = await Promise.all([
+    requestIds.length ? prisma.serviceRequest.findMany({ where: { id: { in: requestIds } }, select: services }) : [],
+    jobIds.length ? prisma.job.findMany({ where: { id: { in: jobIds } }, select: { id: true, request: { select: services } } }) : [],
+  ]);
+  return new Map([...requests.map((r) => [r.id, r]), ...jobs.map((j) => [j.id, j.request])]);
+}
+
 export function countUnread(userId) {
   return prisma.notification.count({ where: { userId, readAt: null } });
 }

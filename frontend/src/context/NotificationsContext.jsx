@@ -46,10 +46,15 @@ export function NotificationsProvider({ children }) {
     setHasMore(data.hasMore);
   }, [items]);
 
-  const markRead = useCallback(async (id) => {
-    setItems((list) => list.map((n) => (n.id === id && !n.readAt ? { ...n, readAt: new Date().toISOString() } : n)));
+  // Marks several notifications read at once (all updates of one request).
+  const markRead = useCallback(async (ids) => {
+    if (!ids.length) return;
+    setItems((list) => list.map((n) => (ids.includes(n.id) && !n.readAt ? { ...n, readAt: new Date().toISOString() } : n)));
+    setUnreadCount((c) => Math.max(0, c - ids.length));
     try {
-      setUnreadCount((await markNotificationRead(id)).unreadCount);
+      const results = await Promise.all(ids.map(markNotificationRead));
+      // Answers can arrive in any order; the lowest count is the one with all of them read.
+      setUnreadCount(Math.min(...results.map((r) => r.unreadCount)));
     } catch {
       /* the list reloads on the next visit */
     }

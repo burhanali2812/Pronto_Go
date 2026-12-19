@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { CalendarClock, ChevronRight, ClipboardList, MapPin, Plus } from "lucide-react";
 import { listRequests } from "../../services/request.service.js";
-import { useSocketEvent } from "../../hooks/useSocketEvent.js";
+import { useRequestUpdates } from "../../hooks/useRequestUpdates.js";
 import { getErrorMessage } from "../../services/api.js";
 import Alert from "../../components/ui/Alert.jsx";
 import Button from "../../components/ui/Button.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
+import SendAgainLink from "../../components/SendAgainLink.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import Segmented from "../../components/ui/Segmented.jsx";
@@ -42,7 +43,7 @@ export default function RequestsPage() {
 
   // Keep statuses fresh without the loading spinner.
   const refreshQuietly = useCallback(() => listRequests().then((items) => setState({ status: "ready", items, error: "" })).catch(() => {}), []);
-  useSocketEvent("request:updated", refreshQuietly, { onReconnect: refreshQuietly });
+  useRequestUpdates(refreshQuietly);
 
   const counts = useMemo(() => {
     const open = state.items.filter((r) => OPEN.includes(r.status)).length;
@@ -131,6 +132,11 @@ export default function RequestsPage() {
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
               </Link>
+              {!OPEN.includes(r.status) && (
+                <div className="-mt-1 pb-4 pl-[76px] sm:pl-20">
+                  <SendAgainLink requestId={r.id} small />
+                </div>
+              )}
             </li>
           ))}
         </ul>

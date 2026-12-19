@@ -114,6 +114,21 @@ _Last updated: 2026-12-13_
   - Files: `src/utils/theme.js`, `src/components/ThemeToggle.jsx`, `index.css`, `index.html`, `Logo.jsx`, layouts and pages (class swap).
   - Verified by screenshots of all four roles (desktop, 390px and 360px) in both themes; production build passes.
 
+- Customer screens follow job changes, and "Send again" (2026-12-20):
+  - Fixed: after the worker cancelled, the request was CANCELLED in the database but "My requests" and the home page still showed it as active, because they did not listen to job updates. `useRequestUpdates` now refreshes home, list and request page on request and job events, after a reconnect and when the customer returns to the tab.
+  - Cancelled jobs say the worker is no longer coming (arrival time hidden).
+  - "Send again" on past requests (cancelled, expired, completed), in the Past tab and on the request page: opens the new-request form filled in with the services, description, photos (uploaded again), address, search area and response time. A scheduled time that has passed must be chosen again. Nothing is sent until the customer reviews it.
+  - Verified in browsers with a real worker cancellation after "on the way"; frontend only, no database or API changes.
+
+- New-request badge for providers (2026-12-20):
+  - Red bell with a number on "Requests" in the sidebar (number only in the phone bottom bar): open requests the provider has not opened yet, from the existing `viewed` flag. Goes up live when a request arrives and down when one is opened or closes (`useNewRequestCount`, shared list cache).
+  - The request list shows the time each request was received.
+  - Verified live in browsers (computer and 360px phone, light and dark); frontend only.
+- Notifications page grouped by request (2026-12-20):
+  - One card per request or job with the service name, the newest update, a "New" count and an action link ("Open request", "Open job"). Earlier updates open inside the card. Cards are under Today, Yesterday, Last 7 days and Older, with an All / New filter. Opening a card marks all its updates as read (`utils/notificationThreads.js`).
+  - API: `GET /notifications` and the live event also return `requestId` and `subject` (service name); no schema change. Until the backend is redeployed, cards show "Request" or "Job" instead of the service name.
+  - Checked in Chrome on test data: customer (desktop, and 360px dark), provider and worker at 360px. Live updates, grouping, read counts, mark all as read and no sideways scroll all passed. No automated backend test for notifications yet.
+
 ## In Progress
 - Phase 13 redesign to match the reference prototypes (not committed yet):
   - Theme: provider prototype palette by default (blue #2563eb, slate ink); customer prototype palette (navy #172b4d, mint #34c796, pastel tones) scoped with `theme-customer` on customer screens, landing and sign-in. 8–12 px corners, soft shadows.

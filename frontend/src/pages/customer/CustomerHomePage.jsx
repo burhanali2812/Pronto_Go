@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { fetchCategories } from "../../services/auth.service.js";
 import { listRequests } from "../../services/request.service.js";
 import { getErrorMessage } from "../../services/api.js";
+import { useRequestUpdates } from "../../hooks/useRequestUpdates.js";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
 import Alert from "../../components/ui/Alert.jsx";
@@ -119,12 +120,19 @@ export default function CustomerHomePage() {
     }
   }, []);
 
+  const loadRequests = useCallback(
+    () =>
+      listRequests()
+        .then((items) => setRequests({ status: "ready", items }))
+        .catch(() => setRequests((s) => (s.status === "ready" ? s : { status: "error", items: [] }))),
+    [],
+  );
+
   useEffect(() => {
     loadCategories();
-    listRequests()
-      .then((items) => setRequests({ status: "ready", items }))
-      .catch(() => setRequests((s) => (s.status === "ready" ? s : { status: "error", items: [] })));
-  }, [loadCategories]);
+    loadRequests();
+  }, [loadCategories, loadRequests]);
+  useRequestUpdates(loadRequests); // e.g. the worker cancels: the active request card clears itself
 
   const featured = useMemo(
     () => (cats.status === "ready" ? FEATURED.map((n) => cats.items.find((c) => c.name === n)).filter((c) => c && photoFor(c.name)) : []),

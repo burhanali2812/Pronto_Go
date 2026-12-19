@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ChevronRight, Inbox, MapPin } from "lucide-react";
+import { ChevronRight, Clock, Inbox, MapPin } from "lucide-react";
 import { listIncomingRequests, updatePreferences } from "../../../services/provider.service.js";
 import { getErrorMessage } from "../../../services/api.js";
 import { useSocketEvent } from "../../../hooks/useSocketEvent.js";
@@ -15,6 +15,13 @@ import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { ListSkeleton } from "../../../components/ui/PageSkeleton.jsx";
 import { peek } from "../../../utils/cache.js";
 import { serviceTitle } from "../../../utils/requestServices.js";
+
+// "3:42 PM", with the date when it was not today.
+function receivedAt(value) {
+  const d = new Date(value);
+  const today = d.toDateString() === new Date().toDateString();
+  return d.toLocaleString(undefined, { timeStyle: "short", ...(!today && { dateStyle: "medium" }) });
+}
 
 const TONES = ["bg-tone-blue", "bg-tone-mint", "bg-tone-peach", "bg-tone-yellow", "bg-tone-lavender"];
 
@@ -128,9 +135,14 @@ export default function IncomingRequestsPage() {
                   <p dir="auto" className="mt-1 line-clamp-2 text-left text-sm text-ink-secondary">
                     {pickDescription(r.descriptions, state.language)}
                   </p>
-                  <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
-                    <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {r.distanceKm} km away{r.city ? ` · ${r.city}` : ""}
-                    {r.preferredTime === "SCHEDULED" && " · Scheduled"}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock aria-hidden="true" className="h-3.5 w-3.5" /> Received {receivedAt(r.notifiedAt)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {r.distanceKm} km away{r.city ? ` · ${r.city}` : ""}
+                      {r.preferredTime === "SCHEDULED" && " · Scheduled"}
+                    </span>
                   </p>
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 self-center text-ink-muted" />

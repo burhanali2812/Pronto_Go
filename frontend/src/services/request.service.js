@@ -18,6 +18,11 @@ export async function uploadRequestImage(file, onProgress) {
     })
     .then((r) => r.data.data.image);
 }
+// Copies a photo from one of the customer's earlier requests into a new unsent photo.
+export async function copyRequestImage(id, onProgress) {
+  const { data: blob } = await api.get(`/requests/images/${id}/file`, { responseType: "blob", timeout: 60000 });
+  return uploadRequestImage(new File([blob], "photo", { type: blob.type }), onProgress);
+}
 export const deleteRequestImage = (id) => api.delete(`/requests/images/${id}`);
 
 export function transcribeVoice(blob) {

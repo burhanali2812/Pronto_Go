@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
-import { CalendarClock, Clock, Flag, MapPin, Plus, Radar, Timer } from "lucide-react";
+import { useLocation, useParams } from "react-router";
+import { CalendarClock, Clock, Flag, MapPin, Radar, Timer } from "lucide-react";
 import { acceptOffer, cancelRequest, expandRequest, getRequest, rejectOffer, reportJob } from "../../services/request.service.js";
 import ReportProblemDialog from "../../components/job/ReportProblemDialog.jsx";
 import CancelRequestDialog from "../../components/CancelRequestDialog.jsx";
@@ -10,7 +10,7 @@ import JobSummaryCard from "../../components/JobSummaryCard.jsx";
 import PriceApprovalCard from "../../components/job/PriceApprovalCard.jsx";
 import { InspectionFindings, JobPhotos, JobTimeline, PriceSummary } from "../../components/job/JobParts.jsx";
 import { decidePrice } from "../../services/job.service.js";
-import { useSocketEvent } from "../../hooks/useSocketEvent.js";
+import { useRequestUpdates } from "../../hooks/useRequestUpdates.js";
 import RequestActivity from "../../components/RequestActivity.jsx";
 import { apiFileUrl, getErrorMessage } from "../../services/api.js";
 import Card from "../../components/ui/Card.jsx";
@@ -19,6 +19,7 @@ import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
 import RequestStatusBadge from "../../components/RequestStatusBadge.jsx";
+import SendAgainLink from "../../components/SendAgainLink.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { serviceTitle, serviceNames } from "../../utils/requestServices.js";
 
@@ -39,7 +40,8 @@ export default function RequestDetailPage() {
     try {
       setState({ status: "ready", request: await getRequest(id), error: "" });
     } catch (error) {
-      setState({ status: "error", request: null, error: getErrorMessage(error) });
+      // A failed background refresh keeps the last loaded request on screen.
+      setState((s) => (s.status === "ready" ? s : { status: "error", request: null, error: getErrorMessage(error) }));
     }
   }, [id]);
 
@@ -47,10 +49,8 @@ export default function RequestDetailPage() {
     load();
   }, [load]);
 
-  // Live activity: reload when the server says this request changed (or after a reconnect).
-  useSocketEvent("request:updated", (payload) => payload?.requestId === id && load(), { onReconnect: load });
-  // Job steps and price changes from the worker.
-  useSocketEvent("job:status_updated", (payload) => payload?.requestId === id && load());
+  // Live activity, job steps, price changes and cancellations.
+  useRequestUpdates(load, id);
 
   async function handleDecidePrice(approve) {
     try {
@@ -113,6 +113,7 @@ export default function RequestDetailPage() {
   const r = state.request;
   const canCancel = Boolean(r.canCancel); // before acceptance, or until the worker sets off
   const jobAssigned = r.status === "ACCEPTED";
+  const isPast = ["NO_RESPONSE", "COMPLETED", "CANCELLED"].includes(r.status);
 
   const details = [
     { icon: MapPin, label: "Location", value: [r.location.addressLine, r.location.city].filter(Boolean).join(", ") },
@@ -131,11 +132,14 @@ export default function RequestDetailPage() {
         badge={<RequestStatusBadge status={r.status} />}
         subtitle={serviceNames(r)}
         actions={
-          canCancel && (
-            <Button variant="secondary" onClick={() => (setCancelError(""), setAskCancel(true))}>
-              {jobAssigned ? "Cancel job" : "Cancel request"}
-            </Button>
-          )
+          <>
+            {canCancel && (
+              <Button variant="secondary" onClick={() => (setCancelError(""), setAskCancel(true))}>
+                {jobAssigned ? "Cancel job" : "Cancel request"}
+              </Button>
+            )}
+            {isPast && !r.job?.cancellation && <SendAgainLink requestId={r.id} />}
+          </>
         }
       />
 
@@ -159,9 +163,7 @@ export default function RequestDetailPage() {
           {r.job?.cancellation && (
             <div className="space-y-3">
               <CancellationNotice cancellation={r.job.cancellation} audience="customer" />
-              <Link to="/app/request/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-brand hover:bg-brand-700 dark:hover:bg-brand-500">
-                <Plus aria-hidden="true" className="h-4 w-4" /> Send a new request
-              </Link>
+              <SendAgainLink requestId={r.id} />
             </div>
           )}
           {r.job && <JobSummaryCard job={r.job} preferredAt={r.preferredAt} audience="customer" />}

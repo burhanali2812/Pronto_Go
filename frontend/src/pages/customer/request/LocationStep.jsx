@@ -6,11 +6,7 @@ import TextField from "../../../components/ui/TextField.jsx";
 import RequiredMark from "../../../components/ui/RequiredMark.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import { reverseGeocode } from "../../../services/geocoding.service.js";
-
-function toLocalInput(date) {
-  const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return d.toISOString().slice(0, 16);
-}
+import { toLocalInput } from "../../../utils/dates.js";
 
 export default function LocationStep({ draft, setDraft, addresses, options, errors }) {
   const [locating, setLocating] = useState(false);

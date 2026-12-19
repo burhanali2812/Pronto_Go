@@ -2,6 +2,16 @@
 // while a fresh copy loads in the background. Cleared whenever the signed-in user changes.
 const store = new Map(); // key -> { data, at }
 const inflight = new Map(); // key -> Promise
+const listeners = new Map(); // key -> Set of callbacks
+
+const notify = (key) => listeners.get(key)?.forEach((fn) => fn());
+
+// Calls `fn` whenever the saved value for `key` changes. Returns the unsubscribe function.
+export function subscribe(key, fn) {
+  if (!listeners.has(key)) listeners.set(key, new Set());
+  listeners.get(key).add(fn);
+  return () => listeners.get(key).delete(fn);
+}
 
 // Last saved value for `key`, or undefined.
 export function peek(key) {
@@ -12,6 +22,7 @@ export function peek(key) {
 export function remember(key, fetcher) {
   const promise = fetcher().then((data) => {
     store.set(key, { data, at: Date.now() });
+    notify(key);
     return data;
   });
   inflight.set(key, promise);
@@ -30,4 +41,5 @@ export function prefetch(key, load, maxAgeMs = 10000) {
 export function clearCache() {
   store.clear();
   inflight.clear();
+  for (const key of listeners.keys()) notify(key);
 }

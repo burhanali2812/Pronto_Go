@@ -9,14 +9,21 @@ import { formatPhone } from "../utils/phone.js";
 export default function JobSummaryCard({ job, preferredAt, audience, showJobLink = true }) {
   const forProvider = audience === "provider";
   const phone = forProvider ? job.customer.phone : job.provider.phone;
+  const cancelled = job.status === "CANCELLED";
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-teal">{forProvider ? "Offer accepted — job assigned" : "Your provider"}</h2>
+        <h2 className="font-semibold text-teal">{forProvider ? (cancelled ? "Job cancelled" : "Offer accepted — job assigned") : "Your provider"}</h2>
         <JobStatusBadge status={job.status} paid={Boolean(job.paidAt)} />
       </div>
       <p className="mt-1 text-sm text-ink-secondary">
-        {forProvider ? "Your worker sees the job and updates each step." : "The worker updates each step here as the job moves on."}
+        {cancelled
+          ? forProvider
+            ? "This job is closed and the worker is free for other jobs."
+            : "This job is closed. The worker is no longer coming."
+          : forProvider
+            ? "Your worker sees the job and updates each step."
+            : "The worker updates each step here as the job moves on."}
       </p>
       <ul className="mt-4 space-y-3 text-sm">
         <li className="flex gap-3">
@@ -59,10 +66,12 @@ export default function JobSummaryCard({ job, preferredAt, audience, showJobLink
           <HardHat aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
           <span>{job.worker.fullName}</span>
         </li>
-        <li className="flex gap-3">
-          <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
-          <span>{arrivalLabel(job, preferredAt)}</span>
-        </li>
+        {!cancelled && (
+          <li className="flex gap-3">
+            <Clock aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+            <span>{arrivalLabel(job, preferredAt)}</span>
+          </li>
+        )}
       </ul>
       <p className="mt-4 text-lg font-bold">
         {formatPrice(job.agreedPrice ?? job.estimatedPrice)}{" "}

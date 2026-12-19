@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { fetchCategories } from "../../../services/auth.service.js";
-import { createRequest, fetchAddresses, fetchRequestOptions } from "../../../services/request.service.js";
+import { createRequest, fetchAddresses, fetchRequestOptions, getRequest } from "../../../services/request.service.js";
 import { getErrorMessage, getFieldErrors } from "../../../services/api.js";
 import Card from "../../../components/ui/Card.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
@@ -13,6 +13,7 @@ import EmptyState from "../../../components/ui/EmptyState.jsx";
 import ProblemStep from "./ProblemStep.jsx";
 import LocationStep from "./LocationStep.jsx";
 import ReviewStep from "./ReviewStep.jsx";
+import { copyPhotos, draftFromRequest } from "./copyRequest.js";
 
 const STEPS = ["Problem", "Where & when", "Review"];
 const STEP_HINTS = ["Service, description and photos", "Address, search area and timing", "Check everything, then send"];
@@ -44,6 +45,7 @@ export default function NewRequestPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(null); // sending a past request again (?from=id): "ok" | "failed"
   const [draft, setDraft] = useState({
     services: [], // [{ categoryId, serviceId }], main service first
     description: "",
@@ -62,8 +64,11 @@ export default function NewRequestPage() {
   });
 
   useEffect(() => {
-    Promise.all([fetchCategories(), fetchRequestOptions(), fetchAddresses().catch(() => [])])
-      .then(([categories, options, addresses]) => {
+    let on = true;
+    const from = params.get("from");
+    Promise.all([fetchCategories(), fetchRequestOptions(), fetchAddresses().catch(() => []), from ? getRequest(from).catch(() => null) : null])
+      .then(([categories, options, addresses, past]) => {
+        if (!on) return;
         setData({ status: "ready", categories, options, addresses, error: "" });
         const preset = categories.find((c) => c.slug === params.get("category"));
         const def = addresses.find((a) => a.isDefault);
@@ -73,9 +78,18 @@ export default function NewRequestPage() {
           radiusKm: options.defaultRadiusKm,
           responseWindowMinutes: options.defaultResponseWindow,
           ...(def && { addressId: def.id, location: { addressLine: def.addressLine, city: def.city ?? "", latitude: def.latitude, longitude: def.longitude } }),
+          ...(past && draftFromRequest(past, { categories, options, addresses })),
         }));
+        setCopied(from ? (past ? "ok" : "failed") : null);
+        // Photos are not copied when the form will not open (already at the active-request limit).
+        if (past?.images.length && options.activeRequests < options.maxActiveRequests) {
+          copyPhotos(past.images.slice(0, options.maxImages), (fn) => setDraft((d) => ({ ...d, photos: fn(d.photos) })));
+        }
       })
-      .catch((error) => setData((d) => ({ ...d, status: "error", error: getErrorMessage(error) })));
+      .catch((error) => on && setData((d) => ({ ...d, status: "error", error: getErrorMessage(error) })));
+    return () => {
+      on = false;
+    };
   }, [params]);
 
   function goTo(next) {
@@ -193,6 +207,12 @@ export default function NewRequestPage() {
       </aside>
 
       <div className="min-w-0 space-y-5 lg:order-1">
+      {step === 0 && copied === "ok" && (
+        <Alert type="info" title="We filled this in from your earlier request">
+          Check it, change anything you need, then send it again.
+        </Alert>
+      )}
+      {step === 0 && copied === "failed" && <Alert type="error">We could not open your earlier request. Please fill in the form.</Alert>}
       <Card>
         {step === 0 && <ProblemStep draft={draft} setDraft={setDraft} categories={data.categories} options={data.options} errors={errors} />}
         {step === 1 && <LocationStep draft={draft} setDraft={setDraft} addresses={data.addresses} options={data.options} errors={errors} />}

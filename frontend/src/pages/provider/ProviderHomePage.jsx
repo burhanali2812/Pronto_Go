@@ -10,7 +10,7 @@ import { listIncomingRequests } from "../../services/provider.service.js";
 import { listProviderJobs } from "../../services/job.service.js";
 import { getErrorMessage } from "../../services/api.js";
 import { HERO_PHOTOS } from "../../utils/servicePhotos.js";
-import { peek } from "../../utils/cache.js";
+import { peek, subscribe } from "../../utils/cache.js";
 import { useVerificationUpdates } from "../../hooks/useVerificationUpdates.js";
 
 const VERIFICATION = {
@@ -153,7 +153,12 @@ function useCounts() {
   useEffect(() => {
     let on = true;
     const settle = (key, promise) => promise.then((v) => on && setCounts((c) => ({ ...c, [key]: v }))).catch(() => {});
-    settle("requests", listIncomingRequests().then((d) => d.requests.length));
+    // The sidebar badge keeps this list live; follow it so both always agree.
+    const unsubscribe = subscribe("incoming", () => {
+      const incoming = peek("incoming");
+      if (incoming) setCounts((c) => ({ ...c, requests: incoming.requests.length }));
+    });
+    listIncomingRequests().catch(() => {});
     settle("jobs", listProviderJobs("active").then((j) => j.length));
     listWorkers()
       .then((ws) => {
@@ -164,6 +169,7 @@ function useCounts() {
       .catch(() => {});
     return () => {
       on = false;
+      unsubscribe();
     };
   }, []);
   return counts;

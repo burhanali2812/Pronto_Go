@@ -8,6 +8,7 @@ import {
   deactivateUserToken,
   findAdminIds,
   findJobContext,
+  findNotificationRequests,
   findOfferContext,
   findProviderContext,
   findProviderUserIds,
@@ -26,11 +27,26 @@ export const NOTIFICATION_EVENT = "notification:created";
 
 const rupees = (n) => `Rs ${Number(n).toLocaleString("en-PK")}`;
 
+// Adds which request a notification is about (`requestId`, `subject` e.g. "Leaking pipe") so the notification
+// page can group the steps of one request. Extra information only: if it fails, the notification goes out without it.
+async function withSubject(items) {
+  try {
+    const requests = await findNotificationRequests(items);
+    return items.map((n) => {
+      const r = requests.get(n.entityId);
+      return { ...n, requestId: r?.id ?? null, subject: r ? serviceTitle(r) : null };
+    });
+  } catch (error) {
+    console.error("Notification subject lookup failed:", error.message);
+    return items;
+  }
+}
+
 // items: [{ userId, type, title, body, link, entityType, entityId }]
 async function deliver(items) {
   const list = items.filter((i) => i.userId);
   if (list.length === 0) return;
-  const saved = await createNotifications(list);
+  const saved = await withSubject(await createNotifications(list));
   for (const n of saved) emitToUser(n.userId, NOTIFICATION_EVENT, { notification: { ...n, userId: undefined } });
 
   const tokens = await activeTokensFor([...new Set(saved.map((n) => n.userId))]);
@@ -56,7 +72,7 @@ export function notify(items) {
 // ---- reading and device tokens (REST) ----
 export async function listMyNotifications(userId, { limit = 20, before } = {}) {
   const [items, unread] = await Promise.all([listNotifications(userId, { take: limit, before }), countUnread(userId)]);
-  return { notifications: items, unreadCount: unread, hasMore: items.length === limit };
+  return { notifications: await withSubject(items), unreadCount: unread, hasMore: items.length === limit };
 }
 
 export async function readNotification(userId, id) {

@@ -27,6 +27,7 @@ import NotificationBell from "../components/NotificationBell.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import { NotificationsProvider, useNotifications } from "../context/NotificationsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNewRequestCount } from "../hooks/useNewRequestCount.js";
 import { PRELOAD } from "../pages/lazyPages.js";
 import PageSkeleton from "../components/ui/PageSkeleton.jsx";
 import { prefetchData } from "../services/prefetch.js";
@@ -173,6 +174,25 @@ function UnreadCount({ dark, active }) {
   );
 }
 
+// Red bell with the number of customer requests the provider has not opened yet. `compact` = phone bar (number only).
+function NewRequestsBadge({ count, compact = false }) {
+  if (!count) return null;
+  const shown = count > 99 ? "99+" : count;
+  const label = `${count} new ${count === 1 ? "request" : "requests"}`;
+  if (compact) {
+    return (
+      <span role="img" aria-label={label} className="absolute top-1 left-[calc(50%+6px)] grid h-[18px] min-w-[18px] place-items-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-bold text-white ring-2 ring-surface">
+        {shown}
+      </span>
+    );
+  }
+  return (
+    <span role="img" aria-label={label} title={label} className="relative ml-auto inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-1 text-[11px] leading-none font-bold text-white">
+      <Bell aria-hidden="true" className="h-3 w-3 origin-top fill-current motion-safe:animate-wiggle" /> {shown}
+    </span>
+  );
+}
+
 function PromoCard({ promo, dark }) {
   const Icon = promo.icon;
   return (
@@ -196,7 +216,7 @@ function PromoCard({ promo, dark }) {
 }
 
 // Floating panel sidebar: deep indigo for customers, white for the other roles. Active item = solid pill.
-function Sidebar({ config, user, dark, onLogout, loggingOut }) {
+function Sidebar({ config, user, dark, newRequests, onLogout, loggingOut }) {
   const link = ({ isActive: active }) =>
     `group relative flex min-h-10 items-center gap-3 rounded-full px-3.5 text-[13.5px] transition-all duration-200 ${
       dark
@@ -241,6 +261,7 @@ function Sidebar({ config, user, dark, onLogout, loggingOut }) {
                       <Icon aria-hidden="true" className={iconCls(active)} />
                       {label}
                       {to === "/notifications" && <UnreadCount dark={dark} active={active} />}
+                      {to === "/provider/requests" && <NewRequestsBadge count={newRequests} />}
                     </>
                   )}
                 </NavLink>
@@ -294,6 +315,7 @@ export default function AppShell() {
   const [askLogout, setAskLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const config = NAV[user.role];
+  const newRequests = useNewRequestCount(user.role === "PROVIDER", pathname);
   const dark = user.role === "CUSTOMER";
   const allItems = config.groups.flatMap((g) => g.items);
   const current = allItems.find((i) => isActive(i, pathname)) ?? allItems[0];
@@ -326,7 +348,7 @@ export default function AppShell() {
   return (
     <NotificationsProvider>
       <div className={`min-h-dvh ${dark ? "theme-customer" : ""}`}>
-        <Sidebar config={config} user={user} dark={dark} onLogout={openLogout} loggingOut={loggingOut} />
+        <Sidebar config={config} user={user} dark={dark} newRequests={newRequests} onLogout={openLogout} loggingOut={loggingOut} />
 
         <div className="relative isolate lg:pl-[264px]">
           <PageBackdrop />
@@ -418,6 +440,7 @@ export default function AppShell() {
                         <Icon aria-hidden="true" className="h-[19px] w-[19px]" />
                       </span>
                     )}
+                    {to === "/provider/requests" && <NewRequestsBadge count={newRequests} compact />}
                     <span className="max-w-full truncate px-0.5 leading-none">{MOBILE_LABEL[to] ?? label}</span>
                   </>
                 )}
