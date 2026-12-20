@@ -11,6 +11,7 @@ import PriceApprovalCard from "../../components/job/PriceApprovalCard.jsx";
 import { InspectionFindings, JobPhotos, JobTimeline, PriceSummary } from "../../components/job/JobParts.jsx";
 import { decidePrice } from "../../services/job.service.js";
 import { useRequestUpdates } from "../../hooks/useRequestUpdates.js";
+import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import RequestActivity from "../../components/RequestActivity.jsx";
 import { apiFileUrl, getErrorMessage } from "../../services/api.js";
 import Card from "../../components/ui/Card.jsx";
@@ -35,6 +36,7 @@ export default function RequestDetailPage() {
   const [cancelError, setCancelError] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [workerPosition, setWorkerPosition] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -51,6 +53,8 @@ export default function RequestDetailPage() {
 
   // Live activity, job steps, price changes and cancellations.
   useRequestUpdates(load, id);
+  // Kept here and not in the map: the first position can arrive while the map is still loading.
+  useSocketEvent("job:worker_location", (p) => p?.requestId === id && setWorkerPosition(p));
 
   async function handleDecidePrice(approve) {
     try {
@@ -157,7 +161,7 @@ export default function RequestDetailPage() {
           {r.job?.pendingRevision && <PriceApprovalCard job={r.job} onDecide={handleDecidePrice} />}
           {r.job?.status === "ON_THE_WAY" && (
             <Suspense fallback={<div className="h-80 animate-pulse rounded-3xl bg-line/40" aria-label="Loading map" />}>
-              <WorkerTrackingMap job={r.job} home={r.location} />
+              <WorkerTrackingMap job={r.job} home={r.location} live={workerPosition?.jobId === r.job.id ? workerPosition : null} />
             </Suspense>
           )}
           {r.job?.cancellation && (

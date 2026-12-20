@@ -1,6 +1,6 @@
 # ProntoGo Implementation Progress
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-20_
 
 ## Completed
 - Phase 1 inspection (no code written yet):
@@ -128,6 +128,11 @@ _Last updated: 2026-12-13_
   - One card per request or job with the service name, the newest update, a "New" count and an action link ("Open request", "Open job"). Earlier updates open inside the card. Cards are under Today, Yesterday, Last 7 days and Older, with an All / New filter. Opening a card marks all its updates as read (`utils/notificationThreads.js`).
   - API: `GET /notifications` and the live event also return `requestId` and `subject` (service name); no schema change. Until the backend is redeployed, cards show "Request" or "Job" instead of the service name.
   - Checked in Chrome on test data: customer (desktop, and 360px dark), provider and worker at 360px. Live updates, grouping, read counts, mark all as read and no sideways scroll all passed. No automated backend test for notifications yet.
+- Four fixes found by the Selenium tests (2026-12-20, frontend only, not committed or deployed yet):
+  - Live map: the worker's first position is no longer lost when it arrives before the map is open; `RequestDetailPage` listens for it and passes it to `WorkerTrackingMap`.
+  - Map pins are displayed in development too: Leaflet's guessed image folder is switched off in `LocationPicker.jsx` (the production build embeds the pin images).
+  - New request: photos stay visible on the Review step and after going back; `NewRequestPage` releases the previews when it closes.
+  - Find shops: a slow answer to an earlier search no longer replaces the newest result (`ShopsPage`).
 
 ## In Progress
 - Phase 13 redesign to match the reference prototypes (not committed yet):
@@ -251,6 +256,7 @@ _Last updated: 2026-12-13_
 - Socket.IO 4.8 (server + client).
 
 ## Tests Executed
+- Selenium + JUnit suite in `e2e/` (2026-12-20): 104/104 passed in one run, 22 min 48 s (after the four fixes), Chrome 159 headless. IDs ATC-01 to ATC-104 match Chapter 5 (`Chapter 5 - Testing and Evaluation.docx`, outside the repo). Run: start backend with `NODE_ENV=test GROQ_LLM_MODEL=openai/gpt-oss-20b` and the frontend, then `mvn test` in `e2e/` (`-Dheadless=true` hides Chrome). Never start two runs at once: each run deletes all test accounts. Not committed yet.
 - Backend `npm test` (vitest + supertest): 4/4 passed — health OK, unknown route 404 JSON, malformed JSON 400, security headers.
 - Manual: `GET /api/health/db` against Supabase → `{"database":"connected"}`.
 - Frontend `npm run build`: succeeded.
@@ -282,6 +288,8 @@ _Last updated: 2026-12-13_
 - Supabase Data API exposure test: NOT verified — publishable key in `.env` rejected as "Invalid API key".
 
 ## Known Bugs / Limitations
+- Groq free tier: 100 requests per day for `openai/gpt-oss-120b`. When it is used up, new requests are saved without the Urdu and Roman Urdu versions and providers see the original text.
+- Not implemented from the module list: creating a request from AI diagnosis (Module 2, FE-8) and a road route on the map (Module 3, FE-6; straight-line distance only).
 - Remote DB latency from this machine is ~1.1 s per query (Supabase pooler in ap-northeast-2), so submitting a request takes ~9 s here (was 17 s before parallelising). Host the backend in the same region as the database for production.
 - Urdu speech not tested with a real Urdu recording (only generated English speech). Whisper may mis-detect Urdu as Hindi (handled by the Urdu rewrite) or Arabic/Persian (passed through unchanged).
 - Sockets stay connected if an account is suspended mid-session (they only receive events; REST calls are refused). Disconnect on suspension can be added in Phase 11.

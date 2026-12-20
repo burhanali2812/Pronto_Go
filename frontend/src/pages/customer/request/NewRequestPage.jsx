@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { fetchCategories } from "../../../services/auth.service.js";
 import { createRequest, fetchAddresses, fetchRequestOptions, getRequest } from "../../../services/request.service.js";
@@ -62,6 +62,11 @@ export default function NewRequestPage() {
     preferredAtLocal: "",
     responseWindowMinutes: 10,
   });
+  const photosRef = useRef(draft.photos);
+  photosRef.current = draft.photos;
+
+  // Photo previews are used on the Problem and Review steps, so they are released when the page closes.
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
 
   useEffect(() => {
     let on = true;

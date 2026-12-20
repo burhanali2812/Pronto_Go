@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { deleteRequestImage, uploadRequestImage } from "../services/request.service.js";
 import { getErrorMessage } from "../services/api.js";
@@ -7,14 +7,11 @@ import { MAX_ORIGINAL_BYTES } from "../utils/compressImage.js";
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
 // Each photo uploads immediately (private) and can be removed before the request is submitted.
-// value: [{ key, id?, preview, progress, error }]
+// value: [{ key, id?, preview, progress, error }]. The page that owns the list releases the previews
+// when it closes, because other steps show them too.
 export default function PhotoPicker({ value, onChange, max }) {
   const inputRef = useRef(null);
   const [error, setError] = useState("");
-  const latest = useRef(value);
-  latest.current = value;
-
-  useEffect(() => () => latest.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
 
   const update = (key, patch) => onChange((list) => list.map((p) => (p.key === key ? { ...p, ...patch } : p)));
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronRight, Heart, History, LocateFixed, MapPin, Package, Search, Store } from "lucide-react";
 import { listFavoriteShops, listRecentShops, searchShops } from "../../../services/shop.service.js";
@@ -132,6 +132,7 @@ export default function ShopsPage() {
   const [error, setError] = useState("");
   const [locating, setLocating] = useState(false);
   const [recent, setRecent] = useState([]);
+  const newestLoad = useRef(0);
 
   useEffect(() => {
     fetchCategories().then(setCategories).catch(() => {});
@@ -167,14 +168,18 @@ export default function ShopsPage() {
     );
   }
 
+  // Answers can arrive in a different order than the searches were sent; only the newest one is shown.
   const load = useCallback(async () => {
+    const turn = ++newestLoad.current;
+    const show = (list) => turn === newestLoad.current && setShops(list);
     setError("");
     setShops(null);
     try {
-      if (tab === "favorites") setShops(await listFavoriteShops());
-      else if (place) setShops(await searchShops({ latitude: place.latitude, longitude: place.longitude, radiusKm, q: q || undefined, categoryId: categoryId || undefined }));
-      else setShops([]);
+      if (tab === "favorites") show(await listFavoriteShops());
+      else if (place) show(await searchShops({ latitude: place.latitude, longitude: place.longitude, radiusKm, q: q || undefined, categoryId: categoryId || undefined }));
+      else show([]);
     } catch (e) {
+      if (turn !== newestLoad.current) return;
       setError(getErrorMessage(e));
       setShops([]);
     }

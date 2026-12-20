@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { Navigation } from "lucide-react";
-import { useSocketEvent } from "../../hooks/useSocketEvent.js";
 import "./LocationPicker.jsx"; // shared Leaflet setup (CSS + default marker icons)
 
 // The worker is drawn as a pulsing blue dot; the customer's place uses the normal pin.
@@ -46,21 +45,18 @@ function FitBoth({ worker, home }) {
   return null;
 }
 
-// Live map for the customer while the worker is on the way. The server pushes each new
-// position over Socket.IO ("job:worker_location"); the job's saved location is the starting point.
-export default function WorkerTrackingMap({ job, home }) {
-  const [location, setLocation] = useState(job.workerLocation);
+// Live map for the customer while the worker is on the way. `live` is the last position pushed over
+// Socket.IO (the page listens, because it can arrive before this map is open); the job's saved
+// location is the starting point. The newer of the two is shown.
+export default function WorkerTrackingMap({ job, home, live }) {
+  const saved = job.workerLocation;
+  const location = live && (!saved || new Date(live.updatedAt) >= new Date(saved.updatedAt)) ? live : saved;
   const [now, setNow] = useState(() => Date.now());
 
-  useEffect(() => setLocation(job.workerLocation), [job.workerLocation]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(timer);
   }, []);
-
-  useSocketEvent("job:worker_location", (p) => {
-    if (p?.jobId === job.id) setLocation({ latitude: p.latitude, longitude: p.longitude, updatedAt: p.updatedAt });
-  });
 
   const worker = useMemo(() => (location ? { latitude: location.latitude, longitude: location.longitude } : null), [location]);
   const homePoint = useMemo(() => ({ latitude: home.latitude, longitude: home.longitude }), [home.latitude, home.longitude]);

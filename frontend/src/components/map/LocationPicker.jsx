@@ -6,7 +6,9 @@ import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 
-// Bundlers break Leaflet's default icon paths; point them at the imported assets.
+// Bundlers break Leaflet's default icon paths; point them at the imported assets. Leaflet would still
+// put its own guessed image folder in front of these addresses, so that lookup is removed.
+delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({ iconUrl: markerIcon, iconRetinaUrl: markerIcon2x, shadowUrl: markerShadow });
 
 export const DEFAULT_CENTER = { lat: 33.6844, lng: 73.0479 }; // Islamabad
